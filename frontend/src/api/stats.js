@@ -34,3 +34,16 @@ export async function getCategoryStats({ feature, months, signal } = {}) {
   const { data } = await api.get('/api/stats/category', { params, signal });
   return data;
 }
+
+/**
+ * Fetch the pre-binned model-score distribution for the test sample (chart 3).
+ *
+ * @param {{signal?: AbortSignal}} [options] Optional abort signal.
+ * @returns {Promise<{bin_edges:number[], classes:{fraud:number[],legit:number[]},
+ *   sample_rows:number, source:string,
+ *   thresholds:Record<string,{value:number,tp:number,fp:number,flagged:number}>}>} Parsed body.
+ */
+export async function getScoreDistribution({ signal } = {}) {
+  const { data } = await api.get('/api/stats/score_distribution', { signal });
+  return data;
+}

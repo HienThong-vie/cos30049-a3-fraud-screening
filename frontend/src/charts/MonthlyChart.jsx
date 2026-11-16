@@ -17,15 +17,17 @@ import ChartPanel from './ChartPanel.jsx';
 import { fmtCount, fmtPct, summariseMonthly } from './chartData.js';
 import { COLORS, PLOT_CONFIG, axis, baseLayout } from './chartTheme.js';
 import Plot from './Plot.js';
+import useNarrow from './useNarrow.js';
 import useStatsQuery from './useStatsQuery.js';
 
 /**
  * Build the Plotly traces and layout for the monthly chart.
  *
  * @param {{rows: Array, test_months: number[]}} data Monthly response.
+ * @param {boolean} [narrow] True on phone widths: short period labels so they clear the right axis.
  * @returns {{traces: object[], layout: object}} Plot inputs.
  */
-function buildMonthlyFigure(data) {
+function buildMonthlyFigure(data, narrow = false) {
   const { rows } = data;
   const months = rows.map((r) => r.month);
   const isTest = (m) => m >= data.test_months[0];
@@ -57,14 +59,14 @@ function buildMonthlyFigure(data) {
   const layout = baseLayout({
     xaxis: axis('Month (0 to 7)', { dtick: 1, range: [months[0] - 0.5, months[months.length - 1] + 0.5] }),
     yaxis: axis('Fraud rate (%)', { rangemode: 'tozero', ticksuffix: '%' }),
-    yaxis2: { title: { text: 'Applications (count)', standoff: 8 }, overlaying: 'y', side: 'right', showgrid: false, rangemode: 'tozero', tickformat: ',d' },
+    yaxis2: { title: { text: narrow ? 'Count' : 'Applications (count)', standoff: 8 }, overlaying: 'y', side: 'right', showgrid: false, rangemode: 'tozero', tickformat: narrow ? '.2s' : ',d' },
     shapes: [{
       type: 'rect', xref: 'x', yref: 'paper', x0: first - 0.5, x1: months[months.length - 1] + 0.5, y0: 0, y1: 1,
       fillcolor: COLORS.shade, line: { width: 0 }, layer: 'below',
     }],
     annotations: [
-      { xref: 'x', yref: 'paper', x: first - 0.45, y: 1, xanchor: 'left', yanchor: 'top', showarrow: false, text: 'Test months', font: { size: 11, color: T.ink3 } },
-      { xref: 'x', yref: 'paper', x: months[0] - 0.45, y: 1, xanchor: 'left', yanchor: 'top', showarrow: false, text: 'Development months', font: { size: 11, color: T.ink3 } },
+      { xref: 'x', yref: 'paper', x: first - 0.45, y: 1, xanchor: 'left', yanchor: 'top', showarrow: false, text: narrow ? 'Test' : 'Test months', font: { size: 11, color: T.ink3 } },
+      { xref: 'x', yref: 'paper', x: months[0] - 0.45, y: 1, xanchor: 'left', yanchor: 'top', showarrow: false, text: narrow ? 'Dev.' : 'Development months', font: { size: 11, color: T.ink3 } },
     ],
     dragmode: 'zoom',
   });
@@ -76,7 +78,8 @@ function buildMonthlyFigure(data) {
  */
 export default function MonthlyChart() {
   const { status, data, retry } = useStatsQuery(getMonthlyStats);
-  const figure = useMemo(() => (data ? buildMonthlyFigure(data) : null), [data]);
+  const narrow = useNarrow();
+  const figure = useMemo(() => (data ? buildMonthlyFigure(data, narrow) : null), [data, narrow]);
   const summary = useMemo(() => (data ? summariseMonthly(data.rows, data.test_months) : ''), [data]);
 
   const table = data && (
