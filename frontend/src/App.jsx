@@ -1,21 +1,34 @@
 /**
- * Top-level route table. The full shell (navigation, layout, breakpoints) arrives with task T13;
- * for now there is one placeholder page and a fallback that sends unknown paths home.
+ * Top-level route table. Every screen renders inside AppShell; unknown paths show the 404 page.
  */
 import { Navigate, Route, Routes } from 'react-router-dom';
 
-import HomePage from './pages/HomePage.jsx';
+import AppShell from './components/AppShell.jsx';
+import AssessPage from './pages/AssessPage.jsx';
+import InsightsPage from './pages/InsightsPage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
+import OverviewPage from './pages/OverviewPage.jsx';
+import ResultPage from './pages/ResultPage.jsx';
+import StatesPage from './pages/StatesPage.jsx';
 
 /**
  * Render the page that matches the current URL.
  *
- * @returns {JSX.Element} The routed page.
+ * @returns {JSX.Element} The routed page inside the shell.
  */
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route element={<AppShell />}>
+        <Route index element={<OverviewPage />} />
+        <Route path="overview" element={<Navigate to="/" replace />} />
+        <Route path="assess" element={<AssessPage />} />
+        <Route path="result" element={<ResultPage />} />
+        <Route path="result/:id" element={<ResultPage />} />
+        <Route path="insights" element={<InsightsPage />} />
+        <Route path="states" element={<StatesPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
     </Routes>
   );
 }
