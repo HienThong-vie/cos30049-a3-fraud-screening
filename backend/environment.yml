@@ -1,0 +1,11 @@
+# Conda environment for the back end (Python 3.12 target).
+# Create it from the backend folder:  conda env create -f environment.yml
+# then:                                conda activate cos30049-a3-backend
+name: cos30049-a3-backend
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - -r requirements.txt
