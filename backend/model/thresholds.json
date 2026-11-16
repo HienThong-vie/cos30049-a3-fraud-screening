@@ -4,7 +4,7 @@
   "model_sha256": "6655ca84af79c1a6bbdf8b5a61e5fd8178320476ef257c34da7b4f1f8a2927a3",
   "rule": "Needs review when model score >= threshold; otherwise Below review threshold. Scores are rounded to 12 decimals before the comparison, as in the A2 worker.",
   "calibration": "Each threshold is the lowest cut-off that keeps the false-positive rate on the calibration month (month 4, 50,000 rows) within the budget.",
-  "headline_budget": "0.05",
+  "headline_budget": 0.05,
   "budgets": {
     "0.05": {
       "label": "5% FPR budget",
