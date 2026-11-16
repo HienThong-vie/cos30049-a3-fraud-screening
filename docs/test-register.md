@@ -1,0 +1,163 @@
+# Test register
+
+Purpose: maps every requirement (FR, NFR, OOS), A1 closure criterion (C01-C12) and rubric line to tests.
+Evidence for NFR008 and the report's test appendix. Last updated 16/11/2026.
+
+Status values: **Pass** (run, date given), **Planned** (not yet written or not yet run), **Fail** (with date and defect ID).
+Types: pytest, Vitest, manual browser, timing, review. Test ID prefixes: TC-API (back end), TC-MOD (model),
+TC-FE (front end unit), TC-UI (browser), TC-E2E, TC-PERF, TC-PRIV, TC-DOC, TC-REV. Each Must requirement has a
+positive (+) and a negative (-) test.
+
+## 1. Tests that exist now (run 16/11/2026)
+
+Back end: `.venv\Scripts\python -m pytest -q` in `backend` gave 39 passed. Front end: `npm run test` in `frontend` gave 2 files, 4 tests passed.
+
+| Test ID | Type | Test function / steps | Expected | Owner | Status | Evidence |
+|---|---|---|---|---|---|---|
+| TC-MOD-01 | pytest + | `test_model_package.py::test_champion_is_the_frozen_a2_file` | SHA-256 equals 6655ca84... | H01 | Pass 16/11 | pytest log |
+| TC-MOD-02 | pytest + | `test_bundle_loads_in_a_clean_interpreter_with_vendored_modules_only` | Pickle loads with vendored modules | H01 | Pass 16/11 | pytest log |
+| TC-MOD-03 | pytest + | `test_bundle_structure`, `test_thresholds_json_matches_bundle` | Keys present; 0.300830880968 and 0.567526347484 | H01 | Pass 16/11 | pytest log |
+| TC-MOD-04 | pytest + | `test_schema_has_exactly_the_26_model_fields`, `test_schema_kinds_ranges_and_options` | 26 fields, no protected fields | H01 | Pass 16/11 | pytest log |
+| TC-MOD-05 | pytest + | `test_a2_examples_score_exactly_as_the_a2_worker` (`fixtures/a2_reference_scores.json`) | Scores equal A2 | H01 | Pass 16/11 | pytest log |
+| TC-MOD-06 | pytest + | `test_null_and_baf_codes_give_the_same_score`, `test_one_record_equals_batch_and_extra_keys_are_ignored` | Null and -1 agree | H01 | Pass 16/11 | pytest log |
+| TC-MOD-07 | pytest - | `test_missing_field_is_rejected` | Missing field raises | H01 | Pass 16/11 | pytest log |
+| TC-MOD-08 | pytest + | `test_scores_are_bounded_and_scoring_is_fast` | Scores in [0,1]; fast | H01 | Pass 16/11 | pytest log |
+| TC-MOD-09 | pytest + | `test_base_rows_score_exactly_as_the_a2_worker`, `test_a2_test_month_results_are_reproduced`, `test_every_base_row_passes_the_schema` | Matches A2 metrics | H01 | 3 skipped without Base.csv; not yet run | pytest log |
+| TC-API-01 | pytest + | `test_health.py::test_health_returns_ok` | 200 `{status, model_loaded, ...}` | K01 | Pass 16/11 | pytest log |
+| TC-API-02 | pytest - | `test_health.py::test_unknown_path_returns_404` | 404 safe body | K01 | Pass 16/11 | pytest log |
+| TC-API-03 | pytest +/- | `test_health.py::test_cors_allows_configured_origin_only` | Allowed origin only | K01 | Pass 16/11 | pytest log |
+| TC-API-04 | pytest + | `test_contract_schemas.py::test_doc_has_examples_for_every_model`, `test_doc_example_validates`, `test_openapi_includes_contract_models` | Contract doc matches Pydantic models | K02 | Pass 16/11 | pytest log |
+| TC-API-05 | pytest - | `test_contract_schemas.py::test_protected_fields_rejected` | customer_age, income, employment_status rejected | K02 | Pass 16/11 | pytest log |
+| TC-API-06 | pytest - | `test_contract_schemas.py::test_required_and_nullable_fields`, `test_range_category_binary_and_budget_rules` | Out-of-range, bad category, bad budget rejected | K02 | Pass 16/11 | pytest log |
+| TC-FE-01 | Vitest + | `App.test.jsx` "shows the title and a reachable service" | Title and service status shown | K01 | Pass 16/11 | vitest log |
+| TC-FE-02 | Vitest - | `App.test.jsx` "shows a recovery hint when the service is down" | Recovery hint, no stack trace | K01 | Pass 16/11 | vitest log |
+| TC-FE-03 | Vitest - | `App.test.jsx` "sends unknown paths to the home page" | Redirect | K01 | Pass 16/11 | vitest log |
+| TC-FE-04 | Vitest + | `charts/Plot.test.js` "builds a React component from plotly.js-basic-dist-min" | Plotly basic bundle loads | K01 | Pass 16/11 | vitest log |
+
+## 2. Requirement traceability
+
+| Req | Test IDs (+ positive, - negative) | Owner tasks |
+|---|---|---|
+| FR001 submit one case | TC-UI-01+, TC-E2E-01+, TC-UI-22- | K07, K08 |
+| FR002 validate both sides | TC-FE-10+/-, TC-API-10+, TC-API-11- (422 per field type), TC-API-05- | K05, K07 |
+| FR003 POST /api/predict | TC-API-10+, TC-API-12- (503), TC-API-13- (500 safe) | K05 |
+| FR004 label and score match API | TC-E2E-01+, TC-FE-20+, TC-FE-21- | K08 |
+| FR005 threshold, notice, top factors | TC-API-14+ (SHAP sums to raw output), TC-API-15- (no protected factors), TC-UI-03+ | K04, H11, T11 |
+| FR006 overview S01 | TC-UI-04+, TC-UI-05- (stats down) | T13, H04a |
+| FR007 four interactive charts | TC-UI-10 to TC-UI-13+, TC-UI-14- (empty chart) | T03, T04, T05, T11 |
+| FR008 filter and Reset | TC-UI-15+, TC-API-22-, TC-UI-16 (no reload, network log) | T04 |
+| FR009 predict plus documented GET | TC-API-01..09, TC-API-20, 30, 31, TC-DOC-01+ | K03, H04a, H04b |
+| FR010, NFR007 five states | TC-UI-20 to TC-UI-24 (section 4) | K08, T08 |
+| NFR001 timing | TC-PERF-01 (section 3) | P05 |
+| NFR004 nothing stored, notice | TC-PRIV-01 to 03 (section 3), TC-UI-30+ | H04b, P02 |
+| NFR005 keyboard, labels, contrast | TC-UI-40+ keyboard, TC-UI-41+ labels, TC-UI-42+ contrast 4.5:1, TC-UI-43- axe violations | T08, P04 |
+| NFR006 three widths | TC-UI-50 to 52 (section 5) | T13, P04 |
+| NFR008 README | TC-DOC-01+, TC-DOC-02+ clean-machine run, TC-DOC-03- deviation log | U05 |
+| OOS03 decision support only | TC-UI-60+ (labels "Needs review" / "Below review threshold"), TC-REV-01- (no approve, reject, block, "probability") | K08, P11 |
+| OOS07 protected fields | TC-API-05- (Pass), TC-MOD-04+ (Pass), TC-UI-61- (form has no age, income, employment), TC-API-15- | K05, K07 |
+
+## 3. Special tests
+
+| Test ID | Req | Type | Steps | Expected | Owner | Status | Evidence |
+|---|---|---|---|---|---|---|---|
+| TC-PERF-01 | NFR001, C09 | timing | One warm-up, then 20 timed `POST /api/predict` on reference cases | At least 19 of 20 under 3 s | P05 | Planned | `docs/testing/perf_predict.csv` |
+| TC-PERF-02 | Rubric charts performance | timing | Load each chart endpoint and render | Under 1 s target | P05, P12 | Planned | `docs/testing/` |
+| TC-PRIV-01 | NFR004, C10 | pytest - | Predict with unique marker values, then GET `/api/predictions` | Response has id, time, score, label, factors only | P02 | Planned | pytest log |
+| TC-PRIV-02 | NFR004 | pytest - | After predicting, scan captured logs (caplog, stdout) | No submitted value appears | P02 | Planned | pytest log |
+| TC-PRIV-03 | NFR004 | pytest - | Scan app memory objects and files written under the working directory | No submitted value appears | P02 | Planned | pytest log |
+
+## 4. UI states (FR010, NFR007)
+
+Each state has a visible recovery action and no stack trace.
+
+| Test ID | State | Steps | Expected | Owner | Status | Evidence |
+|---|---|---|---|---|---|---|
+| TC-UI-20 | Loading | Throttle API, submit | Spinner or skeleton, submit disabled | K08 | Planned | `docs/testing/evidence/` |
+| TC-UI-21 | Success | Submit a valid case | Score, threshold, label, factors, notice | K08 | Planned | same |
+| TC-UI-22 | Invalid | Enter out-of-range value | Field-level message, focus on field, no request sent | K07 | Planned | same |
+| TC-UI-23 | Empty | Open History or a filtered chart with no data | Empty message with an action | T08 | Planned | same |
+| TC-UI-24 | Service error | Stop the API, submit | Safe message with Retry; no stack trace | K08 | Planned | same |
+
+## 5. Responsive (NFR006)
+
+| Test ID | Width | Check | Owner | Status | Evidence |
+|---|---|---|---|---|---|
+| TC-UI-50 | 360 px | `scrollWidth <= innerWidth` on S01-S04; main actions visible | P04 | Planned | screenshots |
+| TC-UI-51 | 768 px | same | P04 | Planned | screenshots |
+| TC-UI-52 | 1440 px | same | P04 | Planned | screenshots |
+
+## 6. Planned back-end and model tests (P02, K04, K05, H02)
+
+H02 invalid cases live in `backend/tests/fixtures/` (branch `task/H02-reference-cases`, not yet merged); list each by case name once merged.
+
+| Test ID | Req | Type | Steps / function | Expected | Owner | Status |
+|---|---|---|---|---|---|---|
+| TC-API-07 | FR009 | pytest + | GET `/api/model`, `/api/schema` | 200, 26 fields, thresholds | K03 | Planned |
+| TC-API-08 | FR009 | pytest - | Method not allowed on each path | 405 `{detail, code}` | K03 | Planned |
+| TC-API-10 | FR003 | pytest + | POST predict with each valid H02 reference case | 200; fields per contract; score equals expected | K05, H02 | Planned |
+| TC-API-11 | FR002 | pytest - | Each H02 invalid case; wrong type per field kind | 422 `{detail:[{loc,msg,type}]}`, field-specific msg | K05, H02 | Planned |
+| TC-API-12 | FR010 | pytest - | Monkeypatch model unavailable | 503 `{detail, code}` | K05 | Planned |
+| TC-API-13 | FR010 | pytest - | Monkeypatch scorer to raise | 500 safe body, no path or trace | K05 | Planned |
+| TC-API-14 | FR005 | pytest + | Factor contributions sum to raw model output | Equal within tolerance | K04, H11 | Planned |
+| TC-API-15 | OOS07 | pytest - | Factors never name protected fields | None present | K04 | Planned |
+| TC-API-20 | FR007 | pytest + | GET `/api/stats/{monthly,category,score_distribution}` | 200; totals match `references/a2/chart_data.json` | H04a | Planned |
+| TC-API-22 | FR008 | pytest - | Unknown chart (404), bad `months` or `feature` (422) | Safe errors | H04a | Planned |
+| TC-API-30 | FR009 | pytest + | Predict, list, then DELETE one | History updated | H04b | Planned |
+| TC-API-31 | FR009 | pytest - | DELETE unknown id | 404 `{detail, code}` | H04b | Planned |
+| TC-API-40 | FR009 | pytest +/- | POST `/api/chat` with FraudLM off | Template answer; bad body 422 | K09 | Planned |
+| TC-E2E-01 | C07 | manual browser + | Form to result; compare with API response | Label, score, threshold match | K08 | Planned |
+
+## 7. Planned front-end and review tests (P03, P04, P11)
+
+| Test ID | Req | Type | Check | Owner | Status |
+|---|---|---|---|---|---|
+| TC-FE-10 | FR002 | Vitest +/- | Validation rules: range, int, category, binary, nullable | K07 | Planned |
+| TC-FE-11 | FR010 | Vitest - | API error normaliser: 422, 404, 503, 500, timeout, network down | K08 | Planned |
+| TC-FE-20 | FR004 | Vitest + | Result view shows API values unchanged | K08 | Planned |
+| TC-FE-21 | FR004 | Vitest - | Missing fields in response give a safe fallback | K08 | Planned |
+| TC-UI-01 | FR001 | manual browser + | Sample case filled, submitted | K07 | Planned |
+| TC-UI-03 | FR005 | manual browser + | Factor chart and review notice shown | T11 | Planned |
+| TC-UI-04, 05 | FR006 | manual browser +/- | Overview with data; with stats endpoint down | T13 | Planned |
+| TC-UI-10..13 | FR007 | manual browser + | Zoom, hover, legend toggle, PNG export per chart | T03-T05, T11 | Planned |
+| TC-UI-14 | FR007 | manual browser - | Empty chart message | T04 | Planned |
+| TC-UI-15, 16 | FR008 | manual browser +/- | Month range and feature filter; Reset; no page reload | T04 | Planned |
+| TC-UI-17 | Rubric real-time | manual browser + | Score histogram and History update after a new prediction | T05, H04b | Planned |
+| TC-UI-30 | NFR004 | manual browser + | Synthetic-data notice visible | K08 | Planned |
+| TC-UI-40..43 | NFR005 | manual browser | Keyboard-only flow; labels; contrast 4.5:1; axe | P04 | Planned |
+| TC-UI-60, 61 | OOS03, OOS07 | manual browser | Labels and wording; no protected-field inputs | K08, K07 | Planned |
+| TC-REV-01 | OOS03 | review | grep for approve, reject, block, "probability" in UI text | P11 | Planned |
+| TC-REV-02, 03 | Rubric comments, structure | review | Module and function docstrings; layout matches CLAUDE.md section 5 | P11 | Planned |
+| TC-DOC-01..03 | NFR008 | review | README endpoints; clean-machine run; deviation log | U05 | Planned |
+
+## 8. A1 closure criteria (A1 plan, closure table)
+
+| ID | Criterion (short) | Covered by | Status |
+|---|---|---|---|
+| C01 | Prototype S01-S05 with all states | T01 design, TC-UI-20..24 | Planned |
+| C02 | Heuristic walkthrough; 3-5 proxy-user sessions in A3 | P06 sessions (humans run; no invented results) | Planned |
+| C03 | BAF profiled; preprocessing fitted on training months | A2 evidence, TC-MOD-09 | Planned (needs Base.csv) |
+| C04 | Model frozen on months 0-5, scored once on 6-7; fairness by age | TC-MOD-09, model card | Planned (needs Base.csv) |
+| C05 | Packaged model reproduces notebook on reference cases; model card | TC-MOD-05, TC-MOD-09 | Pass 16/11 (reference cases) |
+| C06 | POST /predict and a documented GET; contract tests | TC-API-01..15 | Partly Pass (health, contract); predict Planned |
+| C07 | Form to result matches API | TC-E2E-01 | Planned |
+| C08 | Three or more interactive charts; filter without reload; figures reconcile | TC-UI-10..16, TC-API-20 | Planned |
+| C09 | States, 360/768/1440, keyboard/labels/contrast, 19 of 20 under 3 s | sections 4, 5, TC-PERF-01, TC-UI-40..43 | Planned |
+| C10 | Every Must tested; no critical/high defect open; safe failures; no stored data | this register, `DEFECT_LOG.md`, TC-PRIV-01..03 | Planned |
+| C11 | References, licence, no real personal data | TC-DOC, P11 review | Planned |
+| C12 | Project records complete | Human task, not tested here | Planned |
+
+## 9. Rubric lines (45 points)
+
+| Rubric line | Tests | Status |
+|---|---|---|
+| Report format, architecture, API docs (1, 2, 2) | TC-DOC-01, P11 checklist | Planned |
+| Code execution (2) | TC-DOC-02 clean-machine run, CI | Planned |
+| Code comments (1) | TC-REV-02 | Planned |
+| Code structure (2) | TC-REV-03 | Planned |
+| AI integration (3) | TC-MOD-01..08 (Pass), TC-API-10, 14 | Partly Pass |
+| Front-end/back-end communication (4) | TC-E2E-01, TC-FE-11, TC-UI-16 | Planned |
+| Error handling (3) | TC-API-11..13, TC-UI-20..24, TC-FE-11 | Planned |
+| API design (4) | TC-API-01..08, 20, 30, 31 | Partly Pass |
+| Real-time (4) | TC-UI-15, 16, 17 | Planned |
+| Charts: diversity, interactivity, clarity, performance (3, 4, 2, 2) | TC-UI-10..14, TC-PERF-02 | Planned |
+| UI (3), UX (3) | TC-UI-40..52, usability sessions P06 | Planned |
