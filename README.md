@@ -2,7 +2,7 @@
 
 A web app that helps a fraud analyst screen one synthetic bank account application at a time.
 The analyst enters the application, and the app returns a model score, the review threshold, a
-"Needs review" or "Below review threshold" label and the main factors behind the score, together
+"Needs review" or "Below review threshold" label and the top factors behind the score, together
 with interactive charts of the dataset. The app supports decisions only: it never approves,
 rejects or blocks an application.
 
