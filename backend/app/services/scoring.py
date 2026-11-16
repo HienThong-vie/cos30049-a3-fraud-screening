@@ -9,8 +9,8 @@ never loads the model: callers pass the ``LoadedModel`` held on ``app.state.mode
 2. builds the A2 features and scores through ``model.bundle.score_records`` (score rounded to 12 dp);
 3. picks the full-precision threshold for the FPR budget and applies the A2 rule ``score >= threshold``;
 4. returns the label, the display threshold (12 dp), the model version, the UTC time and the
-   decision-support notice. The factors come from a pluggable provider; until task H11 supplies one, the
-   list is empty.
+   decision-support notice. The factors come from a pluggable provider: the API route passes
+   ``app.services.explain.top_factors``; the default (``no_factors``) returns an empty list.
 
 The service holds no application values after it returns (NFR004).
 
@@ -45,12 +45,12 @@ LABEL_BELOW = "Below review threshold"
 DISPLAY_DECIMALS = 12
 
 #: A factor provider takes the loaded model and the full 26-field application and returns factor dicts
-#: ``{field, label, direction, contribution}``. Task H11 plugs the CatBoost explanation in here.
+#: ``{field, label, direction, contribution}``; ``app.services.explain.top_factors`` is the CatBoost one.
 FactorProvider = Callable[[LoadedModel, Mapping[str, Any]], list[dict[str, Any]]]
 
 
 def no_factors(model: LoadedModel, application: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """Default factor provider used until explanations exist (H11): returns an empty list."""
+    """Default factor provider for callers that do not need explanations: returns an empty list."""
     return []
 
 
@@ -120,7 +120,7 @@ def score_application(
         model: The champion loaded once at start-up (``app.state.model``).
         application: The validated 26 fields; nullable fields may be ``None`` or absent.
         fpr_budget: 0.05 (headline) or 0.01.
-        factor_provider: Builds the top factors; defaults to an empty list until H11.
+        factor_provider: Builds the top factors; defaults to an empty list.
 
     Returns:
         A ``ScoreResult`` with the score (12 dp), display threshold, label, factors, model version,

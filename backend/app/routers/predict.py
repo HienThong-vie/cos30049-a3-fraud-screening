@@ -1,7 +1,8 @@
 """Scoring endpoint: ``POST /api/predict``.
 
 The body is validated by ``PredictRequest`` (built from ``model/schema.json``), the model comes from
-the start-up load through ``get_loaded_model``, and the work is done by ``score_application``. The
+the start-up load through ``get_loaded_model``, and the work is done by ``score_application`` with the
+CatBoost factor provider ``top_factors`` (``app.services.explain``). The
 route neither logs nor keeps the application: only the result summary goes to the history (D1).
 """
 
@@ -10,6 +11,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from app.schemas.errors import ErrorResponse, ValidationErrorResponse
 from app.schemas.predict import PredictRequest, PredictResponse
+from app.services.explain import top_factors
 from app.services.history import make_summary, record_prediction
 from app.services.model_service import get_loaded_model
 from app.services.scoring import score_application
@@ -48,7 +50,7 @@ async def predict(body: PredictRequest, model: LoadedModel = Depends(get_loaded_
     application = body.application.model_dump()
     # Scoring is CPU-bound (feature building and CatBoost); a worker thread keeps the event loop free
     # for other requests such as health checks and chart data.
-    result = await run_in_threadpool(score_application, model, application, body.fpr_budget)
+    result = await run_in_threadpool(score_application, model, application, body.fpr_budget, top_factors)
     data = result.to_dict()
     if body.record:
         record_prediction(make_summary(data))
