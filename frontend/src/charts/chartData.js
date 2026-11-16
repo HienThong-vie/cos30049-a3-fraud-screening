@@ -81,3 +81,129 @@ export function summariseCategory(data, featureLabel, kind) {
     + `Highest: ${levelLabel(hi.level, kind)} at ${fmtPct(hi.rate)} (${fmtCount(hi.n)} applications). `
     + `Lowest: ${levelLabel(lo.level, kind)} at ${fmtPct(lo.rate)}.`;
 }
+
+/**
+ * Total cases per class, summed from the bin counts (the response gives counts per bin only).
+ *
+ * @param {{classes:{fraud:number[],legit:number[]}}} dist Score-distribution response.
+ * @returns {{fraud:number, legit:number}} Totals.
+ */
+export function classTotals(dist) {
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  return { fraud: sum(dist.classes.fraud), legit: sum(dist.classes.legit) };
+}
+
+/**
+ * Turn the pre-binned score counts into per-class shares (each class sums to 1), so the two
+ * classes can be compared on one axis although legitimate cases outnumber fraud about 70 to 1.
+ * Empty bins become null so the log axis draws a gap instead of a zero.
+ *
+ * @param {{bin_edges:number[], classes:{fraud:number[],legit:number[]}}} dist
+ *   Score-distribution response.
+ * @returns {{centres:number[], widths:number, fraud:Array<number|null>, legit:Array<number|null>}} Bin data.
+ */
+export function binShares(dist) {
+  const { bin_edges: edges, classes } = dist;
+  const totals = classTotals(dist);
+  const centres = classes.fraud.map((_, i) => (edges[i] + edges[i + 1]) / 2);
+  const share = (counts, total) => counts.map((c) => (c > 0 && total > 0 ? c / total : null));
+  return {
+    centres,
+    width: edges[1] - edges[0],
+    fraud: share(classes.fraud, totals.fraud),
+    legit: share(classes.legit, totals.legit),
+  };
+}
+
+/**
+ * Pick log-axis bounds and tick marks that cover every non-empty bin share.
+ *
+ * @param {Array<number|null>} values All shares of both classes.
+ * @returns {{range:number[], tickvals:number[], ticktext:string[]}} Axis range in log10 units plus ticks.
+ */
+export function logShareAxis(values) {
+  const positive = values.filter((v) => v !== null && v > 0);
+  const lo = Math.floor(Math.log10(Math.min(...positive)));
+  const hi = Math.log10(Math.max(...positive)) + 0.1;
+  const tickvals = [];
+  // Skip the very bottom tick so its label never collides with the x-axis labels.
+  for (let p = lo + 1; p <= 0; p += 1) tickvals.push(10 ** p);
+  return { range: [lo, hi], tickvals, ticktext: tickvals.map((v) => `${+(v * 100).toPrecision(2)}%`) };
+}
+
+/**
+ * Format a budget key from the API ("0.05") as a label ("5%").
+ *
+ * @param {string|number} budget Budget key or number.
+ * @returns {string} Percent label.
+ */
+export function budgetLabel(budget) {
+  return `${+(Number(budget) * 100).toFixed(2)}%`;
+}
+
+/**
+ * Place live prediction markers. Markers sit on a hidden 0 to 1 axis; cases that land in the
+ * same score bin are stacked so none hides another.
+ *
+ * @param {Array<{score:number}>} items History items, newest first.
+ * @param {number} binWidth Width of one score bin.
+ * @returns {number[]} One y value per item.
+ */
+export function markerHeights(items, binWidth) {
+  const seen = new Map();
+  return items.map((it) => {
+    const bin = Math.min(Math.floor(it.score / binWidth), Math.round(1 / binWidth) - 1);
+    const k = seen.get(bin) ?? 0;
+    seen.set(bin, k + 1);
+    return 0.07 + 0.08 * (k % 10);
+  });
+}
+
+/**
+ * Text summary of the score chart: the latest live case against its threshold, then the test
+ * sample counts at each budget. Every number is read from the responses.
+ *
+ * @param {object} dist Score-distribution response.
+ * @param {Array<{score:number,threshold:number,fpr_budget:number,label:string}>} items History, newest first.
+ * @returns {string} Two or three sentences.
+ */
+export function summariseScores(dist, items) {
+  const totals = classTotals(dist);
+  const parts = [];
+  if (items.length) {
+    const c = items[0];
+    parts.push(`Your latest model score ${c.score.toFixed(3)} is ${c.score >= c.threshold ? 'at or above' : 'below'} the ${budgetLabel(c.fpr_budget)} review threshold (${c.threshold.toFixed(3)}): ${c.label}.`);
+  } else {
+    parts.push('No cases scored yet in this session.');
+  }
+  Object.entries(dist.thresholds).forEach(([budget, t]) => {
+    parts.push(`At the ${budgetLabel(budget)} budget (threshold ${t.value.toFixed(3)}) the test sample flags ${fmtCount(t.tp)} of ${fmtCount(totals.fraud)} fraud cases and ${fmtCount(t.fp)} of ${fmtCount(totals.legit)} legitimate cases.`);
+  });
+  return parts.join(' ');
+}
+
+/**
+ * Prepare factor rows for the "why this score" chart: sort by absolute contribution, largest first.
+ *
+ * @param {Array<{field:string,label:string,direction:string,contribution:number}>} factors Factors from the predict response.
+ * @returns {Array} A sorted copy.
+ */
+export function sortFactors(factors) {
+  return [...factors].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
+}
+
+/**
+ * Text summary of the factor chart, naming the direction in words so colour is never the only cue.
+ *
+ * @param {Array<{label:string,direction:string,contribution:number}>} factors Sorted factors.
+ * @returns {string} "Raises the score: A (+0.52), B (+0.20). Lowers the score: C (-0.31)."
+ */
+export function summariseFactors(factors) {
+  const signed = (f) => `${f.label} (${f.contribution > 0 ? '+' : ''}${f.contribution.toFixed(2)})`;
+  const up = factors.filter((f) => f.direction === 'increases').map(signed);
+  const down = factors.filter((f) => f.direction !== 'increases').map(signed);
+  const out = [];
+  if (up.length) out.push(`Raises the score: ${up.join(', ')}.`);
+  if (down.length) out.push(`Lowers the score: ${down.join(', ')}.`);
+  return out.join(' ');
+}

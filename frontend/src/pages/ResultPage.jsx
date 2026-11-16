@@ -4,11 +4,12 @@
  * state: results and form values are never stored. The budget switch re-scores the in-memory
  * draft with record:false (Q2, Q11).
  */
-import { Box, Button, Typography } from '@mui/material';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Box, Button, Skeleton, Typography } from '@mui/material';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { predict } from '../api/predict.js';
+import ChartBoundary from '../charts/ChartBoundary.jsx';
 import ErrorNotice from '../components/ErrorNotice.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import BudgetSwitch from '../components/result/BudgetSwitch.jsx';
@@ -20,6 +21,9 @@ import useSlowFlag from '../hooks/useSlowFlag.js';
 import { T } from '../theme/tokens.js';
 import { clearDraft, getDraft } from '../utils/draftStore.js';
 import { buildApplication } from '../utils/formModel.js';
+
+/** The factor chart (T11) is lazy-loaded so Plotly is only downloaded once a result is shown. */
+const FactorChart = lazy(() => import('../charts/FactorChart.jsx'));
 
 /**
  * Empty state for a direct visit or refresh (S05.7).
@@ -117,8 +121,16 @@ export default function ResultPage() {
               </Box>
             )}
           </Box>
-          {/* T11 will pass the factor chart through chartSlot. */}
-          <FactorsPanel factors={result.factors ?? []} />
+          <FactorsPanel
+            factors={result.factors ?? []}
+            chartSlot={(result.factors ?? []).length > 0 && (
+              <ChartBoundary what="The factor chart">
+                <Suspense fallback={<Skeleton variant="rounded" height={220} sx={{ mt: 1 }} />}>
+                  <FactorChart factors={result.factors} />
+                </Suspense>
+              </ChartBoundary>
+            )}
+          />
         </Box>
         <Box sx={{ minWidth: 0 }}>
           <ResultNotices notice={result.notice} />

@@ -3,6 +3,7 @@
  * once; nothing is logged or stored (NFR004).
  */
 import { api } from './client.js';
+import { notifyPrediction } from '../utils/predictionEvents.js';
 import { normalizeError } from './errors.js';
 
 /**
@@ -22,6 +23,8 @@ export async function predict(application, fprBudget, { signal, record = true } 
       { application, fpr_budget: fprBudget, ...(record ? {} : { record: false }) },
       { signal },
     );
+    // A recorded result changes the history, so live charts refresh straight away.
+    if (record) notifyPrediction();
     return data;
   } catch (err) {
     throw normalizeError(err);
