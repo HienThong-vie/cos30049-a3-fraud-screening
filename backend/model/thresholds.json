@@ -1,0 +1,30 @@
+{
+  "description": "Review thresholds of the A2 v4 champion, copied from champion.joblib. A3 never re-picks them.",
+  "source": "bundle['policy_thresholds'] in model/champion.joblib (A2 evaluation/baf/feature_policy_v4/champion.joblib), keys 'point|<budget>|none'; equal to bundle['thresholds'] and to A2 configs/final_models.json operating_points",
+  "model_sha256": "6655ca84af79c1a6bbdf8b5a61e5fd8178320476ef257c34da7b4f1f8a2927a3",
+  "rule": "Needs review when model score >= threshold; otherwise Below review threshold. Scores are rounded to 12 decimals before the comparison, as in the A2 worker.",
+  "calibration": "Each threshold is the lowest cut-off that keeps the false-positive rate on the calibration month (month 4, 50,000 rows) within the budget.",
+  "headline_budget": "0.05",
+  "budgets": {
+    "0.05": {
+      "label": "5% FPR budget",
+      "fpr_budget": 0.05,
+      "policy_key": "point|0.05|none",
+      "threshold": 0.30083088096800004,
+      "threshold_display": "0.300830880968",
+      "calibration_fpr": 0.04998887337905363,
+      "calibration_alert_rate": 0.05572,
+      "calibration_feasible": true
+    },
+    "0.01": {
+      "label": "1% FPR budget",
+      "fpr_budget": 0.01,
+      "policy_key": "point|0.01|none",
+      "threshold": 0.5675263474840001,
+      "threshold_display": "0.567526347484",
+      "calibration_fpr": 0.009993728631830227,
+      "calibration_alert_rate": 0.01256,
+      "calibration_feasible": true
+    }
+  }
+}
