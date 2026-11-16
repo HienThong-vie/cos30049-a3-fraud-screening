@@ -21,6 +21,9 @@
   "dependencies": {
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",
+    "@fontsource/ibm-plex-mono": "5.2.7",
+    "@fontsource/ibm-plex-sans": "5.2.8",
+    "@mui/icons-material": "5.18.0",
     "@mui/material": "5.18.0",
     "axios": "1.21.1",
     "plotly.js-basic-dist-min": "4.3.0",
