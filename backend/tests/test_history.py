@@ -35,12 +35,6 @@ def client() -> Iterator[TestClient]:
         yield test_client
 
 
-@pytest.fixture(autouse=True)
-def empty_history() -> None:
-    """Start every test with an empty history."""
-    history.store.clear()
-
-
 def _body(record: bool | None = None, **changes) -> dict:
     """Build a valid predict body, optionally with ``record`` and changed application fields.
 

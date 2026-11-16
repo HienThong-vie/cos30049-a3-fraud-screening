@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.services import history
 
 
 @pytest.fixture
@@ -17,3 +18,9 @@ def client() -> Iterator[TestClient]:
     """
     with TestClient(create_app()) as test_client:
         yield test_client
+
+
+@pytest.fixture(autouse=True)
+def empty_history() -> None:
+    """Start every test in every module with an empty in-memory history (NFR004)."""
+    history.store.clear()

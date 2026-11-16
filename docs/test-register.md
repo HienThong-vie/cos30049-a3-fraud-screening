@@ -1,7 +1,7 @@
 # Test register
 
 Purpose: maps every requirement (FR, NFR, OOS), A1 closure criterion (C01-C12) and rubric line to tests.
-Evidence for NFR008 and the report's test appendix. Last updated 16/11/2026.
+Evidence for NFR008 and the report's test appendix. Last updated 17/11/2026.
 
 Status values: **Pass** (run, date given), **Planned** (not yet written or not yet run), **Fail** (with date and defect ID).
 Types: pytest, Vitest, manual browser, timing, review. Test ID prefixes: TC-API (back end), TC-MOD (model),
@@ -62,9 +62,9 @@ Back end: `.venv\Scripts\python -m pytest -q` in `backend` gave 39 passed. Front
 |---|---|---|---|---|---|---|---|
 | TC-PERF-01 | NFR001, C09 | timing | One warm-up, then 20 timed `POST /api/predict` on reference cases | At least 19 of 20 under 3 s | P05 | Planned | `docs/testing/perf_predict.csv` |
 | TC-PERF-02 | Rubric charts performance | timing | Load each chart endpoint and render | Under 1 s target | P05, P12 | Planned | `docs/testing/` |
-| TC-PRIV-01 | NFR004, C10 | pytest - | Predict with unique marker values, then GET `/api/predictions` | Response has id, time, score, label, factors only | P02 | Planned | pytest log |
-| TC-PRIV-02 | NFR004 | pytest - | After predicting, scan captured logs (caplog, stdout) | No submitted value appears | P02 | Planned | pytest log |
-| TC-PRIV-03 | NFR004 | pytest - | Scan app memory objects and files written under the working directory | No submitted value appears | P02 | Planned | pytest log |
+| TC-PRIV-01 | NFR004, C10 | pytest - | Predict with unique marker values, then GET `/api/predictions` | Response has id, time, score, label, factors only | P02 | Pass 17/11 `test_history.py::test_no_application_values_are_stored_or_written`, `test_summary_keeps_top_three_factors` | pytest log |
+| TC-PRIV-02 | NFR004 | pytest - | After predicting, scan captured logs (caplog, stdout) | No submitted value appears | P02 | Pass 17/11 `test_predict.py::test_responses_and_logs_never_hold_application_values` | pytest log |
+| TC-PRIV-03 | NFR004 | pytest - | Scan app memory objects and files written under the working directory | No submitted value appears | P02 | Pass 17/11 `test_history.py::test_no_application_values_are_stored_or_written` (memory and files) | pytest log |
 
 ## 4. UI states (FR010, NFR007)
 
@@ -92,19 +92,19 @@ H02 invalid cases live in `backend/tests/fixtures/` (branch `task/H02-reference-
 
 | Test ID | Req | Type | Steps / function | Expected | Owner | Status |
 |---|---|---|---|---|---|---|
-| TC-API-07 | FR009 | pytest + | GET `/api/model`, `/api/schema` | 200, 26 fields, thresholds | K03 | Planned |
-| TC-API-08 | FR009 | pytest - | Method not allowed on each path | 405 `{detail, code}` | K03 | Planned |
-| TC-API-10 | FR003 | pytest + | POST predict with each valid H02 reference case | 200; fields per contract; score equals expected | K05, H02 | Planned |
-| TC-API-11 | FR002 | pytest - | Each H02 invalid case; wrong type per field kind | 422 `{detail:[{loc,msg,type}]}`, field-specific msg | K05, H02 | Planned |
-| TC-API-12 | FR010 | pytest - | Monkeypatch model unavailable | 503 `{detail, code}` | K05 | Planned |
-| TC-API-13 | FR010 | pytest - | Monkeypatch scorer to raise | 500 safe body, no path or trace | K05 | Planned |
+| TC-API-07 | FR009 | pytest + | GET `/api/model`, `/api/schema` | 200, 26 fields, thresholds | K03 | Pass 17/11 `test_k03_endpoints.py::test_model_card_matches_thresholds_json`, `test_schema_matches_file`; `test_api_contract_coverage.py::test_model_card_body_matches_model`, `test_schema_body_matches_model` |
+| TC-API-08 | FR009 | pytest - | Method not allowed on each path | 405 `{detail, code}` | K03 | Pass 17/11 `test_api_contract_coverage.py::test_wrong_method_is_405` (7 paths); `test_k03_endpoints.py::test_405_shape_keeps_allow_header` |
+| TC-API-10 | FR003 | pytest + | POST predict with each valid H02 reference case | 200; fields per contract; score equals expected | K05, H02 | Pass 17/11 `test_predict.py::test_valid_case_scores_as_expected`; `test_api_contract_coverage.py::test_predict_body_matches_model` |
+| TC-API-11 | FR002 | pytest - | Each H02 invalid case; wrong type per field kind | 422 `{detail:[{loc,msg,type}]}`, field-specific msg | K05, H02 | Pass 17/11 `test_predict.py::test_invalid_case_is_rejected_at_the_expected_place`, `test_strict_field_rules`; `test_api_contract_coverage.py::test_predict_422_per_field_type` |
+| TC-API-12 | FR010 | pytest - | Monkeypatch model unavailable | 503 `{detail, code}` | K05 | Pass 17/11 `test_predict.py::test_model_unavailable_gives_503`; `test_api_contract_coverage.py::test_predict_503_when_model_missing`, `test_model_endpoint_503_when_model_missing` |
+| TC-API-13 | FR010 | pytest - | Monkeypatch scorer to raise | 500 safe body, no path or trace | K05 | Pass 17/11 `test_predict.py::test_unexpected_error_gives_generic_500`; `test_api_contract_coverage.py::test_unexpected_failure_is_500_with_safe_body`, `test_no_error_response_leaks_a_trace_or_path` |
 | TC-API-14 | FR005 | pytest + | Factor contributions sum to raw model output | Equal within tolerance | K04, H11 | Planned |
 | TC-API-15 | OOS07 | pytest - | Factors never name protected fields | None present | K04 | Planned |
-| TC-API-20 | FR007 | pytest + | GET `/api/stats/{monthly,category,score_distribution}` | 200; totals match `references/a2/chart_data.json` | H04a | Planned |
-| TC-API-22 | FR008 | pytest - | Unknown chart (404), bad `months` or `feature` (422) | Safe errors | H04a | Planned |
-| TC-API-30 | FR009 | pytest + | Predict, list, then DELETE one | History updated | H04b | Planned |
-| TC-API-31 | FR009 | pytest - | DELETE unknown id | 404 `{detail, code}` | H04b | Planned |
-| TC-API-40 | FR009 | pytest +/- | POST `/api/chat` with FraudLM off | Template answer; bad body 422 | K09 | Planned |
+| TC-API-20 | FR007 | pytest + | GET `/api/stats/{monthly,category,score_distribution}` | 200; totals match `references/a2/chart_data.json` | H04a | Pass 17/11 `test_stats.py::test_monthly_returns_all_months`, `test_category_totals_reconcile_for_every_feature`, `test_score_distribution_counts_and_threshold_rounding`; `test_api_contract_coverage.py::test_stats_bodies_match_models` |
+| TC-API-22 | FR008 | pytest - | Unknown chart (404), bad `months` or `feature` (422) | Safe errors | H04a | Pass 17/11 `test_stats.py::test_unknown_chart_is_404_with_code`, `test_bad_months_is_422_with_field_message`, `test_protected_or_unknown_feature_is_422`; `test_api_contract_coverage.py::test_unknown_chart_is_404` |
+| TC-API-30 | FR009 | pytest + | Predict, list, then DELETE one | History updated | H04b | Pass 17/11 `test_history.py::test_record_flag_controls_storage_and_order`, `test_delete_then_404`; `test_api_contract_coverage.py::test_predictions_list_body_matches_model`, `test_delete_returns_204_with_empty_body` |
+| TC-API-31 | FR009 | pytest - | DELETE unknown id | 404 `{detail, code}` | H04b | Pass 17/11 `test_api_contract_coverage.py::test_unknown_history_id_is_404`; `test_history.py::test_delete_then_404` |
+| TC-API-40 | FR009 | pytest +/- | POST `/api/chat` with FraudLM off | Template answer; bad body 422 | K09 | Planned (chat not built) |
 | TC-E2E-01 | C07 | manual browser + | Form to result; compare with API response | Label, score, threshold match | K08 | Planned |
 
 ## 7. Planned front-end and review tests (P03, P04, P11)
@@ -161,3 +161,8 @@ H02 invalid cases live in `backend/tests/fixtures/` (branch `task/H02-reference-
 | Real-time (4) | TC-UI-15, 16, 17 | Planned |
 | Charts: diversity, interactivity, clarity, performance (3, 4, 2, 2) | TC-UI-10..14, TC-PERF-02 | Planned |
 | UI (3), UX (3) | TC-UI-40..52, usability sessions P06 | Planned |
+
+## 10. Back-end run, 17/11/2026 (P02)
+
+`python -m pytest -p no:cacheprovider -v` in `backend`: 258 passed, 0 failed, 0 skipped. Full output: `.a3/evidence/P02/pytest.txt`.
+New module `backend/tests/test_api_contract_coverage.py` (40 tests): response-model validation for every documented GET, POST and DELETE, 405 on seven path and method pairs, 422 per field type, 503 and 500 paths, CORS preflight (allowed and refused origin), and one test that hits every error path and checks no body holds a stack trace, file path or source file name. The history clear now runs before every test through `tests/conftest.py`. Chat is Planned (TC-API-40). TC-API-14 and TC-API-15 stay Planned (H11).
