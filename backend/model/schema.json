@@ -1,0 +1,186 @@
+{
+  "schema_version": "1.0.0",
+  "description": "The 26 inputs of the A2 v4 champion (BAF Base). One schema drives the form and the server-side checks (decision D3).",
+  "model_sha256": "6655ca84af79c1a6bbdf8b5a61e5fd8178320476ef257c34da7b4f1f8a2927a3",
+  "field_count": 26,
+  "rules": {
+    "missing_values": "Only fields with nullable=true may be null. Send null for 'not recorded'; do not send the BAF code -1. The model was trained with these six fields missing in the data and has a missing-value flag for each. The other 20 fields were never missing in the training months, so they are required.",
+    "kinds": "number: any decimal from min to max; int: a whole number from min to max; category: one of options[].value (text); binary: 1 or 0 (options[].value).",
+    "step": "step is the form's increment hint only. For kind=number any decimal within the range is valid, so the form should not reject values off the step grid.",
+    "ranges": "min and max are the observed minimum and maximum over all 1,000,000 rows of BAF Base.csv (months 0-7) after the A2 missing-value cleaning, rounded outward to a whole number. Source: scan of references/data/Base.csv.zip with scripts/scan_field_ranges.py; consistent with references/a2/tables/eda_profile_dev.csv (months 0-5).",
+    "options": "Category levels are every level present in BAF Base.csv; checked against references/a2/tables/eda_category_levels.csv."
+  },
+  "not_collected": {
+    "fields": ["customer_age", "income", "employment_status", "device_fraud_count", "month"],
+    "reason": "customer_age, income and employment_status are protected attributes kept out of the model (OOS07); device_fraud_count is constant in BAF Base; month only defines the time split. The form must not ask for them and the API rejects them."
+  },
+  "sections": [
+    {"id": "applicant", "title": "Applicant", "description": "Profile details recorded with the application."},
+    {"id": "address", "title": "Address and contact", "description": "How long the applicant has lived at each address and whether the contact details check out."},
+    {"id": "application", "title": "Application details", "description": "What was requested and how the request was made."},
+    {"id": "device", "title": "Device and session", "description": "The device and browser session used to apply."},
+    {"id": "activity", "title": "Activity counts", "description": "How busy the related zip code, branch and identity details have been recently."}
+  ],
+  "fields": [
+    {
+      "name": "housing_status", "label": "Housing category", "section": "applicant", "kind": "category",
+      "min": null, "max": null, "step": null,
+      "options": [
+        {"value": "BA", "label": "BA"}, {"value": "BB", "label": "BB"}, {"value": "BC", "label": "BC"},
+        {"value": "BD", "label": "BD"}, {"value": "BE", "label": "BE"}, {"value": "BF", "label": "BF"},
+        {"value": "BG", "label": "BG"}
+      ],
+      "nullable": false,
+      "help": "Anonymised residential status code from the dataset."
+    },
+    {
+      "name": "credit_risk_score", "label": "Internal credit risk score", "section": "applicant", "kind": "int",
+      "min": -170, "max": 389, "step": 1, "options": null, "nullable": false,
+      "help": "Internal score of the application's credit risk. Negative values occur in the data and are valid."
+    },
+    {
+      "name": "prev_address_months_count", "label": "Months at previous address", "section": "address", "kind": "int",
+      "min": 5, "max": 383, "step": 1, "options": null, "nullable": true,
+      "help": "Months at the previous registered address. Leave empty if not recorded."
+    },
+    {
+      "name": "current_address_months_count", "label": "Months at current address", "section": "address", "kind": "int",
+      "min": 0, "max": 428, "step": 1, "options": null, "nullable": true,
+      "help": "Months at the current registered address. Leave empty if not recorded."
+    },
+    {
+      "name": "zip_count_4w", "label": "Applications from same zip code (4 weeks)", "section": "address", "kind": "int",
+      "min": 1, "max": 6700, "step": 1, "options": null, "nullable": false,
+      "help": "Number of applications from the same zip code in the previous four weeks."
+    },
+    {
+      "name": "name_email_similarity", "label": "Name-email similarity", "section": "address", "kind": "number",
+      "min": 0, "max": 1, "step": 0.01, "options": null, "nullable": false,
+      "help": "Similarity between the applicant's name and email address, from 0 (unrelated) to 1 (very similar)."
+    },
+    {
+      "name": "email_is_free", "label": "Free email provider", "section": "address", "kind": "binary",
+      "min": null, "max": null, "step": null,
+      "options": [{"value": 1, "label": "Yes"}, {"value": 0, "label": "No"}],
+      "nullable": false,
+      "help": "Whether the email address is on a free email domain."
+    },
+    {
+      "name": "phone_home_valid", "label": "Home phone valid", "section": "address", "kind": "binary",
+      "min": null, "max": null, "step": null,
+      "options": [{"value": 1, "label": "Yes"}, {"value": 0, "label": "No"}],
+      "nullable": false,
+      "help": "Whether the home phone number supplied is valid."
+    },
+    {
+      "name": "phone_mobile_valid", "label": "Mobile phone valid", "section": "address", "kind": "binary",
+      "min": null, "max": null, "step": null,
+      "options": [{"value": 1, "label": "Yes"}, {"value": 0, "label": "No"}],
+      "nullable": false,
+      "help": "Whether the mobile phone number supplied is valid."
+    },
+    {
+      "name": "payment_type", "label": "Credit payment plan", "section": "application", "kind": "category",
+      "min": null, "max": null, "step": null,
+      "options": [
+        {"value": "AA", "label": "AA"}, {"value": "AB", "label": "AB"}, {"value": "AC", "label": "AC"},
+        {"value": "AD", "label": "AD"}, {"value": "AE", "label": "AE"}
+      ],
+      "nullable": false,
+      "help": "Anonymised credit payment plan code from the dataset."
+    },
+    {
+      "name": "proposed_credit_limit", "label": "Proposed credit limit", "section": "application", "kind": "int",
+      "min": 190, "max": 2100, "step": 10, "options": null, "nullable": false,
+      "help": "Credit limit proposed for the applicant. The dataset uses 12 values from 190 to 2,100, all multiples of 10."
+    },
+    {
+      "name": "intended_balcon_amount", "label": "Initial transfer amount", "section": "application", "kind": "number",
+      "min": 0, "max": 113, "step": 0.01, "options": null, "nullable": true,
+      "help": "Initial amount transferred when the account is opened. Leave empty if not recorded (the dataset codes this as a negative number)."
+    },
+    {
+      "name": "bank_months_count", "label": "Months with previous bank", "section": "application", "kind": "int",
+      "min": 1, "max": 32, "step": 1, "options": null, "nullable": true,
+      "help": "Age of a previous bank account in months. Leave empty if there is none or it was not recorded."
+    },
+    {
+      "name": "has_other_cards", "label": "Holds other cards with this bank", "section": "application", "kind": "binary",
+      "min": null, "max": null, "step": null,
+      "options": [{"value": 1, "label": "Yes"}, {"value": 0, "label": "No"}],
+      "nullable": false,
+      "help": "Whether the applicant already has other cards from the same bank."
+    },
+    {
+      "name": "days_since_request", "label": "Days since request", "section": "application", "kind": "number",
+      "min": 0, "max": 79, "step": 0.01, "options": null, "nullable": false,
+      "help": "Days elapsed since the application was made."
+    },
+    {
+      "name": "source", "label": "Application channel", "section": "application", "kind": "category",
+      "min": null, "max": null, "step": null,
+      "options": [{"value": "INTERNET", "label": "Internet (browser)"}, {"value": "TELEAPP", "label": "Telephone app"}],
+      "nullable": false,
+      "help": "Channel used to submit the application."
+    },
+    {
+      "name": "foreign_request", "label": "Request from another country", "section": "application", "kind": "binary",
+      "min": null, "max": null, "step": null,
+      "options": [{"value": 1, "label": "Yes"}, {"value": 0, "label": "No"}],
+      "nullable": false,
+      "help": "Whether the request came from a country different from the bank's country."
+    },
+    {
+      "name": "device_os", "label": "Device operating system", "section": "device", "kind": "category",
+      "min": null, "max": null, "step": null,
+      "options": [
+        {"value": "windows", "label": "Windows"}, {"value": "macintosh", "label": "macOS"},
+        {"value": "linux", "label": "Linux"}, {"value": "x11", "label": "X11"}, {"value": "other", "label": "Other"}
+      ],
+      "nullable": false,
+      "help": "Operating system of the device used for the request."
+    },
+    {
+      "name": "session_length_in_minutes", "label": "Session length (minutes)", "section": "device", "kind": "number",
+      "min": 0, "max": 86, "step": 0.01, "options": null, "nullable": true,
+      "help": "Length of the application's web session in minutes. Leave empty if not recorded."
+    },
+    {
+      "name": "keep_alive_session", "label": "Stayed logged in", "section": "device", "kind": "binary",
+      "min": null, "max": null, "step": null,
+      "options": [{"value": 1, "label": "Yes"}, {"value": 0, "label": "No"}],
+      "nullable": false,
+      "help": "Whether the user chose to keep the session alive at logout."
+    },
+    {
+      "name": "device_distinct_emails_8w", "label": "Emails used on this device (8 weeks)", "section": "device", "kind": "int",
+      "min": 0, "max": 2, "step": 1, "options": null, "nullable": true,
+      "help": "Distinct email addresses seen from this device in the previous eight weeks (the dataset's highest value is 2). Leave empty if not recorded."
+    },
+    {
+      "name": "velocity_6h", "label": "Application velocity (6 hours)", "section": "activity", "kind": "number",
+      "min": -171, "max": 16716, "step": 1, "options": null, "nullable": false,
+      "help": "Average applications per hour over the previous six hours. A few dataset values are slightly negative and are valid."
+    },
+    {
+      "name": "velocity_24h", "label": "Application velocity (24 hours)", "section": "activity", "kind": "number",
+      "min": 1300, "max": 9507, "step": 1, "options": null, "nullable": false,
+      "help": "Average applications per hour over the previous 24 hours."
+    },
+    {
+      "name": "velocity_4w", "label": "Application velocity (4 weeks)", "section": "activity", "kind": "number",
+      "min": 2825, "max": 6995, "step": 1, "options": null, "nullable": false,
+      "help": "Average applications per hour over the previous four weeks."
+    },
+    {
+      "name": "bank_branch_count_8w", "label": "Applications at same branch (8 weeks)", "section": "activity", "kind": "int",
+      "min": 0, "max": 2385, "step": 1, "options": null, "nullable": false,
+      "help": "Applications at the selected bank branch in the previous eight weeks."
+    },
+    {
+      "name": "date_of_birth_distinct_emails_4w", "label": "Emails linked to same birth date (4 weeks)", "section": "activity", "kind": "int",
+      "min": 0, "max": 39, "step": 1, "options": null, "nullable": false,
+      "help": "Distinct emails used by applicants with the same date of birth in the previous four weeks."
+    }
+  ]
+}
