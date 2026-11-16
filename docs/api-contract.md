@@ -17,7 +17,7 @@ decision support only: it never approves, rejects or blocks an application.
 | Missing values | Only six fields may be missing: `prev_address_months_count`, `current_address_months_count`, `intended_balcon_amount`, `bank_months_count`, `session_length_in_minutes`, `device_distinct_emails_8w`. Send `null` (or omit the key). Do not send the BAF code `-1`. The other 20 fields are required. |
 | CORS | Only origins in the `CORS_ORIGINS` setting are allowed (default: the Vite dev origin `http://localhost:5173`). No wildcard in production settings. |
 | Timing (NFR001) | At least 19 of 20 `POST /api/predict` calls complete in under 3 s after a warm-up. The model is loaded once at startup. |
-| Numbers | Example values below are illustrative. Real metrics come from `backend/model/MODEL_CARD.md` and A2 outputs. |
+| Numbers | Example scores, contributions and chart counts below are an illustrative example, not results. Real metrics come from `backend/model/MODEL_CARD.md` and A2 outputs. |
 
 Example payloads in this file are checked against the Pydantic models by `backend/tests/test_contract_schemas.py`.
 
@@ -81,7 +81,7 @@ Example payloads in this file are checked against the Pydantic models by `backen
 | Null in a required field | `zip_count_4w cannot be empty; only 6 fields may be null.` |
 | Protected or unknown field | `income is not accepted: it is not a model input.` |
 | Bad budget | `fpr_budget must be 0.05 or 0.01.` |
-| Bad query | `months must look like 0-5, with 0 <= start <= end <= 7.` |
+| Bad query | `months must look like 0-5, with 0 <= start <= end <= 7.` / `feature must be one of payment_type, housing_status, ...` |
 
 ## 4. Endpoints
 
@@ -195,7 +195,7 @@ Scores one application.
 }
 ```
 
-**Response 200.** `score` is rounded to 12 decimals; `label` is `Needs review` when `score >= threshold`.
+**Response 200** (illustrative example values). `score` is rounded to 12 decimals; `label` is `Needs review` when `score >= threshold`.
 `factors` are the top non-protected raw fields, largest absolute contribution first. `contribution` is in
 raw model output (log-odds) units; the contributions of all fields plus the base value sum to the raw output.
 The response and the history never contain the submitted values.
@@ -235,52 +235,64 @@ Example 422 for a protected field:
 
 ### 4.5 GET /api/stats/{chart}
 
-Aggregate chart data (counts and rates, never rows).
+Aggregate chart data (counts and rates, never rows). Shapes follow the chart plan (T02). Rates are
+percentages. The server loads the static JSON once and sends a short `Cache-Control: max-age`.
 
 | Parameter | In | Type | Rule |
 |---|---|---|---|
 | `chart` | path | string | `monthly`, `category`, `score_distribution`; otherwise 404 |
-| `months` | query | string | Inclusive range `a-b`, `0 <= a <= b <= 7`; default `0-7` |
-| `feature` | query | string | `category` chart only: a category or binary field from `/api/schema`; default `payment_type` |
+| `months` | query | string | `a-b`, `0 <= a <= b <= 7`. `category`: default `0-5` (development months, matches A2). `monthly`: optional, trims `rows`. Ignored by `score_distribution` |
+| `feature` | query | string | `category` only. One of the 11 non-protected features (`payment_type`, `housing_status`, `source`, `device_os`, `email_is_free`, `foreign_request`, `has_other_cards`, `keep_alive_session`, `phone_home_valid`, `phone_mobile_valid`, `proposed_credit_limit`). Omit it to get only the `features` list. `customer_age`, `income`, `employment_status`, `device_fraud_count` and `month` give 422 |
 
-`fraud_rate` is a percent. `score_distribution` also returns both review thresholds.
+All three examples below are shortened and use illustrative numbers (the real values come from the
+data files built by H03).
+
+`monthly`:
 
 <!-- example: MonthlyStats -->
 ```json
 {
-  "chart": "monthly",
-  "filters": { "months": "0-1", "feature": null },
-  "points": [
-    { "month": 0, "applications": 1000, "fraud_count": 10, "fraud_rate": 1.0 },
-    { "month": 1, "applications": 1000, "fraud_count": 11, "fraud_rate": 1.1 }
-  ]
+  "chart": "monthly", "version": "1", "source": "BAF Base (Jesus et al., 2022), A2 EDA",
+  "generated_at": "2026-11-20T00:00:00Z", "unit": "percent", "ci": "95% Wilson",
+  "dev_months": [0, 5], "test_months": [6, 7],
+  "rows": [ { "month": 0, "n": 132440, "frauds": 1500, "rate": 1.1326, "ci_low": 1.0770, "ci_high": 1.1910 } ]
 }
 ```
+
+`category` (`?feature=payment_type&months=0-5`; `by_month` lets the client re-filter without a request):
 
 <!-- example: CategoryStats -->
 ```json
 {
-  "chart": "category",
-  "filters": { "months": "0-5", "feature": "payment_type" },
-  "points": [ { "level": "AA", "applications": 1000, "fraud_count": 5, "fraud_rate": 0.5 } ]
+  "chart": "category", "version": "1", "unit": "percent", "feature": "payment_type", "months": [0, 5],
+  "features": [ { "name": "payment_type", "label": "Payment type", "kind": "category" } ],
+  "overall": { "n": 794989, "frauds": 8151, "rate": 1.0253 },
+  "levels": [ { "level": "AA", "n": 208920, "frauds": 1048, "rate": 0.5016, "ci_low": 0.4722, "ci_high": 0.5328 } ],
+  "by_month": { "AA": [ { "month": 0, "n": 30000, "frauds": 150 } ] }
 }
 ```
+
+`score_distribution` (40 bins of width 0.025 on the A2 test sample; the doc example shows 2 bins and
+placeholder counts; the 1% counts are filled by H03):
 
 <!-- example: ScoreDistributionStats -->
 ```json
 {
-  "chart": "score_distribution",
-  "filters": { "months": "6-7", "feature": null },
-  "thresholds": { "0.05": 0.300830880968, "0.01": 0.567526347484 },
-  "bins": [ { "start": 0.0, "end": 0.05, "applications": 1000, "fraud_count": 2 } ]
+  "chart": "score_distribution", "version": "1", "source": "v4 champion on A2 test sample, months 6-7",
+  "sample_rows": 50000, "bin_edges": [0, 0.025, 0.05], "y_scale": "log",
+  "classes": { "fraud": [2, 3], "legit": [900, 800] },
+  "thresholds": {
+    "0.05": { "value": 0.300830880968, "tp": 359, "fp": 1767, "flagged": 2126 },
+    "0.01": { "value": 0.567526347484, "tp": 0, "fp": 0, "flagged": 0 }
+  }
 }
 ```
 
-Status: 200; 404 `NOT_FOUND` (unknown chart); 422 (bad `months` or `feature`); 500.
+Status: 200; 404 `NOT_FOUND` (unknown chart); 422 (bad `months`, unknown or excluded `feature`); 500.
 
 ### 4.6 GET /api/predictions
 
-Session history, newest first. No input values. Empty after a restart.
+Session history, newest first. No input values. Empty after a restart. The example is an illustrative example.
 
 <!-- example: PredictionList -->
 ```json
@@ -314,6 +326,8 @@ Optional analyst helper. When `FRAUDLM_ENABLED` is false (the default) it return
 ```json
 { "message": "Why does this case need review?", "prediction_id": "p_3f9a1c" }
 ```
+
+Illustrative example reply:
 
 <!-- example: ChatResponse -->
 ```json
