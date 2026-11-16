@@ -1,0 +1,898 @@
+{
+ "description": "Reference predict requests for the A2 v4 champion (task H02). Valid cases are synthetic (hand-written, not BAF Base rows); expected scores come from model.bundle.score_records. Built by scripts/build_reference_cases.py; see tests/fixtures/README.md.",
+ "model_sha256": "6655ca84af79c1a6bbdf8b5a61e5fd8178320476ef257c34da7b4f1f8a2927a3",
+ "prediction_decimals": 12,
+ "thresholds": {
+  "0.05": 0.30083088096800004,
+  "0.01": 0.5675263474840001
+ },
+ "label_rule": "'Needs review' when score >= threshold, otherwise 'Below review threshold'",
+ "category_fields": [
+  "device_os",
+  "housing_status",
+  "payment_type",
+  "source"
+ ],
+ "valid": [
+  {
+   "id": "V01",
+   "purpose": "Typical low-risk application; previous address, transfer amount and bank months not recorded.",
+   "application": {
+    "name_email_similarity": 0.62,
+    "prev_address_months_count": null,
+    "current_address_months_count": 48,
+    "days_since_request": 0.02,
+    "intended_balcon_amount": null,
+    "payment_type": "AB",
+    "zip_count_4w": 1200,
+    "velocity_6h": 5200.0,
+    "velocity_24h": 4800.0,
+    "velocity_4w": 4900.0,
+    "bank_branch_count_8w": 8,
+    "date_of_birth_distinct_emails_4w": 9,
+    "credit_risk_score": 120,
+    "email_is_free": 0,
+    "housing_status": "BC",
+    "phone_home_valid": 1,
+    "phone_mobile_valid": 1,
+    "bank_months_count": 12,
+    "has_other_cards": 0,
+    "proposed_credit_limit": 500,
+    "foreign_request": 0,
+    "source": "INTERNET",
+    "session_length_in_minutes": 6.5,
+    "device_os": "linux",
+    "keep_alive_session": 1,
+    "device_distinct_emails_8w": 1
+   },
+   "fpr_budget": 0.05,
+   "expected": {
+    "threshold": 0.30083088096800004,
+    "label_at_fpr_budget": "Below review threshold",
+    "score": 0.006222038602,
+    "score_display": "0.006222038602",
+    "label": {
+     "0.05": "Below review threshold",
+     "0.01": "Below review threshold"
+    }
+   }
+  },
+  {
+   "id": "V02",
+   "purpose": "High-risk profile: low name-email match, housing BA, Windows, no keep-alive, high limit.",
+   "application": {
+    "name_email_similarity": 0.05,
+    "prev_address_months_count": null,
+    "current_address_months_count": 200,
+    "days_since_request": 0.02,
+    "intended_balcon_amount": null,
+    "payment_type": "AC",
+    "zip_count_4w": 1200,
+    "velocity_6h": 5200.0,
+    "velocity_24h": 4800.0,
+    "velocity_4w": 4900.0,
+    "bank_branch_count_8w": 8,
+    "date_of_birth_distinct_emails_4w": 2,
+    "credit_risk_score": 280,
+    "email_is_free": 1,
+    "housing_status": "BA",
+    "phone_home_valid": 0,
+    "phone_mobile_valid": 1,
+    "bank_months_count": 12,
+    "has_other_cards": 0,
+    "proposed_credit_limit": 2000,
+    "foreign_request": 0,
+    "source": "INTERNET",
+    "session_length_in_minutes": 6.5,
+    "device_os": "windows",
+    "keep_alive_session": 0,
+    "device_distinct_emails_8w": 2
+   },
+   "fpr_budget": 0.05,
+   "expected": {
+    "threshold": 0.30083088096800004,
+    "label_at_fpr_budget": "Needs review",
+    "score": 0.954165515574,
+    "score_display": "0.954165515574",
+    "label": {
+     "0.05": "Needs review",
+     "0.01": "Needs review"
+    }
+   }
+  },
+  {
+   "id": "V03",
+   "purpose": "All six nullable fields null; telephone-app channel and payment plan AA.",
+   "application": {
+    "name_email_similarity": 0.62,
+    "prev_address_months_count": null,
+    "current_address_months_count": null,
+    "days_since_request": 0.02,
+    "intended_balcon_amount": null,
+    "payment_type": "AA",
+    "zip_count_4w": 1200,
+    "velocity_6h": 5200.0,
+    "velocity_24h": 4800.0,
+    "velocity_4w": 4900.0,
+    "bank_branch_count_8w": 8,
+    "date_of_birth_distinct_emails_4w": 9,
+    "credit_risk_score": 120,
+    "email_is_free": 0,
+    "housing_status": "BB",
+    "phone_home_valid": 1,
+    "phone_mobile_valid": 1,
+    "bank_months_count": null,
+    "has_other_cards": 0,
+    "proposed_credit_limit": 500,
+    "foreign_request": 0,
+    "source": "TELEAPP",
+    "session_length_in_minutes": null,
+    "device_os": "macintosh",
+    "keep_alive_session": 1,
+    "device_distinct_emails_8w": null
+   },
+   "fpr_budget": 0.05,
+   "expected": {
+    "threshold": 0.30083088096800004,
+    "label_at_fpr_budget": "Below review threshold",
+    "score": 0.012477895123,
+    "score_display": "0.012477895123",
+    "label": {
+     "0.05": "Below review threshold",
+     "0.01": "Below review threshold"
+    }
+   }
+  },
+  {
+   "id": "V04",
+   "purpose": "Every field that has a range at its schema minimum.",
+   "application": {
+    "name_email_similarity": 0,
+    "prev_address_months_count": 5,
+    "current_address_months_count": 0,
+    "days_since_request": 0,
+    "intended_balcon_amount": 0,
+    "payment_type": "AD",
+    "zip_count_4w": 1,
+    "velocity_6h": -171,
+    "velocity_24h": 1300,
+    "velocity_4w": 2825,
+    "bank_branch_count_8w": 0,
+    "date_of_birth_distinct_emails_4w": 0,
+    "credit_risk_score": -170,
+    "email_is_free": 0,
+    "housing_status": "BD",
+    "phone_home_valid": 1,
+    "phone_mobile_valid": 1,
+    "bank_months_count": 1,
+    "has_other_cards": 0,
+    "proposed_credit_limit": 190,
+    "foreign_request": 0,
+    "source": "INTERNET",
+    "session_length_in_minutes": 0,
+    "device_os": "x11",
+    "keep_alive_session": 1,
+    "device_distinct_emails_8w": 0
+   },
+   "fpr_budget": 0.05,
+   "expected": {
+    "threshold": 0.30083088096800004,
+    "label_at_fpr_budget": "Below review threshold",
+    "score": 0.131217263728,
+    "score_display": "0.131217263728",
+    "label": {
+     "0.05": "Below review threshold",
+     "0.01": "Below review threshold"
+    }
+   }
+  },
+  {
+   "id": "V05",
+   "purpose": "Every field that has a range at its schema maximum.",
+   "application": {
+    "name_email_similarity": 1,
+    "prev_address_months_count": 383,
+    "current_address_months_count": 428,
+    "days_since_request": 79,
+    "intended_balcon_amount": 113,
+    "payment_type": "AE",
+    "zip_count_4w": 6700,
+    "velocity_6h": 16716,
+    "velocity_24h": 9507,
+    "velocity_4w": 6995,
+    "bank_branch_count_8w": 2385,
+    "date_of_birth_distinct_emails_4w": 39,
+    "credit_risk_score": 389,
+    "email_is_free": 1,
+    "housing_status": "BE",
+    "phone_home_valid": 0,
+    "phone_mobile_valid": 0,
+    "bank_months_count": 32,
+    "has_other_cards": 1,
+    "proposed_credit_limit": 2100,
+    "foreign_request": 1,
+    "source": "INTERNET",
+    "session_length_in_minutes": 86,
+    "device_os": "other",
+    "keep_alive_session": 0,
+    "device_distinct_emails_8w": 2
+   },
+   "fpr_budget": 0.05,
+   "expected": {
+    "threshold": 0.30083088096800004,
+    "label_at_fpr_budget": "Needs review",
+    "score": 0.766243801734,
+    "score_display": "0.766243801734",
+    "label": {
+     "0.05": "Needs review",
+     "0.01": "Needs review"
+    }
+   }
+  },
+  {
+   "id": "V06",
+   "purpose": "Moderate-risk profile near the 5% threshold: housing BA, free email, short address history.",
+   "application": {
+    "name_email_similarity": 0.18,
+    "prev_address_months_count": null,
+    "current_address_months_count": 10,
+    "days_since_request": 0.02,
+    "intended_balcon_amount": null,
+    "payment_type": "AC",
+    "zip_count_4w": 1200,
+    "velocity_6h": 5200.0,
+    "velocity_24h": 4800.0,
+    "velocity_4w": 4900.0,
+    "bank_branch_count_8w": 8,
+    "date_of_birth_distinct_emails_4w": 9,
+    "credit_risk_score": 200,
+    "email_is_free": 1,
+    "housing_status": "BA",
+    "phone_home_valid": 0,
+    "phone_mobile_valid": 1,
+    "bank_months_count": 12,
+    "has_other_cards": 0,
+    "proposed_credit_limit": 1500,
+    "foreign_request": 0,
+    "source": "INTERNET",
+    "session_length_in_minutes": 6.5,
+    "device_os": "windows",
+    "keep_alive_session": 0,
+    "device_distinct_emails_8w": 1
+   },
+   "fpr_budget": 0.01,
+   "expected": {
+    "threshold": 0.5675263474840001,
+    "label_at_fpr_budget": "Below review threshold",
+    "score": 0.377845371413,
+    "score_display": "0.377845371413",
+    "label": {
+     "0.05": "Needs review",
+     "0.01": "Below review threshold"
+    }
+   }
+  },
+  {
+   "id": "V07",
+   "purpose": "Established customer: other cards, long address history, previous address recorded.",
+   "application": {
+    "name_email_similarity": 0.91,
+    "prev_address_months_count": 60,
+    "current_address_months_count": 150,
+    "days_since_request": 0.02,
+    "intended_balcon_amount": 45.5,
+    "payment_type": "AA",
+    "zip_count_4w": 1200,
+    "velocity_6h": 5200.0,
+    "velocity_24h": 4800.0,
+    "velocity_4w": 4900.0,
+    "bank_branch_count_8w": 8,
+    "date_of_birth_distinct_emails_4w": 9,
+    "credit_risk_score": 120,
+    "email_is_free": 0,
+    "housing_status": "BF",
+    "phone_home_valid": 1,
+    "phone_mobile_valid": 1,
+    "bank_months_count": 28,
+    "has_other_cards": 1,
+    "proposed_credit_limit": 200,
+    "foreign_request": 0,
+    "source": "INTERNET",
+    "session_length_in_minutes": 6.5,
+    "device_os": "macintosh",
+    "keep_alive_session": 1,
+    "device_distinct_emails_8w": 1
+   },
+   "fpr_budget": 0.05,
+   "expected": {
+    "threshold": 0.30083088096800004,
+    "label_at_fpr_budget": "Below review threshold",
+    "score": 0.00332933033,
+    "score_display": "0.003329330330",
+    "label": {
+     "0.05": "Below review threshold",
+     "0.01": "Below review threshold"
+    }
+   }
+  },
+  {
+   "id": "V08",
+   "purpose": "Foreign request on Windows, housing BG, transfer amount recorded.",
+   "application": {
+    "name_email_similarity": 0.62,
+    "prev_address_months_count": null,
+    "current_address_months_count": 48,
+    "days_since_request": 0.02,
+    "intended_balcon_amount": 12.75,
+    "payment_type": "AB",
+    "zip_count_4w": 1200,
+    "velocity_6h": 9000.0,
+    "velocity_24h": 4800.0,
+    "velocity_4w": 4900.0,
+    "bank_branch_count_8w": 8,
+    "date_of_birth_distinct_emails_4w": 9,
+    "credit_risk_score": 120,
+    "email_is_free": 0,
+    "housing_status": "BG",
+    "phone_home_valid": 1,
+    "phone_mobile_valid": 1,
+    "bank_months_count": 12,
+    "has_other_cards": 0,
+    "proposed_credit_limit": 500,
+    "foreign_request": 1,
+    "source": "INTERNET",
+    "session_length_in_minutes": 25.0,
+    "device_os": "windows",
+    "keep_alive_session": 1,
+    "device_distinct_emails_8w": 1
+   },
+   "fpr_budget": 0.05,
+   "expected": {
+    "threshold": 0.30083088096800004,
+    "label_at_fpr_budget": "Below review threshold",
+    "score": 0.03504353331,
+    "score_display": "0.035043533310",
+    "label": {
+     "0.05": "Below review threshold",
+     "0.01": "Below review threshold"
+    }
+   }
+  },
+  {
+   "id": "V09",
+   "purpose": "Several e-mails for one device and date of birth; previous-bank months not recorded.",
+   "application": {
+    "name_email_similarity": 0.25,
+    "prev_address_months_count": null,
+    "current_address_months_count": 48,
+    "days_since_request": 0.02,
+    "intended_balcon_amount": null,
+    "payment_type": "AB",
+    "zip_count_4w": 1200,
+    "velocity_6h": 5200.0,
+    "velocity_24h": 4800.0,
+    "velocity_4w": 4900.0,
+    "bank_branch_count_8w": 8,
+    "date_of_birth_distinct_emails_4w": 3,
+    "credit_risk_score": 230,
+    "email_is_free": 1,
+    "housing_status": "BA",
+    "phone_home_valid": 0,
+    "phone_mobile_valid": 1,
+    "bank_months_count": null,
+    "has_other_cards": 0,
+    "proposed_credit_limit": 1000,
+    "foreign_request": 0,
+    "source": "INTERNET",
+    "session_length_in_minutes": 6.5,
+    "device_os": "other",
+    "keep_alive_session": 0,
+    "device_distinct_emails_8w": 2
+   },
+   "fpr_budget": 0.01,
+   "expected": {
+    "threshold": 0.5675263474840001,
+    "label_at_fpr_budget": "Needs review",
+    "score": 0.592158164587,
+    "score_display": "0.592158164587",
+    "label": {
+     "0.05": "Needs review",
+     "0.01": "Needs review"
+    }
+   }
+  },
+  {
+   "id": "V10",
+   "purpose": "Telephone-app channel with no mobile phone and session length not recorded.",
+   "application": {
+    "name_email_similarity": 0.62,
+    "prev_address_months_count": 24,
+    "current_address_months_count": 48,
+    "days_since_request": 0.02,
+    "intended_balcon_amount": null,
+    "payment_type": "AD",
+    "zip_count_4w": 1200,
+    "velocity_6h": 5200.0,
+    "velocity_24h": 4800.0,
+    "velocity_4w": 4900.0,
+    "bank_branch_count_8w": 8,
+    "date_of_birth_distinct_emails_4w": 9,
+    "credit_risk_score": 120,
+    "email_is_free": 0,
+    "housing_status": "BC",
+    "phone_home_valid": 1,
+    "phone_mobile_valid": 0,
+    "bank_months_count": 12,
+    "has_other_cards": 0,
+    "proposed_credit_limit": 500,
+    "foreign_request": 0,
+    "source": "TELEAPP",
+    "session_length_in_minutes": null,
+    "device_os": "x11",
+    "keep_alive_session": 1,
+    "device_distinct_emails_8w": 1
+   },
+   "fpr_budget": 0.01,
+   "expected": {
+    "threshold": 0.5675263474840001,
+    "label_at_fpr_budget": "Below review threshold",
+    "score": 0.009157397639,
+    "score_display": "0.009157397639",
+    "label": {
+     "0.05": "Below review threshold",
+     "0.01": "Below review threshold"
+    }
+   }
+  }
+ ],
+ "invalid": [
+  {
+   "id": "I01",
+   "rule": "Missing required field",
+   "send_body": true,
+   "body": {
+    "application": {
+     "name_email_similarity": 0.62,
+     "prev_address_months_count": null,
+     "current_address_months_count": 48,
+     "days_since_request": 0.02,
+     "intended_balcon_amount": null,
+     "payment_type": "AB",
+     "zip_count_4w": 1200,
+     "velocity_24h": 4800.0,
+     "velocity_4w": 4900.0,
+     "bank_branch_count_8w": 8,
+     "date_of_birth_distinct_emails_4w": 9,
+     "credit_risk_score": 120,
+     "email_is_free": 0,
+     "housing_status": "BC",
+     "phone_home_valid": 1,
+     "phone_mobile_valid": 1,
+     "bank_months_count": 12,
+     "has_other_cards": 0,
+     "proposed_credit_limit": 500,
+     "foreign_request": 0,
+     "source": "INTERNET",
+     "session_length_in_minutes": 6.5,
+     "device_os": "linux",
+     "keep_alive_session": 1,
+     "device_distinct_emails_8w": 1
+    },
+    "fpr_budget": 0.05
+   },
+   "expected_status": 422,
+   "expected_errors": [
+    {
+     "loc": [
+      "body",
+      "application",
+      "velocity_6h"
+     ],
+     "type": "missing",
+     "reason": "velocity_6h is required (not nullable, no default)."
+    }
+   ]
+  },
+  {
+   "id": "I02",
+   "rule": "Out of range",
+   "send_body": true,
+   "body": {
+    "application": {
+     "name_email_similarity": 1.5,
+     "prev_address_months_count": null,
+     "current_address_months_count": 48,
+     "days_since_request": 0.02,
+     "intended_balcon_amount": null,
+     "payment_type": "AB",
+     "zip_count_4w": 1200,
+     "velocity_6h": 5200.0,
+     "velocity_24h": 4800.0,
+     "velocity_4w": 4900.0,
+     "bank_branch_count_8w": 8,
+     "date_of_birth_distinct_emails_4w": 9,
+     "credit_risk_score": 120,
+     "email_is_free": 0,
+     "housing_status": "BC",
+     "phone_home_valid": 1,
+     "phone_mobile_valid": 1,
+     "bank_months_count": 12,
+     "has_other_cards": 0,
+     "proposed_credit_limit": 500,
+     "foreign_request": 0,
+     "source": "INTERNET",
+     "session_length_in_minutes": 6.5,
+     "device_os": "linux",
+     "keep_alive_session": 1,
+     "device_distinct_emails_8w": 1
+    },
+    "fpr_budget": 0.05
+   },
+   "expected_status": 422,
+   "expected_errors": [
+    {
+     "loc": [
+      "body",
+      "application",
+      "name_email_similarity"
+     ],
+     "type": "less_than_equal",
+     "reason": "name_email_similarity must be at most 1."
+    }
+   ]
+  },
+  {
+   "id": "I03",
+   "rule": "Wrong type (text for a number)",
+   "send_body": true,
+   "body": {
+    "application": {
+     "name_email_similarity": 0.62,
+     "prev_address_months_count": null,
+     "current_address_months_count": 48,
+     "days_since_request": 0.02,
+     "intended_balcon_amount": null,
+     "payment_type": "AB",
+     "zip_count_4w": "1200",
+     "velocity_6h": 5200.0,
+     "velocity_24h": 4800.0,
+     "velocity_4w": 4900.0,
+     "bank_branch_count_8w": 8,
+     "date_of_birth_distinct_emails_4w": 9,
+     "credit_risk_score": 120,
+     "email_is_free": 0,
+     "housing_status": "BC",
+     "phone_home_valid": 1,
+     "phone_mobile_valid": 1,
+     "bank_months_count": 12,
+     "has_other_cards": 0,
+     "proposed_credit_limit": 500,
+     "foreign_request": 0,
+     "source": "INTERNET",
+     "session_length_in_minutes": 6.5,
+     "device_os": "linux",
+     "keep_alive_session": 1,
+     "device_distinct_emails_8w": 1
+    },
+    "fpr_budget": 0.05
+   },
+   "expected_status": 422,
+   "expected_errors": [
+    {
+     "loc": [
+      "body",
+      "application",
+      "zip_count_4w"
+     ],
+     "type": "int_type",
+     "reason": "zip_count_4w must be a JSON number; numeric strings are rejected."
+    }
+   ]
+  },
+  {
+   "id": "I04",
+   "rule": "Bad category code (wrong case)",
+   "send_body": true,
+   "body": {
+    "application": {
+     "name_email_similarity": 0.62,
+     "prev_address_months_count": null,
+     "current_address_months_count": 48,
+     "days_since_request": 0.02,
+     "intended_balcon_amount": null,
+     "payment_type": "AB",
+     "zip_count_4w": 1200,
+     "velocity_6h": 5200.0,
+     "velocity_24h": 4800.0,
+     "velocity_4w": 4900.0,
+     "bank_branch_count_8w": 8,
+     "date_of_birth_distinct_emails_4w": 9,
+     "credit_risk_score": 120,
+     "email_is_free": 0,
+     "housing_status": "BC",
+     "phone_home_valid": 1,
+     "phone_mobile_valid": 1,
+     "bank_months_count": 12,
+     "has_other_cards": 0,
+     "proposed_credit_limit": 500,
+     "foreign_request": 0,
+     "source": "INTERNET",
+     "session_length_in_minutes": 6.5,
+     "device_os": "Windows",
+     "keep_alive_session": 1,
+     "device_distinct_emails_8w": 1
+    },
+    "fpr_budget": 0.05
+   },
+   "expected_status": 422,
+   "expected_errors": [
+    {
+     "loc": [
+      "body",
+      "application",
+      "device_os"
+     ],
+     "type": "literal_error",
+     "reason": "device_os codes are case-sensitive; 'Windows' is not 'windows'."
+    }
+   ]
+  },
+  {
+   "id": "I05",
+   "rule": "Boolean instead of 0/1",
+   "send_body": true,
+   "body": {
+    "application": {
+     "name_email_similarity": 0.62,
+     "prev_address_months_count": null,
+     "current_address_months_count": 48,
+     "days_since_request": 0.02,
+     "intended_balcon_amount": null,
+     "payment_type": "AB",
+     "zip_count_4w": 1200,
+     "velocity_6h": 5200.0,
+     "velocity_24h": 4800.0,
+     "velocity_4w": 4900.0,
+     "bank_branch_count_8w": 8,
+     "date_of_birth_distinct_emails_4w": 9,
+     "credit_risk_score": 120,
+     "email_is_free": true,
+     "housing_status": "BC",
+     "phone_home_valid": 1,
+     "phone_mobile_valid": 1,
+     "bank_months_count": 12,
+     "has_other_cards": 0,
+     "proposed_credit_limit": 500,
+     "foreign_request": 0,
+     "source": "INTERNET",
+     "session_length_in_minutes": 6.5,
+     "device_os": "linux",
+     "keep_alive_session": 1,
+     "device_distinct_emails_8w": 1
+    },
+    "fpr_budget": 0.05
+   },
+   "expected_status": 422,
+   "expected_errors": [
+    {
+     "loc": [
+      "body",
+      "application",
+      "email_is_free"
+     ],
+     "type": "literal_error",
+     "reason": "Binary fields take the numbers 1 or 0; true/false are rejected, not coerced."
+    }
+   ]
+  },
+  {
+   "id": "I06",
+   "rule": "Null in a non-nullable field",
+   "send_body": true,
+   "body": {
+    "application": {
+     "name_email_similarity": 0.62,
+     "prev_address_months_count": null,
+     "current_address_months_count": 48,
+     "days_since_request": 0.02,
+     "intended_balcon_amount": null,
+     "payment_type": "AB",
+     "zip_count_4w": 1200,
+     "velocity_6h": 5200.0,
+     "velocity_24h": 4800.0,
+     "velocity_4w": 4900.0,
+     "bank_branch_count_8w": 8,
+     "date_of_birth_distinct_emails_4w": 9,
+     "credit_risk_score": null,
+     "email_is_free": 0,
+     "housing_status": "BC",
+     "phone_home_valid": 1,
+     "phone_mobile_valid": 1,
+     "bank_months_count": 12,
+     "has_other_cards": 0,
+     "proposed_credit_limit": 500,
+     "foreign_request": 0,
+     "source": "INTERNET",
+     "session_length_in_minutes": 6.5,
+     "device_os": "linux",
+     "keep_alive_session": 1,
+     "device_distinct_emails_8w": 1
+    },
+    "fpr_budget": 0.05
+   },
+   "expected_status": 422,
+   "expected_errors": [
+    {
+     "loc": [
+      "body",
+      "application",
+      "credit_risk_score"
+     ],
+     "type": "int_type",
+     "reason": "credit_risk_score is not nullable."
+    }
+   ]
+  },
+  {
+   "id": "I07",
+   "rule": "Protected attribute sent",
+   "send_body": true,
+   "body": {
+    "application": {
+     "name_email_similarity": 0.62,
+     "prev_address_months_count": null,
+     "current_address_months_count": 48,
+     "days_since_request": 0.02,
+     "intended_balcon_amount": null,
+     "payment_type": "AB",
+     "zip_count_4w": 1200,
+     "velocity_6h": 5200.0,
+     "velocity_24h": 4800.0,
+     "velocity_4w": 4900.0,
+     "bank_branch_count_8w": 8,
+     "date_of_birth_distinct_emails_4w": 9,
+     "credit_risk_score": 120,
+     "email_is_free": 0,
+     "housing_status": "BC",
+     "phone_home_valid": 1,
+     "phone_mobile_valid": 1,
+     "bank_months_count": 12,
+     "has_other_cards": 0,
+     "proposed_credit_limit": 500,
+     "foreign_request": 0,
+     "source": "INTERNET",
+     "session_length_in_minutes": 6.5,
+     "device_os": "linux",
+     "keep_alive_session": 1,
+     "device_distinct_emails_8w": 1,
+     "customer_age": 40
+    },
+    "fpr_budget": 0.05
+   },
+   "expected_status": 422,
+   "expected_errors": [
+    {
+     "loc": [
+      "body",
+      "application",
+      "customer_age"
+     ],
+     "type": "extra_forbidden",
+     "reason": "customer_age is a protected attribute and never collected (OOS07)."
+    }
+   ]
+  },
+  {
+   "id": "I08",
+   "rule": "Unknown extra field",
+   "send_body": true,
+   "body": {
+    "application": {
+     "name_email_similarity": 0.62,
+     "prev_address_months_count": null,
+     "current_address_months_count": 48,
+     "days_since_request": 0.02,
+     "intended_balcon_amount": null,
+     "payment_type": "AB",
+     "zip_count_4w": 1200,
+     "velocity_6h": 5200.0,
+     "velocity_24h": 4800.0,
+     "velocity_4w": 4900.0,
+     "bank_branch_count_8w": 8,
+     "date_of_birth_distinct_emails_4w": 9,
+     "credit_risk_score": 120,
+     "email_is_free": 0,
+     "housing_status": "BC",
+     "phone_home_valid": 1,
+     "phone_mobile_valid": 1,
+     "bank_months_count": 12,
+     "has_other_cards": 0,
+     "proposed_credit_limit": 500,
+     "foreign_request": 0,
+     "source": "INTERNET",
+     "session_length_in_minutes": 6.5,
+     "device_os": "linux",
+     "keep_alive_session": 1,
+     "device_distinct_emails_8w": 1,
+     "favourite_colour": "blue"
+    },
+    "fpr_budget": 0.05
+   },
+   "expected_status": 422,
+   "expected_errors": [
+    {
+     "loc": [
+      "body",
+      "application",
+      "favourite_colour"
+     ],
+     "type": "extra_forbidden",
+     "reason": "Only the 26 model fields are accepted."
+    }
+   ]
+  },
+  {
+   "id": "I09",
+   "rule": "Unsupported FPR budget",
+   "send_body": true,
+   "body": {
+    "application": {
+     "name_email_similarity": 0.62,
+     "prev_address_months_count": null,
+     "current_address_months_count": 48,
+     "days_since_request": 0.02,
+     "intended_balcon_amount": null,
+     "payment_type": "AB",
+     "zip_count_4w": 1200,
+     "velocity_6h": 5200.0,
+     "velocity_24h": 4800.0,
+     "velocity_4w": 4900.0,
+     "bank_branch_count_8w": 8,
+     "date_of_birth_distinct_emails_4w": 9,
+     "credit_risk_score": 120,
+     "email_is_free": 0,
+     "housing_status": "BC",
+     "phone_home_valid": 1,
+     "phone_mobile_valid": 1,
+     "bank_months_count": 12,
+     "has_other_cards": 0,
+     "proposed_credit_limit": 500,
+     "foreign_request": 0,
+     "source": "INTERNET",
+     "session_length_in_minutes": 6.5,
+     "device_os": "linux",
+     "keep_alive_session": 1,
+     "device_distinct_emails_8w": 1
+    },
+    "fpr_budget": 0.02
+   },
+   "expected_status": 422,
+   "expected_errors": [
+    {
+     "loc": [
+      "body",
+      "fpr_budget"
+     ],
+     "type": "literal_error",
+     "reason": "fpr_budget must be 0.05 or 0.01."
+    }
+   ]
+  },
+  {
+   "id": "I10",
+   "rule": "Empty body",
+   "send_body": false,
+   "body": null,
+   "expected_status": 422,
+   "expected_errors": [
+    {
+     "loc": [
+      "body"
+     ],
+     "type": "missing",
+     "reason": "No request body was sent; application is required."
+    }
+   ]
+  }
+ ]
+}
