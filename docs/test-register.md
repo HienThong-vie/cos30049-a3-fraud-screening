@@ -126,7 +126,7 @@ H02 invalid cases live in `backend/tests/fixtures/` (branch `task/H02-reference-
 | TC-UI-40..43 | NFR005 | manual browser | Keyboard-only flow; labels; contrast 4.5:1; axe | P04 | Planned |
 | TC-UI-60, 61 | OOS03, OOS07 | manual browser | Labels and wording; no protected-field inputs | K08, K07 | Planned |
 | TC-REV-01 | OOS03 | review | grep for approve, reject, block, "probability" in UI text | P11 | Planned |
-| TC-REV-02, 03 | Rubric comments, structure | review | Module and function docstrings; layout matches CLAUDE.md section 5 | P11 | Planned |
+| TC-REV-02, 03 | Rubric comments, structure | review | Module and function docstrings; layout matches the architecture in README.md | P11 | Planned |
 | TC-DOC-01..03 | NFR008 | review | README endpoints; clean-machine run; deviation log | U05 | Planned |
 
 ## 8. A1 closure criteria (A1 plan, closure table)
