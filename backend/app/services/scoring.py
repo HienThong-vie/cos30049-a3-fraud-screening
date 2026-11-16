@@ -1,6 +1,6 @@
 """Score one validated application with the champion that was loaded once at start-up.
 
-This is the pure-Python scoring service behind ``POST /api/predict`` (the route itself is task K05). It
+This is the pure-Python scoring service behind ``POST /api/predict`` (route: ``app/routers/predict.py``). It
 never loads the model: callers pass the ``LoadedModel`` held on ``app.state.model`` (see
 ``app.services.model_service.get_loaded_model``). For one application it:
 
@@ -63,9 +63,10 @@ class ScoreResult:
     threshold: float
     fpr_budget: float
     label: str
+    # Required, so a result can never leave without its UTC scoring time.
+    scored_at: str
     factors: list[dict[str, Any]] = field(default_factory=list)
     model_version: str = MODEL_VERSION
-    scored_at: str = ""
     notice: str = NOTICE
 
     def to_dict(self) -> dict[str, Any]:

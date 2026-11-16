@@ -5,10 +5,22 @@ safe ``{detail, code}`` shape. Handlers never include stack traces, file paths o
 """
 
 import logging
+from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from model.validation import (
+    APPLICATION_MISSING_MESSAGE,
+    APPLICATION_TYPE_MESSAGE,
+    BODY_MISSING_MESSAGE,
+    BODY_TYPE_MESSAGE,
+    extra_message,
+    missing_message,
+    request_extra_message,
+)
 
 LOGGER = logging.getLogger("fraud_api")
 
@@ -48,6 +60,64 @@ async def model_unavailable_handler(request: Request, exc: ModelUnavailableError
         status_code=503,
         content=error_body("The scoring model is not available. Try again later.", "MODEL_UNAVAILABLE"),
     )
+
+
+def _friendly_message(loc: tuple, kind: str, msg: str) -> str:
+    """Replace Pydantic's stock text with a field-specific message where the stock text is vague.
+
+    Field rule errors already carry the schema-based message from ``check_field``. Missing and extra
+    keys never reach a field validator, so their messages are written here from the same helpers.
+
+    Args:
+        loc: Error location, e.g. ``("body", "application", "velocity_6h")``.
+        kind: Pydantic error type.
+        msg: The message Pydantic or a validator produced.
+
+    Returns:
+        The message to send.
+    """
+    where = tuple(loc)
+    if where == ("body",) and kind == "missing":
+        return BODY_MISSING_MESSAGE
+    if kind == "json_invalid":
+        return "Request body is not valid JSON"
+    if where[:2] == ("body", "application"):
+        name = where[2] if len(where) > 2 else None
+        if kind == "missing" and name:
+            return missing_message(name)
+        if kind == "extra_forbidden" and name:
+            return extra_message(name)
+        if len(where) == 2 and kind == "missing":
+            return APPLICATION_MISSING_MESSAGE
+        if len(where) == 2 and kind in ("model_type", "model_attributes_type"):
+            return APPLICATION_TYPE_MESSAGE
+    if len(where) == 2 and where[0] == "body" and kind == "extra_forbidden":
+        return request_extra_message(str(where[1]))
+    if where == ("body",) and kind in ("model_type", "model_attributes_type"):
+        return BODY_TYPE_MESSAGE
+    return msg
+
+
+async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Answer 422 in FastAPI's ``{detail:[{loc,msg,type}]}`` shape with field-specific messages.
+
+    FastAPI's default handler also returns each error's ``input`` and ``ctx``, which would echo the
+    submitted application values back; only ``loc``, ``msg`` and ``type`` are kept (NFR004).
+
+    Args:
+        request: The failing request.
+        exc: The validation error.
+
+    Returns:
+        A 422 JSON response.
+    """
+    detail: list[dict[str, Any]] = []
+    for error in exc.errors():
+        loc = tuple(error.get("loc", ()))
+        kind = str(error.get("type", "value_error"))
+        msg = _friendly_message(loc, kind, str(error.get("msg", "")))
+        detail.append({"loc": list(loc), "msg": msg, "type": kind})
+    return JSONResponse(status_code=422, content={"detail": detail})
 
 
 async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
@@ -91,11 +161,12 @@ async def unexpected_error_handler(request: Request, exc: Exception) -> JSONResp
 def register_exception_handlers(app: FastAPI) -> None:
     """Attach the global handlers to the app.
 
-    RequestValidationError is deliberately left to FastAPI so 422 keeps its standard shape.
+    The 422 handler keeps FastAPI's standard shape and only rewrites messages and drops echoed input.
 
     Args:
         app: The application to configure.
     """
+    app.add_exception_handler(RequestValidationError, validation_exception_handler)
     app.add_exception_handler(ModelUnavailableError, model_unavailable_handler)
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
     app.add_exception_handler(Exception, unexpected_error_handler)

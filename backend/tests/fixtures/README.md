@@ -61,6 +61,7 @@ FastAPI's form) and the Pydantic v2 error `type`; the API's `msg` must name the 
   (`int_from_float`).
 - **Category codes are case-sensitive** and must equal an option value.
 - **`fpr_budget`** is optional (default 0.05) and must be 0.05 or 0.01.
+- **`record`** is optional (default true) and must be a JSON boolean; `false` skips the history entry (K05).
 - **Extra keys are rejected**; a protected attribute (`customer_age`, `income`, `employment_status`) gets a
   message saying so (OOS07).
 
