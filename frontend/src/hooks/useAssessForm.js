@@ -32,6 +32,7 @@ export default function useAssessForm(fields) {
 
   const byName = useMemo(() => Object.fromEntries(fields.map((f) => [f.name, f])), [fields]);
 
+  /** Re-check one field and store or clear its inline message. */
   const revalidate = useCallback(
     (name, raw, nr) => {
       const f = byName[name];
@@ -47,6 +48,7 @@ export default function useAssessForm(fields) {
     [byName],
   );
 
+  /** Drop the service message for a field once the user edits it. */
   const clearServerError = useCallback((name) => {
     setServerErrors((prev) => {
       if (!prev[name]) return prev;
@@ -56,6 +58,7 @@ export default function useAssessForm(fields) {
     });
   }, []);
 
+  /** Store a new raw value and re-validate it if it already shows an error. */
   const setValue = useCallback(
     (name, raw) => {
       setValues((v) => ({ ...v, [name]: raw }));
@@ -67,6 +70,7 @@ export default function useAssessForm(fields) {
     [errors, notRecorded, revalidate, clearServerError],
   );
 
+  /** Toggle "Not recorded" for a nullable field and clear its error. */
   const setNotRecorded = useCallback(
     (name, checked) => {
       setNotRecordedState((n) => ({ ...n, [name]: checked }));
@@ -81,6 +85,7 @@ export default function useAssessForm(fields) {
     [clearServerError],
   );
 
+  /** Validate on blur, except for an untouched empty field. */
   const blurField = useCallback(
     (name) => {
       const raw = values[name] ?? '';
@@ -98,6 +103,7 @@ export default function useAssessForm(fields) {
     return next;
   }, [fields, values, notRecorded]);
 
+  /** Fill the form from a sample application and reset errors. */
   const loadApplication = useCallback(
     (application) => {
       const form = applicationToForm(fields, application);
@@ -110,6 +116,7 @@ export default function useAssessForm(fields) {
     [fields],
   );
 
+  /** Empty the form, the in-memory draft and all errors. */
   const clear = useCallback(() => {
     clearDraft();
     setValues({});
@@ -119,6 +126,7 @@ export default function useAssessForm(fields) {
     setDirty({});
   }, []);
 
+  /** Build the typed 26-field request body from the current values. */
   const buildPayload = useCallback(
     () => buildApplication(fields, values, notRecorded),
     [fields, values, notRecorded],
