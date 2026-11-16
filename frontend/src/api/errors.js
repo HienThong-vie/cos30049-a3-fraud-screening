@@ -40,7 +40,7 @@ export function normalizeError(err) {
   }
   const res = e?.response;
   if (!res) {
-    if (e?.code === 'ECONNABORTED' || e?.code === 'ETIMEDOUT') {
+    if (e?.code === 'ECONNABORTED' || e?.code === 'ETIMEDOUT' || /timeout/i.test(String(e?.message ?? ''))) {
       return { kind: 'timeout', status: null, message: 'The service took too long to answer.', issues: [] };
     }
     return { kind: 'network', status: null, message: 'The service could not be reached.', issues: [] };
@@ -54,7 +54,7 @@ export function normalizeError(err) {
     return { kind: 'validation', status, message: 'The service rejected the values.', issues };
   }
   if (status === 503) {
-    return { kind: 'model_unavailable', status, message: 'The scoring model is not available right now.', issues: [] };
+    return { kind: 'model_unavailable', status, code: data?.code ?? 'MODEL_UNAVAILABLE', message: 'The scoring model is not available right now.', issues: [] };
   }
   if (status >= 500) {
     return { kind: 'server', status, message: 'The service had an unexpected problem.', issues: [] };

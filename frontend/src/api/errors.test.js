@@ -32,3 +32,15 @@ describe('normalizeError', () => {
     expect(normalizeError({ code: 'ERR_NETWORK' }).kind).toBe('network');
   });
 });
+
+describe('normalizeError details', () => {
+  it('keeps the MODEL_UNAVAILABLE code and never copies the response body into the message', () => {
+    const e = normalizeError({ response: { status: 503, data: { detail: 'Traceback at /srv/app.py', code: 'MODEL_UNAVAILABLE' } } });
+    expect(e.code).toBe('MODEL_UNAVAILABLE');
+    expect(e.message).not.toMatch(/Traceback|srv/);
+  });
+
+  it('treats an Axios timeout message as a timeout', () => {
+    expect(normalizeError({ message: 'timeout of 10000ms exceeded' }).kind).toBe('timeout');
+  });
+});
