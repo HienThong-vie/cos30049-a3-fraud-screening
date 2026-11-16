@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import Settings, get_settings
 from app.core.logging import add_request_logging, configure_logging
 from app.core.errors import register_exception_handlers
-from app.routers import health, model
+from app.routers import health, model, stats
 from app.services.model_service import load_model_into_state
 
 
@@ -63,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(app)
     app.include_router(health.router)
     app.include_router(model.router)
+    app.include_router(stats.router)
     return app
 
 

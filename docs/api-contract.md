@@ -66,6 +66,9 @@ Example payloads in this file are checked against the Pydantic models by `backen
 |---|---|---|
 | `NOT_FOUND` | 404 | Unknown history id, unknown chart name, unknown route |
 | `METHOD_NOT_ALLOWED` | 405 | Wrong method for a path |
+| `BAD_REQUEST` | 400 | Malformed request raised by a route |
+| `CONFLICT` | 409 | Request conflicts with current state |
+| `HTTP_ERROR` | other 4xx | Any other client error status |
 | `MODEL_UNAVAILABLE` | 503 | The scoring model is not loaded or failed to load |
 | `CHAT_UNAVAILABLE` | 503 | `FRAUDLM_ENABLED` is true but the chat model cannot answer |
 | `INTERNAL_ERROR` | 500 | Any unexpected error (message is generic) |
@@ -236,7 +239,7 @@ Example 422 for a protected field:
 ### 4.5 GET /api/stats/{chart}
 
 Aggregate chart data (counts and rates, never rows). Shapes follow the chart plan (T02). Rates are
-percentages. The server loads the static JSON once and sends a short `Cache-Control: max-age`.
+percentages. The server loads the static JSON once and sends `Cache-Control: public, max-age=300` on 200 responses. `category` levels for binary and ordinal features are numbers (`0`, `1`, `190`); `rate`, `ci_low` and `ci_high` are percentages to 6 decimal places; thresholds are rounded to 12 decimal places.
 
 | Parameter | In | Type | Rule |
 |---|---|---|---|
