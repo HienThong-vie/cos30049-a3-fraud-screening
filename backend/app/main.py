@@ -12,7 +12,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import Settings, get_settings
 from app.core.logging import add_request_logging, configure_logging
 from app.core.errors import register_exception_handlers
-from app.routers import health, model, predict, stats
+from app.routers import health, model, predict, predictions, stats
+from app.services import history
 from app.services.model_service import load_model_into_state
 
 
@@ -30,6 +31,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         Control back to FastAPI while the server is running.
     """
     load_model_into_state(app)
+    # The history starts empty on every start (NFR004); it is exposed on app.state for inspection.
+    history.store.clear()
+    app.state.history = history.store
     yield
 
 
@@ -64,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(model.router)
     app.include_router(predict.router)
+    app.include_router(predictions.router)
     app.include_router(stats.router)
     return app
 
