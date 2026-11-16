@@ -118,7 +118,7 @@ def test_thresholds_json_matches_bundle(model):
     """thresholds.json repeats the bundle's thresholds exactly, with the 12-decimal display values used across the app."""
     data = json.loads((MODEL_DIR / 'thresholds.json').read_text(encoding='utf-8'))
     assert data['model_sha256'] == CHAMPION_SHA256
-    assert data['headline_budget'] == '0.05'
+    assert data['headline_budget'] == 0.05
     for key, display in (('0.05', '0.300830880968'), ('0.01', '0.567526347484')):
         entry = data['budgets'][key]
         assert entry['threshold'] == model.threshold(float(key)) == FIXTURE['thresholds'][key]

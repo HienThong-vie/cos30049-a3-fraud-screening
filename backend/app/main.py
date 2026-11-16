@@ -11,15 +11,17 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import Settings, get_settings
 from app.core.logging import add_request_logging, configure_logging
-from app.routers import health
+from app.core.errors import register_exception_handlers
+from app.routers import health, model
+from app.services.model_service import load_model_into_state
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Run start-up and shut-down work around the server's life.
 
-    The model service will load the champion model here exactly once (task K04), so no
-    request pays the loading cost.
+    The champion model is loaded here exactly once, so no request pays the loading cost. A load
+    failure leaves ``app.state.model`` as None and the API runs in degraded mode.
 
     Args:
         app: The application being started.
@@ -27,6 +29,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     Yields:
         Control back to FastAPI while the server is running.
     """
+    load_model_into_state(app)
     yield
 
 
@@ -57,7 +60,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Content-Type"],
     )
     add_request_logging(app)
+    register_exception_handlers(app)
     app.include_router(health.router)
+    app.include_router(model.router)
     return app
 
 
