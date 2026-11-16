@@ -93,7 +93,7 @@ form can show them as they are.
 | Bad budget | `literal_error` | `fpr_budget must be 0.05 (5% FPR budget) or 0.01 (1% FPR budget)` |
 | Bad `record` | `bool_type` | `record must be true or false` |
 | No body (`loc` is `["body"]`) | `missing` | `Request body is required: send {application, fpr_budget}` |
-| Body is not valid JSON | `json_invalid` | `Request body is not valid JSON` |
+| Body is not valid JSON (`loc` is `["body", <character offset>]`) | `json_invalid` | `Request body is not valid JSON` |
 | Bad query | `value_error` | `months must look like 0-5, with 0 <= start <= end <= 7.` / `feature must be one of payment_type, housing_status, ...` |
 
 ## 4. Endpoints

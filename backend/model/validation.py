@@ -53,7 +53,13 @@ def _error(loc: list, msg: str, kind: str) -> dict:
 
 def _is_number(value: Any) -> bool:
     """True for a finite JSON number; bool is excluded because it is a subclass of int in Python."""
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        # A JSON integer with hundreds of digits cannot become a float; treat it as not a number (422).
+        return False
 
 
 def _range_text(field: dict) -> str:

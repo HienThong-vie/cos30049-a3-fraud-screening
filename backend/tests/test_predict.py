@@ -182,6 +182,8 @@ def test_protected_field_is_refused_without_being_a_reason(client: TestClient, f
         ({"foreign_request": 2}, "foreign_request", "literal_error"),
         ({"foreign_request": "1"}, "foreign_request", "literal_error"),
         ({"zip_count_4w": 0}, "zip_count_4w", "greater_than_equal"),
+        ({"velocity_6h": 10**400}, "velocity_6h", "float_type"),  # too large for a float: 422, not 500
+        ({"zip_count_4w": 10**400}, "zip_count_4w", "int_type"),
     ],
 )
 def test_strict_field_rules(client: TestClient, changes: dict, loc_tail: str, kind: str) -> None:
@@ -195,6 +197,7 @@ def test_strict_field_rules(client: TestClient, changes: dict, loc_tail: str, ki
     [
         ({"fpr_budget": "0.05"}, ["body", "fpr_budget"], "literal_error"),
         ({"fpr_budget": True}, ["body", "fpr_budget"], "literal_error"),
+        ({"fpr_budget": 10**400}, ["body", "fpr_budget"], "literal_error"),
         ({"record": "false"}, ["body", "record"], "bool_type"),
         ({"record": 0}, ["body", "record"], "bool_type"),
         ({"debug": 1}, ["body", "debug"], "extra_forbidden"),
