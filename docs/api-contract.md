@@ -1,0 +1,333 @@
+# API contract: Bank Account Opening Fraud Screening
+
+**Status: Draft for team approval (Meeting 08, 18/11/2026).** Task K02. Base URL in development:
+`http://127.0.0.1:8000`. Interactive docs: `/docs` (OpenAPI is generated from `backend/app/schemas/`).
+
+The service scores ONE synthetic BAF Base application at a time and serves dataset aggregates. It is
+decision support only: it never approves, rejects or blocks an application.
+
+## 1. Conventions
+
+| Topic | Rule |
+|---|---|
+| Format | JSON in and out, UTF-8, `Content-Type: application/json`. Times are ISO 8601 UTC. |
+| Wording | The number is a **model score** (0 to 1), not a probability. Labels are exactly `Needs review` (score >= threshold) and `Below review threshold`. |
+| Privacy (NFR004, C10, D1) | Submitted form values are never stored or logged. The history keeps `{id, scored_at, score, threshold, fpr_budget, label, factors}` in memory only and is empty after a restart. Logs record method, path, status and duration, never bodies. |
+| Protected fields (OOS07) | `customer_age`, `income` and `employment_status` are not model inputs. They are rejected with a 422 and never used as a reason for a result. |
+| Missing values | Only six fields may be missing: `prev_address_months_count`, `current_address_months_count`, `intended_balcon_amount`, `bank_months_count`, `session_length_in_minutes`, `device_distinct_emails_8w`. Send `null` (or omit the key). Do not send the BAF code `-1`. The other 20 fields are required. |
+| CORS | Only origins in the `CORS_ORIGINS` setting are allowed (default: the Vite dev origin `http://localhost:5173`). No wildcard in production settings. |
+| Timing (NFR001) | At least 19 of 20 `POST /api/predict` calls complete in under 3 s after a warm-up. The model is loaded once at startup. |
+| Numbers | Example values below are illustrative. Real metrics come from `backend/model/MODEL_CARD.md` and A2 outputs. |
+
+Example payloads in this file are checked against the Pydantic models by `backend/tests/test_contract_schemas.py`.
+
+## 2. Endpoint summary
+
+| Method | Path | Purpose | Success | Errors |
+|---|---|---|---|---|
+| GET | `/api/health` | Liveness and readiness | 200 | 500 |
+| GET | `/api/model` | Model card | 200 | 503, 500 |
+| GET | `/api/schema` | The 26 field rules | 200 | 500 |
+| POST | `/api/predict` | Score one application | 200 | 422, 503, 500 |
+| GET | `/api/stats/{chart}` | Aggregate chart data | 200 | 404, 422, 500 |
+| GET | `/api/predictions` | In-memory history | 200 | 500 |
+| DELETE | `/api/predictions/{id}` | Remove one history item | 204 | 404, 500 |
+| POST | `/api/chat` | Optional FraudLM / template answer | 200 | 422, 503, 500 |
+
+## 3. Errors
+
+### 3.1 Shapes
+
+**422** keeps FastAPI's shape, with a field-specific `msg` that names the field and the allowed values:
+
+<!-- example: ValidationErrorResponse -->
+```json
+{
+  "detail": [
+    {
+      "loc": ["body", "application", "velocity_6h"],
+      "msg": "velocity_6h must be a number between -171 and 16716.",
+      "type": "less_than_equal"
+    }
+  ]
+}
+```
+
+**404, 405, 503, 500** use `{detail, code}`. `detail` is safe text; no stack trace, file path or input value.
+
+<!-- example: ErrorResponse -->
+```json
+{ "detail": "Prediction not found.", "code": "NOT_FOUND" }
+```
+
+### 3.2 `code` values
+
+| code | Status | When |
+|---|---|---|
+| `NOT_FOUND` | 404 | Unknown history id, unknown chart name, unknown route |
+| `METHOD_NOT_ALLOWED` | 405 | Wrong method for a path |
+| `MODEL_UNAVAILABLE` | 503 | The scoring model is not loaded or failed to load |
+| `CHAT_UNAVAILABLE` | 503 | `FRAUDLM_ENABLED` is true but the chat model cannot answer |
+| `INTERNAL_ERROR` | 500 | Any unexpected error (message is generic) |
+
+### 3.3 422 cases
+
+| Case | Example `msg` |
+|---|---|
+| Missing required field | `housing_status is required.` |
+| Out of range | `credit_risk_score must be a whole number between -170 and 389.` |
+| Wrong category | `payment_type must be one of AA, AB, AC, AD, AE (case-sensitive).` |
+| Wrong binary | `email_is_free must be 1 or 0.` |
+| Null in a required field | `zip_count_4w cannot be empty; only 6 fields may be null.` |
+| Protected or unknown field | `income is not accepted: it is not a model input.` |
+| Bad budget | `fpr_budget must be 0.05 or 0.01.` |
+| Bad query | `months must look like 0-5, with 0 <= start <= end <= 7.` |
+
+## 4. Endpoints
+
+### 4.1 GET /api/health
+
+Returns whether the service is up and the model is loaded. No parameters.
+
+<!-- example: HealthResponse -->
+```json
+{ "status": "ok", "model_loaded": true, "model_version": "feature_policy_v4", "fraudlm_enabled": false }
+```
+
+Status: 200. If the model failed to load, still 200 with `model_loaded: false` and `model_version: null`.
+
+### 4.2 GET /api/model
+
+Model card for the About panel. No parameters. Thresholds are the calibrated cut-offs from the bundle;
+test metrics are for test months 6-7 and are exploratory (those months were inspected during development).
+
+<!-- example: ModelCard -->
+```json
+{
+  "name": "CatBoost champion",
+  "experiment": "feature_policy_v4",
+  "sha256": "6655ca84af79c1a6bbdf8b5a61e5fd8178320476ef257c34da7b4f1f8a2927a3",
+  "headline_budget": 0.05,
+  "budgets": [
+    { "label": "5% FPR budget", "fpr_budget": 0.05, "threshold": 0.300830880968,
+      "test_recall": 0.5114, "test_fpr": 0.03584, "test_precision": 0.1689 },
+    { "label": "1% FPR budget", "fpr_budget": 0.01, "threshold": 0.567526347484,
+      "test_recall": 0.2179, "test_fpr": 0.00619, "test_precision": 0.3341 }
+  ],
+  "fairness_note": "At the 5% budget the test false-positive rate is 7.69% for age 50 and over against 2.78% under 50 (ratio 2.76). Age is not a model input.",
+  "limitations": ["Synthetic BAF data only.", "Exploratory test months.", "The score ranks cases; it is not a probability."]
+}
+```
+
+Status: 200; 503 `MODEL_UNAVAILABLE` if the model is not loaded.
+
+### 4.3 GET /api/schema
+
+The 26 input fields. The form and the server-side checks both read this (D3). Each field has `name`,
+`label`, `section`, `kind` (`number`, `int`, `category`, `binary`), `min`, `max`, `step` (a form hint
+only), `options`, `nullable`, `help`. Categories are case-sensitive codes; binaries are the integers 1 and 0.
+`not_collected` lists the fields the API rejects.
+
+<!-- example: SchemaResponse -->
+```json
+{
+  "schema_version": "1.0.0",
+  "field_count": 26,
+  "sections": [{ "id": "applicant", "title": "Applicant", "description": "Profile details recorded with the application." }],
+  "fields": [
+    { "name": "housing_status", "label": "Housing category", "section": "applicant", "kind": "category",
+      "min": null, "max": null, "step": null,
+      "options": [{ "value": "BA", "label": "BA" }, { "value": "BB", "label": "BB" }],
+      "nullable": false, "help": "Anonymised residential status code from the dataset." },
+    { "name": "prev_address_months_count", "label": "Months at previous address", "section": "address", "kind": "int",
+      "min": 5, "max": 383, "step": 1, "options": null, "nullable": true,
+      "help": "Months at the previous registered address. Leave empty if not recorded." }
+  ],
+  "not_collected": ["customer_age", "income", "employment_status", "device_fraud_count", "month"]
+}
+```
+
+(The example is shortened to two fields; the real response has all 26 and every section.) Status: 200.
+
+### 4.4 POST /api/predict
+
+Scores one application.
+
+**Body**
+
+| Field | Type | Rule |
+|---|---|---|
+| `application` | object | Exactly the 26 fields from `/api/schema`; unknown keys rejected |
+| `fpr_budget` | number | `0.05` (default, headline) or `0.01` |
+
+<!-- example: PredictRequest -->
+```json
+{
+  "application": {
+    "housing_status": "BC",
+    "credit_risk_score": 112,
+    "prev_address_months_count": null,
+    "current_address_months_count": 48,
+    "zip_count_4w": 1200,
+    "name_email_similarity": 0.42,
+    "email_is_free": 1,
+    "phone_home_valid": 1,
+    "phone_mobile_valid": 1,
+    "payment_type": "AB",
+    "proposed_credit_limit": 500,
+    "intended_balcon_amount": null,
+    "bank_months_count": 6,
+    "has_other_cards": 0,
+    "days_since_request": 0.02,
+    "source": "INTERNET",
+    "foreign_request": 0,
+    "device_os": "linux",
+    "session_length_in_minutes": 5.4,
+    "keep_alive_session": 1,
+    "device_distinct_emails_8w": 1,
+    "velocity_6h": 5800,
+    "velocity_24h": 5200,
+    "velocity_4w": 4900,
+    "bank_branch_count_8w": 20,
+    "date_of_birth_distinct_emails_4w": 9
+  },
+  "fpr_budget": 0.05
+}
+```
+
+**Response 200.** `score` is rounded to 12 decimals; `label` is `Needs review` when `score >= threshold`.
+`factors` are the top non-protected raw fields, largest absolute contribution first. `contribution` is in
+raw model output (log-odds) units; the contributions of all fields plus the base value sum to the raw output.
+The response and the history never contain the submitted values.
+
+<!-- example: PredictResponse -->
+```json
+{
+  "id": "p_3f9a1c",
+  "score": 0.412300000000,
+  "threshold": 0.300830880968,
+  "fpr_budget": 0.05,
+  "label": "Needs review",
+  "factors": [
+    { "field": "velocity_6h", "label": "Applications in last 6 hours", "direction": "increases", "contribution": 0.61 },
+    { "field": "credit_risk_score", "label": "Internal credit risk score", "direction": "increases", "contribution": 0.34 },
+    { "field": "bank_months_count", "label": "Months with a previous bank account", "direction": "decreases", "contribution": -0.12 }
+  ],
+  "model_version": "feature_policy_v4",
+  "scored_at": "2026-11-18T09:30:00Z",
+  "notice": "Decision support only. The model score does not approve, reject or block an application; a fraud analyst decides."
+}
+```
+
+Status: 200; 422 (any field rule, protected field, bad budget); 503 `MODEL_UNAVAILABLE`; 500 `INTERNAL_ERROR`.
+A successful call adds a history record (id, time, score, threshold, budget, label, factors).
+
+Example 422 for a protected field:
+
+<!-- example: ValidationErrorResponse -->
+```json
+{
+  "detail": [
+    { "loc": ["body", "application", "income"], "msg": "income is not accepted: it is not a model input.", "type": "extra_forbidden" }
+  ]
+}
+```
+
+### 4.5 GET /api/stats/{chart}
+
+Aggregate chart data (counts and rates, never rows).
+
+| Parameter | In | Type | Rule |
+|---|---|---|---|
+| `chart` | path | string | `monthly`, `category`, `score_distribution`; otherwise 404 |
+| `months` | query | string | Inclusive range `a-b`, `0 <= a <= b <= 7`; default `0-7` |
+| `feature` | query | string | `category` chart only: a category or binary field from `/api/schema`; default `payment_type` |
+
+`fraud_rate` is a percent. `score_distribution` also returns both review thresholds.
+
+<!-- example: MonthlyStats -->
+```json
+{
+  "chart": "monthly",
+  "filters": { "months": "0-1", "feature": null },
+  "points": [
+    { "month": 0, "applications": 1000, "fraud_count": 10, "fraud_rate": 1.0 },
+    { "month": 1, "applications": 1000, "fraud_count": 11, "fraud_rate": 1.1 }
+  ]
+}
+```
+
+<!-- example: CategoryStats -->
+```json
+{
+  "chart": "category",
+  "filters": { "months": "0-5", "feature": "payment_type" },
+  "points": [ { "level": "AA", "applications": 1000, "fraud_count": 5, "fraud_rate": 0.5 } ]
+}
+```
+
+<!-- example: ScoreDistributionStats -->
+```json
+{
+  "chart": "score_distribution",
+  "filters": { "months": "6-7", "feature": null },
+  "thresholds": { "0.05": 0.300830880968, "0.01": 0.567526347484 },
+  "bins": [ { "start": 0.0, "end": 0.05, "applications": 1000, "fraud_count": 2 } ]
+}
+```
+
+Status: 200; 404 `NOT_FOUND` (unknown chart); 422 (bad `months` or `feature`); 500.
+
+### 4.6 GET /api/predictions
+
+Session history, newest first. No input values. Empty after a restart.
+
+<!-- example: PredictionList -->
+```json
+{
+  "items": [
+    { "id": "p_3f9a1c", "scored_at": "2026-11-18T09:30:00Z", "score": 0.4123, "threshold": 0.300830880968,
+      "fpr_budget": 0.05, "label": "Needs review",
+      "factors": [ { "field": "velocity_6h", "label": "Applications in last 6 hours", "direction": "increases", "contribution": 0.61 } ] }
+  ],
+  "count": 1
+}
+```
+
+Status: 200 (an empty list is a valid result: `{"items": [], "count": 0}`).
+
+### 4.7 DELETE /api/predictions/{id}
+
+Removes one history item. Path `id` is a string. Status: 204 with no body; 404 `NOT_FOUND` if the id is unknown.
+
+<!-- example: ErrorResponse -->
+```json
+{ "detail": "Prediction not found.", "code": "NOT_FOUND" }
+```
+
+### 4.8 POST /api/chat
+
+Optional analyst helper. When `FRAUDLM_ENABLED` is false (the default) it returns a template answer
+(`source: "template"`) and never returns 503.
+
+<!-- example: ChatRequest -->
+```json
+{ "message": "Why does this case need review?", "prediction_id": "p_3f9a1c" }
+```
+
+<!-- example: ChatResponse -->
+```json
+{
+  "reply": "The model score is above the review threshold. The largest factor was applications in the last 6 hours.",
+  "source": "template",
+  "disclaimer": "Decision support only. The model score is not a probability and the app never approves or rejects an application."
+}
+```
+
+Status: 200; 422 (empty or over 500 characters, unknown field); 503 `CHAT_UNAVAILABLE` when FraudLM is enabled but cannot answer; 500.
+
+## 5. Change log
+
+| Date | Change |
+|---|---|
+| 16/11/2026 | First draft (K02) for Meeting 08 |

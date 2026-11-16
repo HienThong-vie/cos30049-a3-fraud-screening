@@ -84,7 +84,7 @@ CI runs the same commands on every push and pull request.
 
 ## API
 
-The full API contract is in `docs/API_CONTRACT.md` (added by task K02). Implemented so far:
+The full API contract is in `docs/api-contract.md` (draft for Meeting 08). Implemented so far:
 
 | Method | Path | Purpose |
 |---|---|---|
