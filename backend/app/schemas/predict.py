@@ -1,16 +1,55 @@
 """Request and response models for ``POST /api/predict`` and the prediction history."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, WrapValidator
+from pydantic_core import PydanticCustomError
 
 from app.schemas.application import Application
+from model.validation import RECORD_MESSAGE, check_budget
 
 #: The two review labels. The app never approves, rejects or blocks (OOS03).
 ReviewLabel = Literal["Needs review", "Below review threshold"]
 #: False-positive-rate budgets that have a calibrated threshold.
 FprBudget = Literal[0.05, 0.01]
+
+
+def _strict_budget(value: Any, handler):
+    """Accept only the JSON numbers 0.05 and 0.01 for ``fpr_budget`` (no text, no booleans).
+
+    Args:
+        value: The raw JSON value.
+        handler: Pydantic's validator for the ``Literal`` type.
+
+    Returns:
+        The budget as a float.
+
+    Raises:
+        PydanticCustomError: ``literal_error`` with the allowed budgets in the message.
+    """
+    problem = check_budget(value)
+    if problem:
+        raise PydanticCustomError(problem[0], problem[1])
+    return handler(float(value))
+
+
+def _strict_record(value: Any, handler):
+    """Accept only JSON ``true`` or ``false`` for ``record``; Pydantic alone would also take "yes" or 1.
+
+    Args:
+        value: The raw JSON value.
+        handler: Pydantic's bool validator.
+
+    Returns:
+        The boolean.
+
+    Raises:
+        PydanticCustomError: ``bool_type`` for anything that is not a JSON boolean.
+    """
+    if not isinstance(value, bool):
+        raise PydanticCustomError("bool_type", RECORD_MESSAGE)
+    return handler(value)
 
 
 class PredictRequest(BaseModel):
@@ -19,7 +58,13 @@ class PredictRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     application: Application = Field(description="The 26 raw application fields.")
-    fpr_budget: FprBudget = Field(default=0.05, description="Review budget: 0.05 (headline) or 0.01.")
+    fpr_budget: Annotated[FprBudget, WrapValidator(_strict_budget)] = Field(
+        default=0.05, description="Review budget: 0.05 (headline) or 0.01."
+    )
+    record: Annotated[bool, WrapValidator(_strict_record)] = Field(
+        default=True,
+        description="Keep a history entry for this result. What-if and budget-switch calls send false.",
+    )
 
 
 class Factor(BaseModel):

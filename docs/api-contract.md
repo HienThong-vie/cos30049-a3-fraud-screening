@@ -46,12 +46,16 @@ Example payloads in this file are checked against the Pydantic models by `backen
   "detail": [
     {
       "loc": ["body", "application", "velocity_6h"],
-      "msg": "velocity_6h must be a number between -171 and 16716.",
+      "msg": "Application velocity (6 hours) must be a number between -171 and 16716",
       "type": "less_than_equal"
     }
   ]
 }
 ```
+
+The 422 body never echoes submitted values: only `loc`, `msg` and `type` are sent (FastAPI's
+`input` and `ctx` are dropped). Field messages start with the field's `label` from `/api/schema`, so the
+form can show them as they are.
 
 **404, 405, 503, 500** use `{detail, code}`. `detail` is safe text; no stack trace, file path or input value.
 
@@ -75,16 +79,22 @@ Example payloads in this file are checked against the Pydantic models by `backen
 
 ### 3.3 422 cases
 
-| Case | Example `msg` |
-|---|---|
-| Missing required field | `housing_status is required.` |
-| Out of range | `credit_risk_score must be a whole number between -170 and 389.` |
-| Wrong category | `payment_type must be one of AA, AB, AC, AD, AE (case-sensitive).` |
-| Wrong binary | `email_is_free must be 1 or 0.` |
-| Null in a required field | `zip_count_4w cannot be empty; only 6 fields may be null.` |
-| Protected or unknown field | `income is not accepted: it is not a model input.` |
-| Bad budget | `fpr_budget must be 0.05 or 0.01.` |
-| Bad query | `months must look like 0-5, with 0 <= start <= end <= 7.` / `feature must be one of payment_type, housing_status, ...` |
+| Case | `type` | Example `msg` |
+|---|---|---|
+| Missing required field | `missing` | `Housing category is required: send one of 'BA', 'BB', 'BC', 'BD', 'BE', 'BF', 'BG' (case-sensitive)` |
+| Out of range | `greater_than_equal` / `less_than_equal` | `Internal credit risk score must be a whole number between -170 and 389` |
+| Text or true/false for a number | `int_type` / `float_type` | `Applications from same zip code (4 weeks) must be a whole number between 1 and 6700` |
+| Decimal in a whole-number field | `int_from_float` | `Months at current address must be a whole number between 0 and 428` |
+| Wrong category (codes are case-sensitive) | `literal_error` | `Device operating system must be one of 'windows', 'macintosh', 'linux', 'x11', 'other' (case-sensitive)` |
+| Wrong binary (including `true`/`false`) | `literal_error` | `Free email provider must be 1 (Yes) or 0 (No)` |
+| Null in a required field | `int_type` / `float_type` / `literal_error` | `Internal credit risk score cannot be empty: send a whole number between -170 and 389` |
+| Protected field | `extra_forbidden` | `income is not accepted: it is a protected attribute and not a model input` |
+| Unknown field | `extra_forbidden` | `favourite_colour is not a model field` |
+| Bad budget | `literal_error` | `fpr_budget must be 0.05 (5% FPR budget) or 0.01 (1% FPR budget)` |
+| Bad `record` | `bool_type` | `record must be true or false` |
+| No body (`loc` is `["body"]`) | `missing` | `Request body is required: send {application, fpr_budget}` |
+| Body is not valid JSON (`loc` is `["body", <character offset>]`) | `json_invalid` | `Request body is not valid JSON` |
+| Bad query | `value_error` | `months must look like 0-5, with 0 <= start <= end <= 7.` / `feature must be one of payment_type, housing_status, ...` |
 
 ## 4. Endpoints
 
@@ -161,7 +171,13 @@ Scores one application.
 | Field | Type | Rule |
 |---|---|---|
 | `application` | object | Exactly the 26 fields from `/api/schema`; unknown keys rejected |
-| `fpr_budget` | number | `0.05` (default, headline) or `0.01` |
+| `fpr_budget` | number | `0.05` (default, headline) or `0.01`; a JSON number, not text |
+| `record` | boolean | Optional, default `true`. `false` scores without adding a history entry; the what-if and budget-switch calls send `false` |
+
+Validation is strict and uses the `/api/schema` rules: JSON `true`/`false` and numeric text such as
+`"1200"` are rejected, `int` fields accept whole numbers only (`25` or `25.0`), category codes are
+case-sensitive, `null` (or omission) is allowed only for the six `nullable` fields, and any other key,
+including `customer_age`, `income` and `employment_status`, is rejected.
 
 <!-- example: PredictRequest -->
 ```json
@@ -199,6 +215,8 @@ Scores one application.
 ```
 
 **Response 200** (illustrative example values). `score` is rounded to 12 decimals; `label` is `Needs review` when `score >= threshold`.
+The label compares the score with the full-precision threshold from the model bundle, while `threshold`
+is shown rounded to 12 decimals, so the UI must display the API's `label` and never recompute it.
 `factors` are the top non-protected raw fields, largest absolute contribution first. `contribution` is in
 raw model output (log-odds) units; the contributions of all fields plus the base value sum to the raw output.
 The response and the history never contain the submitted values.
@@ -223,7 +241,8 @@ The response and the history never contain the submitted values.
 ```
 
 Status: 200; 422 (any field rule, protected field, bad budget); 503 `MODEL_UNAVAILABLE`; 500 `INTERNAL_ERROR`.
-A successful call adds a history record (id, time, score, threshold, budget, label, factors).
+A successful call with `record` true (the default) adds a history record (id, time, score, threshold,
+budget, label, factors); a call with `record: false` adds nothing.
 
 Example 422 for a protected field:
 
@@ -231,7 +250,7 @@ Example 422 for a protected field:
 ```json
 {
   "detail": [
-    { "loc": ["body", "application", "income"], "msg": "income is not accepted: it is not a model input.", "type": "extra_forbidden" }
+    { "loc": ["body", "application", "income"], "msg": "income is not accepted: it is a protected attribute and not a model input", "type": "extra_forbidden" }
   ]
 }
 ```
@@ -348,3 +367,4 @@ Status: 200; 422 (empty or over 500 characters, unknown field); 503 `CHAT_UNAVAI
 | Date | Change |
 |---|---|
 | 16/11/2026 | First draft (K02) for Meeting 08 |
+| 17/11/2026 | K05: `record` flag on `POST /api/predict`; label uses the full-precision threshold; real 422 messages and types; 422 never echoes input |
