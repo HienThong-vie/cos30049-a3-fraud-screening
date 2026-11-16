@@ -1,7 +1,8 @@
 """Model lifecycle for the API: load the champion once at start-up and expose it to routes.
 
-K04 extends this module with preprocessing and scoring. Here it only loads the bundle, records
-whether loading worked, and offers a dependency that routes use to require a loaded model.
+It loads the bundle, records whether loading worked, and offers a dependency that routes use to
+require a loaded model. Preprocessing and scoring of one application live in ``app.services.scoring``,
+which works on the object loaded here and never reloads it.
 """
 
 import logging
