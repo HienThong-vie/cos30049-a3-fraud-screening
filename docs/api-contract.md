@@ -314,7 +314,7 @@ Status: 200; 404 `NOT_FOUND` (unknown chart); 422 (bad `months`, unknown or excl
 
 ### 4.6 GET /api/predictions
 
-Session history, newest first. No input values. Empty after a restart. The example is an illustrative example.
+Session history, newest first. No input values. Empty after a restart. At most 200 items are kept (the oldest is dropped). Optional query `limit` (integer 1 to 200) returns only the newest N items; other values give 422. The example is an illustrative example.
 
 <!-- example: PredictionList -->
 ```json
