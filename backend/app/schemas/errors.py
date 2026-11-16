@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 #: Every ``code`` value a ``{detail, code}`` error can carry.
-ErrorCode = Literal["NOT_FOUND", "METHOD_NOT_ALLOWED", "MODEL_UNAVAILABLE", "CHAT_UNAVAILABLE", "INTERNAL_ERROR"]
+ErrorCode = Literal["BAD_REQUEST", "CONFLICT", "HTTP_ERROR", "NOT_FOUND", "METHOD_NOT_ALLOWED", "MODEL_UNAVAILABLE", "CHAT_UNAVAILABLE", "INTERNAL_ERROR"]
 
 
 class ErrorResponse(BaseModel):

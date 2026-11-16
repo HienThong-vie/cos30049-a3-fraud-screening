@@ -13,7 +13,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 LOGGER = logging.getLogger("fraud_api")
 
 # Codes and safe messages for errors the framework raises itself (unknown route, wrong method).
-_CODES = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}
+_CODES = {400: "BAD_REQUEST", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 409: "CONFLICT"}
 _MESSAGES = {404: "Resource not found.", 405: "Method not allowed for this path."}
 
 
@@ -60,7 +60,8 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
     Returns:
         A JSON response with the original status code and headers (such as ``Allow``).
     """
-    code = _CODES.get(exc.status_code, "INTERNAL_ERROR" if exc.status_code >= 500 else "NOT_FOUND")
+    # Unlisted 4xx statuses use the generic HTTP_ERROR rather than a misleading NOT_FOUND.
+    code = _CODES.get(exc.status_code, "INTERNAL_ERROR" if exc.status_code >= 500 else "HTTP_ERROR")
     # Framework-raised 404/405 carry stock text; replace it. Text a route chose itself is kept.
     stock = exc.detail in ("Not Found", "Method Not Allowed")
     if isinstance(exc.detail, str) and not stock:
