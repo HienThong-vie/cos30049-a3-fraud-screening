@@ -179,7 +179,7 @@ def test_history_is_cleared_when_the_app_starts(client: TestClient) -> None:
 
 
 def test_no_application_values_are_stored_or_written(client: TestClient, tmp_path, monkeypatch) -> None:
-    """After several predictions the store, app state and API output hold no submitted values or keys (NFR004)."""
+    """After several predictions the store, app state and API output hold no submitted values (NFR004)."""
     distinctive = {"name_email_similarity": 0.123456789, "velocity_6h": 4321.987, "session_length_in_minutes": 67.7654321}
     monkeypatch.chdir(tmp_path)
     before = _files()
@@ -189,9 +189,10 @@ def test_no_application_values_are_stored_or_written(client: TestClient, tmp_pat
     stored = client.app.state.history.list()
     blob = json.dumps(stored) + json.dumps(client.get("/api/predictions").json())
     state = json.dumps({k: repr(v) for k, v in client.app.state._state.items() if k not in {"model", "history"}})
+    # Factors legitimately carry field names (D1), so the check is on the submitted values.
     for text in (blob, state):
-        for name, value in distinctive.items():
-            assert str(value) not in text and name not in text
+        for value in distinctive.values():
+            assert str(value) not in text
     # Entries hold only the D1 keys, and factors only the factor keys.
     assert all(set(item) == set(HISTORY_FIELDS) for item in stored)
     assert all(set(f) == {"field", "label", "direction", "contribution"} for item in stored for f in item["factors"])

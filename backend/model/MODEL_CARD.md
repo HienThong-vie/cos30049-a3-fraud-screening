@@ -132,3 +132,45 @@ Checked on Python 3.13.12 (Windows 11) with numpy 2.5.4, pandas 3.1.1, scikit-le
 joblib 1.6.0 and scipy 1.18.1, which match the A2 lock file (`requirements-lock.txt`) and are pinned in
 `backend/requirements.txt`. The target for the
 README is Python 3.12, as in A2 `environment.yml`.
+
+## 10. Factor explanations
+
+`POST /api/predict` returns the top 5 raw fields behind each score (`app/services/explain.py`).
+
+1. CatBoost computes exact tree SHAP values with `get_feature_importance(type='ShapValues')` on the 44-column frame
+   it scores (`bundle.catboost_frame`). The values are in raw model output (log-odds) units. The expected value
+   plus the 44 contributions equals the raw output, and the sigmoid of the raw output is the model score.
+2. Each column is mapped back to the raw field or fields it is built from (table below). When a column comes
+   from two fields, its contribution is split **equally** between them, because tree SHAP gives one value for
+   the combined column and has no basis for a finer split.
+3. The contributions are summed per raw field. The split keeps the total, so the 26 field contributions plus the
+   expected value still equal the raw output.
+4. Fields are ranked by absolute contribution, and the top 5 non-zero ones are returned as
+   `{field, label, direction, contribution}`. `label` comes from `schema.json`. `direction` is `increases` for a
+   positive contribution (towards "Needs review") and `decreases` for a negative one.
+
+| Model column(s) | Raw field(s) | Split |
+|---|---|---|
+| the 26 raw fields | the same field | whole |
+| `<field>_missing` (6 columns: previous and current address months, initial transfer amount, bank months, session length, device emails) | `<field>` | whole |
+| `<field>_log1p` (`velocity_6h`, `velocity_24h`, `velocity_4w`, `zip_count_4w`, `bank_branch_count_8w`, `device_distinct_emails_8w`) | `<field>` | whole |
+| `velocity_6h_to_velocity_24h` | `velocity_6h`, `velocity_24h` | equal halves |
+| `velocity_24h_to_velocity_4w` | `velocity_24h`, `velocity_4w` | equal halves |
+| `device_emails_foreign` | `device_distinct_emails_8w`, `foreign_request` | equal halves |
+| `phone_both_invalid` | `phone_home_valid`, `phone_mobile_valid` | equal halves |
+| `payment_device` | `payment_type`, `device_os` | equal halves |
+| `missing_numeric_count` | the fields missing in this application; if none is missing, the six fields that can be missing | equal shares |
+
+Safeguards:
+
+- An unmapped model column raises an error instead of being dropped (`check_mapping`).
+- The mapping is checked at import to refer only to the 26 inputs. A protected attribute (`customer_age`, `income`,
+  `employment_status`) can never be a factor (OOS07), and a second check runs on every result.
+- `tests/test_explain.py` checks that, for the 10 valid reference cases, the expected value plus the contributions
+  equals CatBoost's raw output within 1e-6 (observed error below 1.2e-14). It also checks that the sigmoid gives
+  back the stored score, that the per-field total is kept, that directions match signs and that the factors reach
+  the API.
+- A full predict with factors takes about 60-70 ms on the development PC (median of 20 calls after a warm-up).
+
+The factors describe how this model reached its score. They are not causes of fraud. Because the split is equal,
+the share of a two-field column is a convention, not a measured value.
