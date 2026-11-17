@@ -7,7 +7,7 @@ end-of-text or when the model starts a new "### ..." section. Model code follows
 ``LICENSE-APACHE-2.0.txt`` in this folder); see ``gpt.py``.
 
 A3 changes: the files come from ``FRAUDLM_DIR`` (outside the repo); one generation runs at a time (a
-lock), and a time limit is checked between tokens. The reply is checked by the chat service, not here.
+lock), and a time limit and a cancel signal (client gone) are checked between tokens. The reply is checked by the chat service, not here.
 Needs PyTorch (``requirements-fraudlm.txt``); ``app.services.chat.backend`` imports this module lazily.
 """
 
@@ -24,7 +24,7 @@ from pathlib import Path
 import torch
 
 from app.config import Settings
-from app.services.chat.backend import BackendBusy, GenerationTimeout, Grounding
+from app.services.chat.backend import BackendBusy, GenerationCancelled, GenerationTimeout, Grounding
 from app.services.fraudlm import gpt
 from app.services.fraudlm.prompt import format_prompt
 
@@ -94,16 +94,17 @@ class FraudLMEngine:
         Raises:
             BackendBusy: when another generation is running.
             GenerationTimeout: when the time limit passes before the answer ends.
+            GenerationCancelled: when ``grounding.cancel`` is set (the client went away).
         """
         if not self._lock.acquire(blocking=False):
             raise BackendBusy("another question is being answered")
         try:
-            return self._generate(question[:MAX_QUESTION_CHARS], grounding.input_text)
+            return self._generate(question[:MAX_QUESTION_CHARS], grounding.input_text, grounding.cancel)
         finally:
             self._lock.release()
 
-    def _generate(self, question: str, input_text: str) -> str:
-        """Run greedy decoding with the time limit and section-marker stop; return the cleaned text."""
+    def _generate(self, question: str, input_text: str, cancel: threading.Event | None = None) -> str:
+        """Run greedy decoding with the time limit, cancel signal and section-marker stop; return the text."""
         ids = gpt.encode(format_prompt(question, input_text))
         n_prompt = int(ids.shape[1])
         room = self.model.cfg["context_length"] - n_prompt
@@ -113,7 +114,10 @@ class FraudLMEngine:
         deadline = start + self.time_limit_s
 
         def stop(new_ids: list[int]) -> bool:
-            """Stop at a new section header; raise once the time limit has passed."""
+            """Stop at a new section header; raise once cancelled or past the time limit."""
+            # Checked every token, so a cancelled request frees the lock within one token (about 0.5 s).
+            if cancel is not None and cancel.is_set():
+                raise GenerationCancelled("the client disconnected")
             if time.perf_counter() > deadline:
                 raise GenerationTimeout(f"no answer within {self.time_limit_s:.0f} s")
             return bool(_SECTION_MARKER.search(gpt.decode_until_eos(new_ids)))

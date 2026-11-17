@@ -31,6 +31,10 @@ class GenerationTimeout(TimeoutError):
     """Raised when a generation passes the configured time limit."""
 
 
+class GenerationCancelled(RuntimeError):
+    """Raised when the client went away (``Grounding.cancel`` was set), so the answer is not needed."""
+
+
 @dataclass(frozen=True)
 class Grounding:
     """Facts a backend may use: the intent, the template answer, the case summary and the prompt input.
@@ -44,6 +48,8 @@ class Grounding:
     sources: list[str] = field(default_factory=list)
     context: dict[str, Any] | None = None
     input_text: str = ""
+    # Set by the chat route when the client disconnects; a backend checks it between tokens and stops.
+    cancel: threading.Event | None = field(default=None, compare=False, repr=False)
 
 
 @runtime_checkable
@@ -55,8 +61,9 @@ class FraudLMBackend(Protocol):
     def generate(self, question: str, grounding: Grounding) -> str:
         """Return a reply to the question, grounded on ``grounding``.
 
-        Implementations enforce their own time limit and raise (``GenerationTimeout``, ``BackendBusy`` or
-        any other error) when they cannot answer; the chat service then falls back to the template answer.
+        Implementations enforce their own time limit, stop with ``GenerationCancelled`` once
+        ``grounding.cancel`` is set, and raise (``GenerationTimeout``, ``BackendBusy`` or any other error)
+        when they cannot answer; the chat service then falls back to the template answer.
         """
         ...
 

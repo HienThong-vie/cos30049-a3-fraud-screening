@@ -8,6 +8,7 @@ the integration test needs the real weights in ``FRAUDLM_DIR`` and is skipped ot
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import subprocess
@@ -23,7 +24,7 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.main import create_app
 from app.services.chat import answer, service
-from app.services.chat.backend import BackendBusy, GenerationTimeout, Grounding
+from app.services.chat.backend import BackendBusy, GenerationCancelled, GenerationTimeout, Grounding
 from app.services.fraudlm import guard, prompt
 from model.validation import load_fields
 
@@ -508,3 +509,103 @@ def test_repeated_number_in_a_keyless_clause_is_checked(reply: str) -> None:
     backend = FakeBackend(reply)
     result = answer("How does this case compare with the review threshold?", case_a, fraudlm_enabled=True, backend=backend)
     assert backend.calls == 1 and result.mode == "template" and result.note == service.NOTE_REPLACED
+
+
+# ------------------------------------------------------------------ cancel on disconnect (H06b, P13-O1)
+
+THRESHOLD_REPLY = "The review threshold is 0.301 at the 5% FPR budget."
+
+
+class SlowBackend:
+    """Fake engine with the real engine's lock rule: one generation at a time, stops when cancelled."""
+
+    name = "slow-fake"
+
+    def __init__(self, reply: str, delay: float) -> None:
+        """Set the reply and how long a generation takes."""
+        self.reply, self.delay = reply, delay
+        self.lock = threading.Lock()
+        self.cancelled = False
+        self.stopped_after: float | None = None
+
+    def generate(self, question: str, grounding: Grounding) -> str:
+        """Run for ``delay`` seconds in small steps, stopping early when ``grounding.cancel`` is set."""
+        if not self.lock.acquire(blocking=False):
+            raise BackendBusy("busy")
+        start = time.perf_counter()
+        try:
+            while time.perf_counter() - start < self.delay:
+                if grounding.cancel is not None and grounding.cancel.is_set():
+                    self.cancelled = True
+                    self.stopped_after = time.perf_counter() - start
+                    raise GenerationCancelled("client gone")
+                time.sleep(0.01)
+            return self.reply
+        finally:
+            self.lock.release()
+
+
+async def post_then_disconnect(app, payload: bytes, after: float) -> int:
+    """Send POST /api/chat straight to the ASGI app, then report a client disconnect after ``after`` s.
+
+    Returns:
+        The status the app sent back.
+    """
+    sent: list[dict] = []
+    body_sent = False
+    start = time.monotonic()
+
+    async def receive() -> dict:
+        nonlocal body_sent
+        if not body_sent:
+            body_sent = True
+            return {"type": "http.request", "body": payload, "more_body": False}
+        await asyncio.sleep(max(0.0, after - (time.monotonic() - start)))  # connected until ``after``
+        return {"type": "http.disconnect"}
+
+    async def send(message: dict) -> None:
+        sent.append(message)
+
+    scope = {
+        "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST", "scheme": "http",
+        "path": "/api/chat", "raw_path": b"/api/chat", "query_string": b"", "root_path": "",
+        "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(payload)).encode())],
+        "client": ("testclient", 50000), "server": ("testserver", 80), "state": {},
+    }
+    await app(scope, receive, send)
+    return next(m["status"] for m in sent if m["type"] == "http.response.start")
+
+
+def test_disconnect_stops_generation_and_frees_the_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Cancel mid-answer: generation stops at once, the lock is free and the next question gets the model."""
+    backend = SlowBackend(THRESHOLD_REPLY, delay=10)
+    with model_mode_client(monkeypatch, lambda _s: backend) as client:
+        client.app.state.fraudlm.wait(5)
+        payload = json.dumps({"message": "What is the threshold?"}).encode()
+        start = time.perf_counter()
+        status = asyncio.run(post_then_disconnect(client.app, payload, after=0.5))
+        assert status == 499
+        assert backend.cancelled and backend.stopped_after < 2 and time.perf_counter() - start < 3
+        assert not backend.lock.locked()
+
+        backend.delay = 0.05
+        body = ask(client, "What is the threshold?")
+        assert body["source"] == "fraudlm" and body["note"] is None
+
+
+def test_connected_client_still_gets_the_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without a disconnect, a slow answer is returned normally (the poll does not cancel it)."""
+    backend = SlowBackend(THRESHOLD_REPLY, delay=0.8)
+    with model_mode_client(monkeypatch, lambda _s: backend) as client:
+        client.app.state.fraudlm.wait(5)
+        body = ask(client, "What is the threshold?")
+        assert body["source"] == "fraudlm" and not backend.cancelled
+
+
+def test_engine_stops_when_cancelled(tiny_engine) -> None:
+    """The real engine raises GenerationCancelled between tokens and releases its lock."""
+    cancel = threading.Event()
+    cancel.set()
+    with pytest.raises(GenerationCancelled):
+        tiny_engine.generate("Why?", Grounding("factors", "t", input_text="facts", cancel=cancel))
+    assert not tiny_engine._lock.locked()

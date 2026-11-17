@@ -15,13 +15,14 @@ returns 503.
 from __future__ import annotations
 
 import logging
+import threading
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
 
 from app.services.chat import templates
-from app.services.chat.backend import BackendBusy, FraudLMBackend, FraudLMStatus, Grounding
+from app.services.chat.backend import BackendBusy, FraudLMBackend, FraudLMStatus, GenerationCancelled, Grounding
 from app.services.chat.intents import classify
 from app.services.fraudlm.guard import check_reply, question_refusal
 from app.services.fraudlm.prompt import build_input
@@ -38,6 +39,8 @@ NOTE_LOADING = "The language model is still loading, so this is a template answe
 NOTE_LOAD_FAILED = "The language model could not be loaded, so this is a template answer."
 NOTE_BUSY = "The language model is answering another question, so this is a template answer."
 NOTE_BACKEND_FAILED = "The language model could not answer in time, so this is a template answer."
+#: Note on an answer whose client already disconnected; the route discards it, so nobody sees it.
+NOTE_CANCELLED = "The question was cancelled, so this is a template answer."
 NOTE_REPLACED = "The language-model answer did not pass the safety checks, so the template answer is shown."
 
 _STATUS_NOTES = {"loading": NOTE_LOADING, "failed": NOTE_LOAD_FAILED}
@@ -93,6 +96,7 @@ def answer(
     fraudlm_enabled: bool = False,
     backend: FraudLMBackend | None = None,
     backend_status: FraudLMStatus | None = None,
+    cancel: threading.Event | None = None,
 ) -> ChatAnswer:
     """Answer one analyst question.
 
@@ -102,6 +106,7 @@ def answer(
         fraudlm_enabled: The ``FRAUDLM_ENABLED`` setting.
         backend: The loaded FraudLM backend, or None.
         backend_status: The loader status when no backend is ready ("loading" or "failed"), for the note.
+        cancel: Set by the route when the client disconnects, so the backend stops generating.
 
     Returns:
         A ``ChatAnswer`` with ``mode`` "template" or "fraudlm".
@@ -126,11 +131,14 @@ def answer(
         # Nothing to ground on (a case question with no case): the template already says what to do.
         return result
 
-    grounding = Grounding(intent, template.reply, template.sources, ctx, input_text)
+    grounding = Grounding(intent, template.reply, template.sources, ctx, input_text, cancel)
     try:
         reply = backend.generate(question, grounding)
     except BackendBusy:
         result.note = NOTE_BUSY
+        return result
+    except GenerationCancelled:
+        result.note = NOTE_CANCELLED
         return result
     except Exception as exc:  # any backend failure must leave the chat usable
         # The engine's own messages hold no request text (time limit, prompt length, PyTorch errors); the
