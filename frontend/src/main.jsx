@@ -15,6 +15,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 
 import App from './App.jsx';
+import { prefetchChartsWhenIdle } from './charts/lazy.jsx';
 import theme from './theme/theme.js';
 
 createRoot(document.getElementById('root')).render(
@@ -27,3 +28,6 @@ createRoot(document.getElementById('root')).render(
     </ThemeProvider>
   </StrictMode>,
 );
+
+// Fetch the Plotly chunk once the browser is idle, unless the visitor asked to save data.
+if (!navigator.connection?.saveData) prefetchChartsWhenIdle();

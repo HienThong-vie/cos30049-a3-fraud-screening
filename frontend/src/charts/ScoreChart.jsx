@@ -10,7 +10,7 @@
  * exploratory) and GET /api/predictions (in-memory history: score, label, time; no input values).
  * Interactions: hover (bin range and share, or case score, label and time), zoom and pan,
  * legend toggles, PNG export, table view. Markers refresh when this tab records a prediction and
- * every 10 s while the page is visible (polling stops when hidden); capped at 50 markers.
+ * every 3 s while the page is visible (polling stops when hidden); capped at 50 markers.
  */
 import { Box, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useMemo } from 'react';
@@ -21,7 +21,7 @@ import ChartPanel from './ChartPanel.jsx';
 import { budgetLabel, fmtCount, summariseScores } from './chartData.js';
 import { plotConfig } from './chartTheme.js';
 import { buildScoreFigure } from './figures.js';
-import Plot from './Plot.js';
+import ChartPlot from './ChartPlot.jsx';
 import useNarrow from './useNarrow.js';
 import usePredictionFeed from './usePredictionFeed.js';
 import useStatsQuery from './useStatsQuery.js';
@@ -100,7 +100,7 @@ export default function ScoreChart() {
       source={data ? `${data.source}; ${fmtCount(data.sample_rows)} test cases (exploratory), synthetic BAF data` : 'BAF Base, synthetic data'}
       chart={figure && (
         <Box sx={{ width: '100%' }}>
-          <Plot data={figure.traces} layout={figure.layout} config={plotConfig('score-distribution')} useResizeHandler style={{ width: '100%', height: 300 }} />
+          <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('score-distribution')} height={300} />
         </Box>
       )}
       table={table}

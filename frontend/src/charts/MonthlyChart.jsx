@@ -16,7 +16,7 @@ import { T } from '../theme/tokens.js';
 import ChartPanel from './ChartPanel.jsx';
 import { fmtCount, fmtPct, summariseMonthly } from './chartData.js';
 import { COLORS, plotConfig, axis, baseLayout } from './chartTheme.js';
-import Plot from './Plot.js';
+import ChartPlot from './ChartPlot.jsx';
 import useNarrow from './useNarrow.js';
 import useStatsQuery from './useStatsQuery.js';
 
@@ -120,7 +120,7 @@ export default function MonthlyChart() {
       source={data ? `${data.source}, synthetic BAF data, ${data.ci} interval` : 'BAF Base, synthetic data'}
       chart={figure && (
         <Box sx={{ width: '100%' }}>
-          <Plot data={figure.traces} layout={figure.layout} config={plotConfig('monthly-rate')} useResizeHandler style={{ width: '100%', height: 300 }} />
+          <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('monthly-rate')} height={300} />
         </Box>
       )}
       table={table}

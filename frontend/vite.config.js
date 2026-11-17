@@ -15,6 +15,21 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    build: {
+      // The Plotly basic bundle is about 1.1 MB by itself, so the default 500 kB warning would always
+      // fire for it. It is isolated in its own chunk below; the limit is raised just above its size.
+      chunkSizeWarningLimit: 1300,
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              // One named chunk for Plotly so it is cached on its own and only fetched by chart routes.
+              { name: 'plotly', test: /node_modules[/\\](plotly\.js-basic-dist-min|react-plotly\.js)[/\\]/, priority: 20, includeDependenciesRecursively: false },
+            ],
+          },
+        },
+      },
+    },
     server: {
       port: 5173,
       proxy: {
