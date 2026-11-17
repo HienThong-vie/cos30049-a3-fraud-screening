@@ -4,6 +4,9 @@
  * In development the dev server forwards every /api request to the FastAPI back end, so the
  * browser talks to one origin and the Axios client can use relative URLs.
  */
+import { fileURLToPath, URL } from 'node:url';
+
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -14,7 +17,9 @@ export default defineConfig(({ mode }) => {
   const apiTarget = env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:8000';
 
   return {
-    plugins: [react()],
+    plugins: [react(), tailwindcss()],
+    // "@/" points at src/ so shadcn components and app code share one import style.
+    resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     build: {
       // The Plotly basic bundle is about 1.1 MB by itself, so the default 500 kB warning would always
       // fire for it. It is isolated in its own chunk below; the limit is raised just above its size.

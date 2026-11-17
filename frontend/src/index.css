@@ -1,0 +1,202 @@
+/*
+ * Global stylesheet: Tailwind v4, the shadcn/ui semantic tokens mapped to the T01 palette,
+ * the type stacks, and the base rules for focus, figures and reduced motion.
+ * Serves NFR005 (contrast 4.5:1 or more, visible focus, reduced motion) and NFR006.
+ *
+ * Every colour used by a component comes from a token below; components never use raw colours.
+ * Contrast of each text pair is listed in .a3/design/style-guide.md section 3.
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Radii: 4 px badges and bars, 6 px controls, 8 px panels and drawers. */
+  --radius: 0.375rem;
+
+  /* Canvas, panels and text. */
+  --background: #f6f7f9;        /* canvas */
+  --foreground: #0f172a;        /* ink, 16.65:1 on canvas */
+  --card: #ffffff;              /* surface */
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+
+  /* Brand navy: buttons, links, focus ring, selected nav. White on navy is 11.50:1. */
+  --primary: #1e3a5f;
+  --primary-foreground: #ffffff;
+  --primary-hover: #162c48;
+
+  /* Slate fills. ink-2 on subtle is 9.31:1; ink-3 on subtle is 5.22:1. */
+  --secondary: #f1f3f6;
+  --secondary-foreground: #334155;
+  --muted: #f1f3f6;
+  --muted-foreground: #5b6678;  /* ink-3: 5.81:1 on white, 5.42:1 on canvas */
+  --ink-2: #334155;             /* secondary text: 10.35:1 on white */
+
+  /* Navy tint for selected items and the analyst's chat bubble (navy on tint is 10.02:1). */
+  --accent: #eaf0f6;
+  --accent-foreground: #1e3a5f;
+
+  /* Errors are red; "Needs review" is never red. */
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --error-fg: #991b1b;          /* 8.31:1 on white, 7.58:1 on error-bg */
+  --error-bg: #fdf2f2;
+  --error-border: #f3c4c4;
+
+  /* "Needs review" ochre family. Ochre text only on white or canvas; on the tint use review-fg. */
+  --review: #a16207;            /* 4.92:1 on white */
+  --review-fg: #7c4a03;         /* 6.70:1 on review-bg */
+  --review-bg: #fbf3e2;
+  --review-border: #e3c27e;
+
+  /* "Below review threshold" neutral family. */
+  --below: #5b6678;
+  --below-fg: #334155;
+  --below-bg: #f1f3f6;
+  --below-border: #c9d1dc;
+
+  /* Service-health dot only, always next to its text. Green never marks an application. */
+  --health-ok: #15803d;
+
+  /* Lines. border is decorative; input (3.69:1) outlines form controls (WCAG 1.4.11). */
+  --border: #e3e7ed;
+  --line-strong: #c9d1dc;
+  --input: #7a8699;
+  --ring: #1e3a5f;
+  --chart-grid: #edf0f4;
+
+  /* Chart series (Plotly reads these through chartTheme.js). */
+  --chart-1: #1e3a5f;
+  --chart-2: #a16207;
+  --chart-3: #5b6678;
+  --chart-4: #0f172a;
+  --chart-5: #c9d1dc;
+
+  /* Layout sizes in px, shared with the shell. */
+  --topbar-h: 3.5rem;
+  --bottomnav-h: 3.75rem;
+  --sidebar-w: 14.5rem;
+}
+
+/* Breakpoints match the T01 layout grid: phone under 600, tablet 600 to 899, desktop 900 and up. */
+@theme {
+  --breakpoint-sm: 600px;
+  --breakpoint-md: 900px;
+  --breakpoint-lg: 1200px;
+  --breakpoint-xl: 1440px;
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  /* Type scale (style guide section 4): 11, 12, 13, 14, 15, 24 and 36 px. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-ui: 0.8125rem;
+  --text-ui--line-height: 1.25rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5rem;
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 2px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-ink-2: var(--ink-2);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-error-fg: var(--error-fg);
+  --color-error-bg: var(--error-bg);
+  --color-error-border: var(--error-border);
+  --color-review: var(--review);
+  --color-review-fg: var(--review-fg);
+  --color-review-bg: var(--review-bg);
+  --color-review-border: var(--review-border);
+  --color-below: var(--below);
+  --color-below-fg: var(--below-fg);
+  --color-below-bg: var(--below-bg);
+  --color-below-border: var(--below-border);
+  --color-health-ok: var(--health-ok);
+  --color-border: var(--border);
+  --color-line-strong: var(--line-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    /* Why: a last guard against any child wider than the viewport (NFR006). */
+    overflow-x: hidden;
+  }
+  /* One visible focus ring for every keyboard-reachable element, including plain links and the
+     Plotly modebar, not only shadcn controls (NFR005). */
+  /* Why !important: shadcn controls set outline-style none and draw a soft ring instead; one
+     solid 2 px navy outline (10.7:1 on the canvas) is clearer and the same everywhere. */
+  :focus-visible {
+    outline: 2px solid var(--ring) !important;
+    outline-offset: 2px;
+  }
+  /* Figures: scores, thresholds, IDs and counts line up in columns and do not jitter. */
+  .figure,
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Reduced motion: switch off transitions, animations and smooth scrolling (NFR005). */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Page enter: a short fade so a route change reads as a change, not a flash. */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@utility animate-page-in {
+  animation: page-in 180ms ease-out;
+}
