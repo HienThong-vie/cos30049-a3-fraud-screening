@@ -12,8 +12,9 @@ def test_health_returns_ok(client: TestClient) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok" and body["model_loaded"] is True
-    assert set(body) == {"status", "model_loaded", "model_version", "fraudlm_enabled"}
+    assert set(body) == {"status", "model_loaded", "model_version", "fraudlm_enabled", "fraudlm_status"}
     assert body["fraudlm_enabled"] is False
+    assert body["fraudlm_status"] == "off"
 
 
 def test_unknown_path_returns_404(client: TestClient) -> None:

@@ -35,8 +35,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # The history starts empty on every start (NFR004); it is exposed on app.state for inspection.
     history.store.clear()
     app.state.history = history.store
-    # The optional FraudLM backend is loaded once here too; None keeps the chat in template mode.
-    app.state.chat_backend = load_backend(app.state.settings)
+    # FraudLM (model mode) loads in a background thread so the API, and /api/predict, are ready at once.
+    # chat_backend stays None: it is only an override for tests; the loader's status drives the chat.
+    app.state.chat_backend = None
+    app.state.fraudlm = load_backend(app.state.settings)
     yield
 
 

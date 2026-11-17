@@ -188,13 +188,18 @@ Every value has a working default, so no file is required. To change a value, co
 | File | Copy to | Key | Default | Meaning |
 |---|---|---|---|---|
 | `backend/.env.example` | `backend/.env` | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Browser origins allowed to call the API (comma-separated) |
-| | | `FRAUDLM_ENABLED` | `false` | `false`: the chat answers from templates. `true`: tries the optional FraudLM and falls back to templates (with a note) if it cannot answer |
+| | | `FRAUDLM_ENABLED` | `false` | `false`: the chat answers from templates. `true`: loads the optional FraudLM model and falls back to templates (with a note) when it cannot answer |
+| | | `FRAUDLM_DIR` | empty | Folder with the FraudLM weights and adapter, outside the repository (see [FraudLM model mode](#fraudlm-model-mode-optional)) |
+| | | `FRAUDLM_TIME_LIMIT_S` | `60` | Longest one chat generation may run before the template answer is used |
+| | | `FRAUDLM_THREADS` | `0` | PyTorch CPU threads for generation (`0` = PyTorch default) |
+| | | `FRAUDLM_MAX_NEW_TOKENS` | `120` | Cap on generated tokens per answer |
 | | | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR` |
 | `frontend/.env.example` | `frontend/.env.local` | `VITE_API_BASE_URL` | empty | Axios base URL. Leave empty in development so the Vite proxy is used |
 | | | `VITE_API_PROXY_TARGET` | `http://127.0.0.1:8000` | Where Vite forwards `/api` |
 
-Leave `FRAUDLM_ENABLED=false` for marking and demos. The language-model weights are not part of
-this repository and are not needed. Never commit a real `.env` file.
+Leave `FRAUDLM_ENABLED=false` for marking and demos unless you have set up
+[FraudLM model mode](#fraudlm-model-mode-optional). The language-model weights are not part of this
+repository and are not needed for template mode. Never commit a real `.env` file.
 
 ## 7. API summary
 
@@ -203,14 +208,14 @@ Full contract (parameters, request and response JSON, status codes, examples):
 
 | Method | Path | Purpose | Success | Errors |
 |---|---|---|---|---|
-| GET | `/api/health` | Liveness, model status, FraudLM flag | 200 | 500 |
+| GET | `/api/health` | Liveness, model status, FraudLM status (`off`, `loading`, `ready`, `failed`) | 200 | 500 |
 | GET | `/api/model` | Model card: thresholds, test metrics, fairness note, limitations | 200 | 503, 500 |
 | GET | `/api/schema` | The 26 model fields and their rules | 200 | 500 |
 | POST | `/api/predict` | Score one application at a 5% or 1% FPR budget | 200 | 422, 503, 500 |
 | GET | `/api/stats/{chart}` | Chart data: `monthly`, `category`, `score_distribution` (`?months=0-5&feature=...`) | 200 | 404, 422, 500 |
 | GET | `/api/predictions` | In-memory history (no form values) | 200 | 500 |
 | DELETE | `/api/predictions/{id}` | Remove one history item | 204 | 404, 500 |
-| POST | `/api/chat` | Analyst helper (templates by default) | 200 | 404, 422, 500 |
+| POST | `/api/chat` | Analyst helper (templates by default; FraudLM in model mode) | 200 | 404, 422, 500 |
 
 Errors: 422 uses `{detail:[{loc,msg,type}]}`. 404, 503 and 500 use `{detail, code}`. No response
 contains a stack trace or file path.
@@ -256,6 +261,38 @@ tests, with evidence) is in [docs/test-register.md](docs/test-register.md).
   are vendored in `backend/model/vendor/` under their original import names.
 
 Details, sources and limits: [backend/model/MODEL_CARD.md](backend/model/MODEL_CARD.md).
+
+### FraudLM model mode (optional)
+
+By default the chat answers from templates. Model mode lets the team's FraudLM model (GPT-2 XL, 1.56
+billion parameters, with the run-1 LoRA adapter `xl_r16_v1`) word the answers instead. Every model reply
+is fact-checked against the case or the served figures; if it fails, or the model is busy or too slow,
+the template answer is shown with a note. The app never needs model mode to pass its tests.
+
+**Needs:** about 7 GB of disk outside the repository, about 13 GB of free RAM (measured peak 12.8 GB),
+a multi-core CPU (no GPU used). Measured on an 8-core Ryzen with 31 GB RAM: load 10-13 s once the files
+are on disk, then 8-50 s per answer (about 0.5 s per generated token). `/api/predict` stays at about
+60 ms while an answer is being generated.
+
+**Set up once** (from `backend`, with the venv active):
+
+```bash
+python -m pip install -r requirements-fraudlm.txt --extra-index-url https://download.pytorch.org/whl/cpu
+python -m app.services.fraudlm.fetch --dir ../../.models/fraudlm    # about 6.5 GB, checks SHA-256
+```
+
+The weights and adapter are never committed (`.gitignore` excludes `*.safetensors` and `*.pt`).
+
+**Switch it on:**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\dev-backend.ps1 -FraudLM
+```
+
+or `FRAUDLM=1 bash scripts/dev-backend.sh`, or set `FRAUDLM_ENABLED=true` and `FRAUDLM_DIR` in
+`backend/.env`. The API is ready at once; `GET /api/health` shows `fraudlm_status: "loading"` and then
+`"ready"` (or `"failed"`, in which case the chat stays on templates). Run the optional integration test
+with `FRAUDLM_DIR` set: `python -m pytest -q -m slow`.
 
 ## 10. Data
 
