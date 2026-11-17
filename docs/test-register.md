@@ -82,9 +82,9 @@ Each state has a visible recovery action and no stack trace.
 
 | Test ID | Width | Check | Owner | Status | Evidence |
 |---|---|---|---|---|---|
-| TC-UI-50 | 360 px | `scrollWidth <= innerWidth` on S01-S04; main actions visible | P04 | Planned | screenshots |
-| TC-UI-51 | 768 px | same | P04 | Planned | screenshots |
-| TC-UI-52 | 1440 px | same | P04 | Planned | screenshots |
+| TC-UI-50 | 360 px | `scrollWidth <= innerWidth` on S01-S04; main actions visible | P04 | Pass 17/11 (10 views incl. History and Chat drawers, overflow 0 px) | `.a3/evidence/P04/layout.txt`, `*-360.png` |
+| TC-UI-51 | 768 px | same | P04 | Pass 17/11 (10 views, overflow 0 px) | `.a3/evidence/P04/layout.txt`, `*-768.png` |
+| TC-UI-52 | 1440 px | same | P04 | Pass 17/11 (10 views, overflow 0 px; also 200% zoom = 720 CSS px, 7 views, 0 px) | `.a3/evidence/P04/layout.txt`, `labels-motion-zoom.md`, `*-1440.png`, `zoom200-*.png` |
 
 ## 6. Planned back-end and model tests (P02, K04, K05, H02)
 
@@ -123,7 +123,7 @@ H02 invalid cases live in `backend/tests/fixtures/` (branch `task/H02-reference-
 | TC-UI-15, 16 | FR008 | manual browser +/- | Month range and feature filter; Reset; no page reload | T04 | Planned |
 | TC-UI-17 | Rubric real-time | manual browser + | Score histogram and History update after a new prediction | T05, H04b | Planned |
 | TC-UI-30 | NFR004 | manual browser + | Synthetic-data notice visible | K08 | Pass 17/11 (footer and top bar text in every screenshot; `App.test.jsx`) |
-| TC-UI-40..43 | NFR005 | manual browser | Keyboard-only flow; labels; contrast 4.5:1; axe | P04 | Planned |
+| TC-UI-40..43 | NFR005 | manual browser | Keyboard-only flow; labels; contrast 4.5:1; axe | P04 | Pass 17/11 with 1 Low defect (P04-D1). 40 keyboard: full flow completed, 54 Tab stops, focus visible on all, drawer trap-free and Esc returns focus (`keyboard-walkthrough.md`). 41 labels: 41 of 41 Assess controls have a visible label (`labels-motion-zoom.md`). 42 contrast: 0 text failures below 4.5:1 on 8 views, input outline 3.69:1 (`contrast.txt`). 43 axe 4.14.1 WCAG 2.0/2.1/2.2 A and AA: 0 violations on 30 views (`axe.txt`). Reduced motion and 200% zoom pass. |
 | TC-UI-60, 61 | OOS03, OOS07 | manual browser | Labels and wording; no protected-field inputs | K08, K07 | Planned |
 | TC-REV-01 | OOS03 | review | grep for approve, reject, block, "probability" in UI text | P11 | Planned |
 | TC-REV-02, 03 | Rubric comments, structure | review | Module and function docstrings; layout matches the architecture in README.md | P11 | Planned |
@@ -197,3 +197,11 @@ history panel (being changed by another task).
 |---|---|---|---|
 | P03-D1 | Low | K08 / T08 | With the API stopped, the Vite dev proxy answers 500, so the screens say "Something went wrong on the service" instead of "Service not reachable". Direct network failures show the right text (aborted-request run). Fix by treating a proxy 500 with no JSON `code` as unreachable, or document the dev-only behaviour. |
 | P03-D2 | Low | T08 | After a 503 the top-bar health Retry and the form Retry both show (2 Retry buttons); harmless but worth a unique accessible name. |
+
+### Defects (P04)
+
+| ID | Severity | Owner | Finding |
+|---|---|---|---|
+| P04-D1 | Low | T13 (app shell) | `GET /favicon.ico` returns 404, so the browser console logs "Failed to load resource: 404" on the first page load of a session. No icon is declared in `index.html` and `public/` is absent. Add an icon or an empty `<link rel="icon" href="data:,">`. No effect on NFR005 or NFR006. |
+
+P04 observations, not defects: Escape returns focus to the History or Ask button that opened the drawer; the radio focus ring on the Result page overlaps the "5%" label text slightly (cosmetic); the Insights month sliders are named "First month" and "Last month" with the visible caption "Months 0 to 5" beside them; axe lists "incomplete" colour-contrast items on chart and drawer-backdrop regions, which were checked by computed styles instead (`contrast.txt`; chart text inside Plotly SVG was not machine-checked). The History drawer counts every prediction in the session, so counts differ between runs.
