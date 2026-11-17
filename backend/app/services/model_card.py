@@ -52,6 +52,24 @@ def _read_json(name: str) -> dict:
     return json.loads((MODEL_DIR / name).read_text(encoding="utf-8"))
 
 
+def read_thresholds() -> dict:
+    """Return the parsed thresholds.json (cached; callers must not change it).
+
+    Returns:
+        The thresholds document, including the review rule and calibration text.
+    """
+    return _read_json("thresholds.json")
+
+
+def budget_thresholds() -> dict[float, float]:
+    """Map each served budget to its full-precision review threshold from thresholds.json.
+
+    Returns:
+        ``{0.05: 0.3008..., 0.01: 0.5675...}``.
+    """
+    return {entry["fpr_budget"]: entry["threshold"] for entry in read_thresholds()["budgets"].values()}
+
+
 def build_model_card() -> ModelCard:
     """Assemble the model card from thresholds.json and the cited constants.
 

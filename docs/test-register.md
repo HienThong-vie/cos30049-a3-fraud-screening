@@ -104,7 +104,7 @@ H02 invalid cases live in `backend/tests/fixtures/` (branch `task/H02-reference-
 | TC-API-22 | FR008 | pytest - | Unknown chart (404), bad `months` or `feature` (422) | Safe errors | H04a | Pass 17/11 `test_stats.py::test_unknown_chart_is_404_with_code`, `test_bad_months_is_422_with_field_message`, `test_protected_or_unknown_feature_is_422`; `test_api_contract_coverage.py::test_unknown_chart_is_404` |
 | TC-API-30 | FR009 | pytest + | Predict, list, then DELETE one | History updated | H04b | Pass 17/11 `test_history.py::test_record_flag_controls_storage_and_order`, `test_delete_then_404`; `test_api_contract_coverage.py::test_predictions_list_body_matches_model`, `test_delete_returns_204_with_empty_body` |
 | TC-API-31 | FR009 | pytest - | DELETE unknown id | 404 `{detail, code}` | H04b | Pass 17/11 `test_api_contract_coverage.py::test_unknown_history_id_is_404`; `test_history.py::test_delete_then_404` |
-| TC-API-40 | FR009 | pytest +/- | POST `/api/chat` with FraudLM off | Template answer; bad body 422 | K09 | Planned (chat not built) |
+| TC-API-40 | FR009, FR010, NFR001, NFR004, OOS03, OOS07 | pytest +/- | POST `/api/chat` with FraudLM off (`tests/test_chat.py`, 67 tests) | Every intent answered from templates; numbers equal `/api/model` and `/api/stats/*`; 422 for empty, over-500-character, unknown-key and protected-factor bodies with no echo; 404 unknown id; FraudLM-on fallback with note; max 4.8 ms over 20 calls | H05 | Passed 17/11 |
 | TC-E2E-01 | C07 | manual browser + | Form to result; compare with API response | Label, score, threshold match | K08 | Planned |
 
 ## 7. Planned front-end and review tests (P03, P04, P11)

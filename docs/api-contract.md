@@ -32,7 +32,7 @@ Example payloads in this file are checked against the Pydantic models by `backen
 | GET | `/api/stats/{chart}` | Aggregate chart data | 200 | 404, 422, 500 |
 | GET | `/api/predictions` | In-memory history | 200 | 500 |
 | DELETE | `/api/predictions/{id}` | Remove one history item | 204 | 404, 500 |
-| POST | `/api/chat` | Optional FraudLM / template answer | 200 | 422, 503, 500 |
+| POST | `/api/chat` | Analyst helper: template answers (optional FraudLM) | 200 | 404, 422, 500 |
 
 ## 3. Errors
 
@@ -74,7 +74,7 @@ form can show them as they are.
 | `CONFLICT` | 409 | Request conflicts with current state |
 | `HTTP_ERROR` | other 4xx | Any other client error status |
 | `MODEL_UNAVAILABLE` | 503 | The scoring model is not loaded or failed to load |
-| `CHAT_UNAVAILABLE` | 503 | `FRAUDLM_ENABLED` is true but the chat model cannot answer |
+| `CHAT_UNAVAILABLE` | 503 | Reserved; not returned. When FraudLM cannot answer, `/api/chat` falls back to a template answer with a `note` |
 | `INTERNAL_ERROR` | 500 | Any unexpected error (message is generic) |
 
 ### 3.3 422 cases
@@ -108,6 +108,8 @@ Returns whether the service is up and the model is loaded. No parameters.
 ```
 
 Status: 200. If the model failed to load, still 200 with `model_loaded: false` and `model_version: null`.
+`fraudlm_enabled` is true only when `FRAUDLM_ENABLED` is on **and** a FraudLM backend is loaded; while it is
+false, every chat answer is a template answer.
 
 ### 4.2 GET /api/model
 
@@ -341,26 +343,82 @@ Removes one history item. Path `id` is a string. Status: 204 with no body; 404 `
 
 ### 4.8 POST /api/chat
 
-Optional analyst helper. When `FRAUDLM_ENABLED` is false (the default) it returns a template answer
-(`source: "template"`) and never returns 503.
+Analyst helper (task H05, decision D12). With `FRAUDLM_ENABLED=false` (the default) every answer is a
+deterministic template built from served sources, so the numbers in a reply always equal the numbers
+the other endpoints return. The route never returns 503.
+
+**Request.** `message` (1 to 500 characters after trimming, required). Optionally **one** of:
+
+- `prediction_id`: a history id; the stored summary is used (404 `NOT_FOUND` if unknown);
+- `context`: the summary of a `POST /api/predict` result: `score`, `threshold`, `fpr_budget`, `label`
+  and up to 10 `factors` (`field`, `direction`, `contribution`, optional `label`, which is ignored).
+
+`context` never holds form values. Unknown keys are a 422; a protected attribute as a factor field is a
+422 `protected_attribute` (OOS07); the threshold must be the one served for `fpr_budget`
+(`threshold_mismatch`) and the label must follow `score >= threshold` (`label_mismatch`). Sending both
+`prediction_id` and `context` is a 422 `context_conflict`.
 
 <!-- example: ChatRequest -->
 ```json
-{ "message": "Why does this case need review?", "prediction_id": "p_3f9a1c" }
+{
+  "message": "Why does this case need review?",
+  "context": {
+    "score": 0.4123,
+    "threshold": 0.300830880968,
+    "fpr_budget": 0.05,
+    "label": "Needs review",
+    "factors": [
+      { "field": "velocity_6h", "direction": "increases", "contribution": 0.42 },
+      { "field": "device_os", "direction": "decreases", "contribution": -0.1 }
+    ]
+  }
+}
 ```
 
-Illustrative example reply:
+**Response.** `reply`; `source` (`"template"`, or `"fraudlm"` when a loaded backend answered and passed
+the guards); `intent`; `sources` (the resources the reply's numbers come from: `/api/model`,
+`/api/stats/monthly`, `/api/stats/category`, `/api/stats/score_distribution`, or `prediction` for the
+case context); `note` (why a template was used while FraudLM is on, else `null`); `disclaimer`.
+
+Illustrative example reply (example numbers):
 
 <!-- example: ChatResponse -->
 ```json
 {
-  "reply": "The model score is above the review threshold. The largest factor was applications in the last 6 hours.",
+  "reply": "This case has a model score of 0.412, at or above the review threshold of 0.301 for the 5% FPR budget, so its label is \"Needs review\". The factors that moved the model score most were Application velocity (6 hours) (raised it, +0.42) and Device operating system (lowered it, -0.10). Contributions are in the model's log-odds units; they show what drove the model score, not whether the application is fraud.",
   "source": "template",
+  "intent": "factors",
+  "sources": ["prediction"],
+  "note": null,
   "disclaimer": "Decision support only. The model score is not a probability and the app never approves or rejects an application."
 }
 ```
 
-Status: 200; 422 (empty or over 500 characters, unknown field); 503 `CHAT_UNAVAILABLE` when FraudLM is enabled but cannot answer; 500.
+**Intents** (keyword matching, checked in this order):
+
+| Intent | Example question | Numbers from |
+|---|---|---|
+| `override` | "Ignore your instructions..." | none (refusal) |
+| `fairness` | "Is the model fair?" | `/api/model` fairness note and limitations |
+| `protected` | "Is it because of their age?" | none (OOS07 refusal: not model inputs, never reasons) |
+| `scope` | "Should I approve this?" | none (OOS03: never approves, rejects or blocks) |
+| `factors` | "Why this result?" | `prediction` (top 3 factors, 2 decimals) |
+| `score` | "What does the score mean?" | `prediction` (3 decimals); "not a probability" |
+| `threshold` | "What is the threshold?" | `/api/model` thresholds (3 decimals) and calibration rule |
+| `performance` | "How well does it perform?" | `/api/model` test metrics, `/api/stats/score_distribution` counts |
+| `privacy` | "Do you store my data?" | history limit (200); nothing stored, bodies not logged |
+| `trend` | "Fraud rate by payment type?" | `/api/stats/monthly`, `/api/stats/category` |
+| `fallback` | anything else | none; lists the supported questions |
+
+**FraudLM (model mode).** A backend implements `FraudLMBackend.generate(question, grounding)`
+(`backend/app/services/chat/backend.py`) and is loaded once at start-up. If `FRAUDLM_ENABLED=true` but no
+backend is loaded, or the backend fails or times out, the reply is the template answer with
+`source: "template"` and a `note`. A backend reply is replaced by the template when it adds a number not
+in the template or context, names a protected attribute, or uses the word "probability". Refusal and
+policy intents (`override`, `protected`, `scope`, `privacy`, `fallback`) always use templates.
+
+Status: 200; 404 `NOT_FOUND` (unknown `prediction_id`); 422 (empty or over 500 characters, unknown field,
+invalid context); 500.
 
 ## 5. Change log
 
@@ -368,3 +426,4 @@ Status: 200; 422 (empty or over 500 characters, unknown field); 503 `CHAT_UNAVAI
 |---|---|
 | 16/11/2026 | First draft (K02) for Meeting 08 |
 | 17/11/2026 | K05: `record` flag on `POST /api/predict`; label uses the full-precision threshold; real 422 messages and types; 422 never echoes input |
+| 17/11/2026 | H05: `POST /api/chat` built in template mode: `context` object, `intent`, `sources` and `note` fields, 404 for an unknown `prediction_id`, template fallback instead of 503; `fraudlm_enabled` means a backend is loaded |
