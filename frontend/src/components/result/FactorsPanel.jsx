@@ -19,7 +19,8 @@ export default function FactorsPanel({ factors, chartSlot = null }) {
     <Paper component="section" aria-labelledby="why-heading" sx={{ p: { xs: 2, sm: 2.5 }, border: `1px solid ${T.line}`, borderRadius: 2 }}>
       <Typography id="why-heading" variant="h2" component="h2">Why this score</Typography>
       {chartSlot}
-      {factors.length === 0 ? (
+      {/* One presentation only: when the chart is shown it carries the text summary and the table view. */}
+      {chartSlot ? null : factors.length === 0 ? (
         <Typography variant="body2" sx={{ color: T.ink3, mt: 1 }}>No single input stood out for this application.</Typography>
       ) : (
         <Box component="ul" aria-label="Top factors" sx={{ listStyle: 'none', p: 0, m: 0, mt: 1 }}>

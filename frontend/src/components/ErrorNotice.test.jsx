@@ -16,7 +16,7 @@ describe('ErrorNotice', () => {
       const alert = screen.getByRole('alert');
       expect(alert.textContent.length).toBeGreaterThan(20);
       expect(alert).not.toHaveTextContent(/Traceback|\.py/);
-      expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Retry/ })).toBeNull();
     },
   );
 
@@ -25,7 +25,7 @@ describe('ErrorNotice', () => {
     render(<ErrorNotice error={{ kind: 'validation', issues: [] }} what="score the application" onRetry={onRetry} note="Your entries are kept." />);
     expect(screen.getByRole('alert')).toHaveTextContent(/Could not score the application/);
     expect(screen.getByRole('alert')).toHaveTextContent('Your entries are kept.');
-    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Retry/ }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

@@ -51,6 +51,9 @@ const theme = createTheme({
       styleOverrides: {
         // Why: guard against any child wider than the viewport (NFR006).
         body: { overflowX: 'hidden' },
+        // Why: one visible focus ring for every keyboard-reachable element, including plain links,
+        // summary elements and the Plotly modebar, not only MUI buttons (NFR005).
+        ':focus-visible': { outline: `2px solid ${T.primary}`, outlineOffset: 2 },
         '.mono': { fontFamily: MONO, fontVariantNumeric: 'tabular-nums' },
         // Reduced motion: switch off transitions and smooth scrolling (NFR005).
         '@media (prefers-reduced-motion: reduce)': {

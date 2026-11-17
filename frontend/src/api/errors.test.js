@@ -26,8 +26,8 @@ describe('normalizeError', () => {
   });
 
   it('maps 503, 500, timeout and network failures', () => {
-    expect(normalizeError({ response: { status: 503, data: {} } }).kind).toBe('model_unavailable');
-    expect(normalizeError({ response: { status: 500, data: {} } }).kind).toBe('server');
+    expect(normalizeError({ response: { status: 503, data: { detail: 'down', code: 'MODEL_UNAVAILABLE' } } }).kind).toBe('model_unavailable');
+    expect(normalizeError({ response: { status: 500, data: { detail: 'oops', code: 'INTERNAL' } } }).kind).toBe('server');
     expect(normalizeError({ code: 'ECONNABORTED' }).kind).toBe('timeout');
     expect(normalizeError({ code: 'ERR_NETWORK' }).kind).toBe('network');
   });
@@ -43,4 +43,14 @@ describe('normalizeError details', () => {
   it('treats an Axios timeout message as a timeout', () => {
     expect(normalizeError({ message: 'timeout of 10000ms exceeded' }).kind).toBe('timeout');
   });
+
+  // P03-D1: a proxy answers 5xx with no JSON when the API is down; that means "unreachable".
+  it.each([['empty string', ''], ['null', null], ['plain text', 'Internal Server Error'], ['empty object', {}]])(
+    'treats a 5xx with %s body as the service being unreachable',
+    (_name, data) => {
+      expect(normalizeError({ response: { status: 500, data } }).kind).toBe('network');
+      expect(normalizeError({ response: { status: 502, data } }).kind).toBe('network');
+      expect(normalizeError({ response: { status: 503, data } }).kind).toBe('network');
+    },
+  );
 });

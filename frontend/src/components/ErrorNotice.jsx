@@ -29,7 +29,10 @@ export default function ErrorNotice({ error, what, onRetry, note }) {
       severity="error"
       icon={<ErrorOutlineIcon />}
       role="alert"
-      action={onRetry && <Button color="inherit" size="small" onClick={onRetry}>Retry</Button>}
+      action={onRetry && (
+        // Why: a page can show several notices; the name says which action is retried (P03-D2).
+        <Button color="inherit" size="small" onClick={onRetry} aria-label={what ? `Retry: ${what}` : 'Retry'}>Retry</Button>
+      )}
       sx={{ alignItems: 'flex-start' }}
     >
       <AlertTitle>{title}</AlertTitle>

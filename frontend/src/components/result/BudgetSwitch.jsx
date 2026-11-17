@@ -6,6 +6,9 @@ import { Box, FormControlLabel, FormLabel, Radio, RadioGroup, Typography } from 
 
 import { T } from '../../theme/tokens.js';
 
+/** Why: MUI draws an unchecked radio in a pale grey that looks disabled; use the body ink instead. */
+const RADIO_SX = { color: T.ink2, '&.Mui-checked': { color: T.primary } };
+
 /**
  * @param {object} props
  * @param {number} props.value Current budget (0.05 or 0.01).
@@ -19,8 +22,8 @@ export default function BudgetSwitch({ value, onChange, busy, unavailable }) {
     <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mt: 2 }}>
       <FormLabel component="legend" sx={{ color: T.ink, fontWeight: 500 }}>Review budget</FormLabel>
       <RadioGroup row value={String(value)} onChange={(e) => onChange(Number(e.target.value))}>
-        <FormControlLabel value="0.05" disabled={busy || unavailable} control={<Radio />} label="5% FPR" />
-        <FormControlLabel value="0.01" disabled={busy || unavailable} control={<Radio />} label="1% FPR" />
+        <FormControlLabel value="0.05" disabled={busy || unavailable} control={<Radio sx={RADIO_SX} />} label="5% FPR" />
+        <FormControlLabel value="0.01" disabled={busy || unavailable} control={<Radio sx={RADIO_SX} />} label="1% FPR" />
       </RadioGroup>
       <Typography variant="body2" role="status" sx={{ color: T.ink3 }}>
         {busy && 'Updating…'}

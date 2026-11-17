@@ -3,10 +3,12 @@
  * and the History and Chat panel slots. Serves NFR005, NFR006 and the S01-S05 layout.
  */
 import { Box, Typography, useMediaQuery } from '@mui/material';
+import { keyframes } from '@mui/system';
 import { useEffect, useRef } from 'react';
 import { Outlet, useLocation, useSearchParams } from 'react-router-dom';
 
 import useHealth from '../hooks/useHealth.js';
+import useHistory from '../hooks/useHistory.js';
 import { LAYOUT, T } from '../theme/tokens.js';
 import HistoryPanel from './history/HistoryPanel.jsx';
 import BottomNav from './BottomNav.jsx';
@@ -14,7 +16,11 @@ import Footer from './Footer.jsx';
 import SideNav from './SideNav.jsx';
 import SkipLink from './SkipLink.jsx';
 import SlotDrawer from './SlotDrawer.jsx';
+import ToastProvider from './ToastProvider.jsx';
 import TopBar from './TopBar.jsx';
+
+/** Page enter animation; the global reduced-motion rule in the theme shortens it to nothing. */
+const pageIn = keyframes`from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; }`;
 
 /**
  * Lay out the shell around the routed page (`<Outlet />`).
@@ -23,6 +29,9 @@ import TopBar from './TopBar.jsx';
  */
 export default function AppShell() {
   const health = useHealth();
+  // Count for the top-bar "History (n)" label; it refreshes when a prediction is recorded or deleted.
+  const history = useHistory();
+  const historyCount = history.status === 'ready' ? history.items.length : null;
   const wide = useMediaQuery((t) => t.breakpoints.up('md'));
   const small = useMediaQuery((t) => t.breakpoints.down('sm'));
   const { pathname } = useLocation();
@@ -46,11 +55,12 @@ export default function AppShell() {
   const closePanel = () => setParams((p) => { p.delete('panel'); return p; });
 
   return (
+    <ToastProvider>
     <Box sx={{ minHeight: '100vh', bgcolor: T.canvas }}>
       <SkipLink />
-      <TopBar health={health} onOpenPanel={openPanel} />
+      <TopBar health={health} onOpenPanel={openPanel} historyCount={historyCount} />
       {small && (
-        <Box sx={{ bgcolor: T.subtle, borderBottom: `1px solid ${T.line}`, px: 2, py: 0.5 }}>
+        <Box component="aside" aria-label="Data notice" sx={{ bgcolor: T.subtle, borderBottom: `1px solid ${T.line}`, px: 2, py: 0.5 }}>
           <Typography variant="caption" sx={{ color: T.ink2 }}>
             Synthetic data only · decision support, not a decision
           </Typography>
@@ -67,7 +77,10 @@ export default function AppShell() {
             pb: wide ? 4 : `${LAYOUT.bottomNavHeight + 44}px`, // clears the bottom nav
           }}
         >
-          <Outlet />
+          {/* Keyed by path so each page fades in on navigation (T08). */}
+          <Box key={pathname} sx={{ animation: `${pageIn} 200ms ease-out` }}>
+            <Outlet />
+          </Box>
           <Footer />
         </Box>
       </Box>
@@ -81,5 +94,6 @@ export default function AppShell() {
         </Typography>
       </SlotDrawer>
     </Box>
+    </ToastProvider>
   );
 }

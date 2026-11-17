@@ -36,6 +36,7 @@ export default function HealthIndicator({ state, onRetry, showText }) {
       <Tooltip title={hint} disableHoverListener={!hint}>
         <Box
           role="status"
+          aria-label={`Service status: ${LABELS[state]}`}
           sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}
         >
           {icon}
@@ -50,7 +51,7 @@ export default function HealthIndicator({ state, onRetry, showText }) {
         </Box>
       </Tooltip>
       {state === 'unreachable' && (
-        <Button size="small" onClick={onRetry}>
+        <Button size="small" onClick={onRetry} aria-label="Retry service check">
           Retry
         </Button>
       )}

@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
 import useHistory from '../../hooks/useHistory.js';
+import useToast from '../../hooks/useToast.js';
 import { T } from '../../theme/tokens.js';
 import { buildHistoryCsv, csvFileName, downloadText } from '../../utils/historyCsv.js';
 import ErrorNotice from '../ErrorNotice.jsx';
@@ -22,17 +23,24 @@ import HistoryItem from './HistoryItem.jsx';
 export default function HistoryPanel({ onNavigate }) {
   const { status, items, error, reload, remove } = useHistory();
   const [notice, setNotice] = useState(null);
+  const toast = useToast();
 
   /** Delete one item and report the outcome in the live notice. */
   const onDelete = async (id) => {
     const outcome = await remove(id);
-    if (outcome === 'removed') setNotice({ severity: 'success', text: 'Prediction removed.' });
+    if (outcome === 'removed') {
+      setNotice({ severity: 'success', text: 'Prediction removed.' });
+      toast('Prediction deleted.');
+    }
     else if (outcome === 'gone') setNotice({ severity: 'info', text: 'That prediction is no longer in the session history.' });
     else setNotice({ severity: 'error', text: 'Could not remove that prediction. Try again.' });
   };
 
   /** Build the CSV from the summaries already on screen and download it. */
-  const exportCsv = () => downloadText(buildHistoryCsv(items), csvFileName());
+  const exportCsv = () => {
+    downloadText(buildHistoryCsv(items), csvFileName());
+    toast('History exported as CSV.');
+  };
 
   return (
     <Box>

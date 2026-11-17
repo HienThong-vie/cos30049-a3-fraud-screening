@@ -13,9 +13,11 @@ import HealthIndicator from './HealthIndicator.jsx';
  * @param {object} props
  * @param {{state: string, retry: () => void}} props.health Result of useHealth().
  * @param {(panel: 'history'|'chat') => void} props.onOpenPanel Opens a side panel.
+ * @param {number|null} [props.historyCount] Predictions in this session, or null when unknown.
  * @returns {JSX.Element} The top bar.
  */
-export default function TopBar({ health, onOpenPanel }) {
+export default function TopBar({ health, onOpenPanel, historyCount = null }) {
+  const countText = historyCount === null ? '' : ` (${historyCount})`;
   const wide = useMediaQuery((t) => t.breakpoints.up('md'));
   const medium = useMediaQuery((t) => t.breakpoints.up('sm'));
 
@@ -49,7 +51,7 @@ export default function TopBar({ health, onOpenPanel }) {
         {wide ? (
           <>
             <Button variant="outlined" size="small" startIcon={<HistoryOutlined />} onClick={() => onOpenPanel('history')}>
-              History
+              History{countText}
             </Button>
             <Button variant="outlined" size="small" startIcon={<ChatBubbleOutlineOutlined />} onClick={() => onOpenPanel('chat')}>
               Ask
@@ -57,7 +59,7 @@ export default function TopBar({ health, onOpenPanel }) {
           </>
         ) : (
           <>
-            <IconButton aria-label="History" onClick={() => onOpenPanel('history')}>
+            <IconButton aria-label={`History${countText}`} onClick={() => onOpenPanel('history')}>
               <HistoryOutlined />
             </IconButton>
             <IconButton aria-label="Ask about the tool" onClick={() => onOpenPanel('chat')}>
