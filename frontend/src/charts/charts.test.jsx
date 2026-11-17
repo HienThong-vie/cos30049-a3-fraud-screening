@@ -59,6 +59,8 @@ describe('MonthlyChart', () => {
     const btn = screen.getByRole('button', { name: 'View as table: Fraud rate by month' });
     // WCAG 2.5.3: the accessible name must start with the visible label.
     expect(btn.getAttribute('aria-label').startsWith(btn.textContent)).toBe(true);
+    const dl = screen.getByRole('button', { name: /^Download PNG: /i });
+    expect(dl.getAttribute('aria-label').startsWith(dl.textContent)).toBe(true);
     // axe nested-interactive: the plot wrapper is a labelled figure that carries the summary.
     const fig = screen.getByRole('figure', { name: 'Fraud rate by month' });
     expect(fig).toHaveAccessibleDescription(/rose from 1.00% in month 0/);
