@@ -303,9 +303,12 @@ _LOWER = re.compile(r"\b(?:lower\w*|decreas\w*|reduc\w*|push\w*\s+(?:it\s+|the\s
 def _aliases(field: str, schema_labels: Mapping[str, str]) -> list[str]:
     """Return the lower-case names a reply may use for a field: training name, column name, form label.
 
-    A form label of one word ("Source") is skipped because it also occurs as an ordinary word.
+    A column name or form label of one word ("source", "Source") is skipped because it is also an
+    ordinary word ("the source of these numbers").
     """
-    names = [FEATURE_LABELS[field].lower(), field.lower()]
+    names = [FEATURE_LABELS[field].lower()]
+    if "_" in field:
+        names.append(field.lower())
     label = schema_labels.get(field, "").lower()
     if len(label.split()) > 1:
         names.append(label)
