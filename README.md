@@ -1,17 +1,64 @@
 # Bank Account Opening Fraud Screening (COS30049 Assignment 3)
 
-A web app that helps a fraud analyst screen one synthetic bank account application at a time.
-The analyst enters the application, and the app returns a model score, the review threshold, a
-"Needs review" or "Below review threshold" label and the top factors behind the score, together
-with interactive charts of the dataset. The app supports decisions only: it never approves,
-rejects or blocks an application.
+A web app that helps a fraud analyst screen **one synthetic bank account application at a time**.
+The analyst enters the application and the app returns a model score (0 to 1), the review
+threshold, a label ("Needs review" or "Below review threshold") and the top factors behind the
+score. Interactive charts show the dataset the model was built on.
 
-The model is the CatBoost champion from Assignment 2, trained on the synthetic Bank Account
-Fraud (BAF) Base dataset. Nothing entered in the form is stored.
+> **Decision support only.** The app never approves, rejects or blocks an application. The number
+> is a *model score*, not a probability. All data are **synthetic** (Bank Account Fraud suite,
+> Base variant). No real customer data is used or stored.
 
-> Status: project scaffold. Features arrive task by task; this README grows with them.
+## Contents
 
-## Architecture
+1. [Features](#1-features)
+2. [Architecture](#2-architecture)
+3. [Prerequisites](#3-prerequisites)
+4. [Setup](#4-setup)
+5. [Run](#5-run)
+6. [Configuration](#6-configuration)
+7. [API summary](#7-api-summary)
+8. [Tests](#8-tests)
+9. [The model](#9-the-model)
+10. [Data](#10-data)
+11. [Privacy](#11-privacy)
+12. [Troubleshooting](#12-troubleshooting)
+13. [Project structure](#13-project-structure)
+14. [Licence](#14-licence)
+
+## 1. Features
+
+- **Overview:** dataset summary and the synthetic-data notice.
+- **Assess:** a sectioned form with the 26 model fields, checked in the browser and again by the API.
+  The form never asks for customer age, income or employment status (they are not model inputs).
+  Sample cases can be loaded from the side panel.
+- **Result:** model score, review threshold, label, the top factors with their direction, a
+  what-if re-score and a review notice. A 5% or 1% false-positive-rate (FPR) budget can be chosen.
+- **Insights:** four interactive charts (monthly fraud rate, category bar, score histogram, factor
+  bar) with a month-range and feature filter, a Reset button, zoom, hover tooltips, legend toggling
+  and PNG export.
+- **History:** this session's scores (id, time, score, label, top factors; never the form values),
+  with delete and CSV export.
+- **Chat panel:** short analyst help. It answers from templates unless FraudLM is enabled (see
+  [Configuration](#6-configuration)).
+- **States:** loading, success, invalid input, empty and service-error states, each with a recovery
+  action and no stack traces. Works at 360, 768 and 1440 px, with keyboard use and visible labels.
+
+## 2. Architecture
+
+![Architecture: React, Axios, FastAPI routers, services, model](docs/architecture.png)
+
+```
+Browser (React 18 + Vite + MUI + Plotly)
+   | Axios, JSON over HTTP     (dev: Vite :5173 proxies /api to :8000)
+   v
+FastAPI routers  ->  Pydantic schemas (validation, 422 errors)
+   v
+Services  ->  model service (loaded once at startup)  ->  CatBoost champion + SHAP factors
+          ->  stats service (aggregate chart JSON)
+          ->  history service (in memory, no form values)
+          ->  chat service (templates; optional FraudLM)
+```
 
 | Part | Stack | Folder |
 |---|---|---|
@@ -19,25 +66,36 @@ Fraud (BAF) Base dataset. Nothing entered in the form is stored.
 | Front end | React 18, Vite, MUI 5, Axios, React Router, Plotly (basic build) | `frontend/` |
 | CI | GitHub Actions: pytest, ESLint, Vitest, Vite build | `.github/workflows/ci.yml` |
 
+In development the Vite server proxies every `/api` request to FastAPI, so the browser talks to
+one origin.
+
+## 3. Prerequisites
+
+| Tool | Version | Check |
+|---|---|---|
+| Python | 3.12 (3.13 also works) | `python --version` |
+| conda (optional) | any recent | `conda --version` |
+| Node.js | 24 | `node --version` |
+| npm | 11 | `npm --version` |
+| Git | any recent | `git --version` |
+
+No GPU, database or API key is needed. The raw dataset is not needed to run the app.
+
+## 4. Setup
+
+Get the code first:
+
+```bash
+git clone https://github.com/HienThong-vie/cos30049-a3-fraud-screening.git
+cd cos30049-a3-fraud-screening
 ```
-backend/
-  app/            main.py (app factory), config.py, routers/, schemas/, services/, core/
-  model/          packaged model, field schema and thresholds
-  data/           aggregated chart data (no individual rows)
-  tests/          pytest suite
-frontend/
-  src/            api/, components/, pages/, charts/, hooks/, theme/, utils/
-scripts/          setup and dev-server scripts (PowerShell and Bash)
-```
 
-In development the Vite server (port 5173) proxies every `/api` request to FastAPI (port 8000),
-so the browser only talks to one origin.
+(or unzip the submitted archive and open a terminal in its folder). Then choose **one** option.
 
-## Setup
+### Option A: scripted (venv, recommended)
 
-Prerequisites: Python 3.12 (3.13 also works) or conda, Node 24 and npm 11.
-
-**Scripted (creates `backend/.venv` and installs both sides):**
+The script creates `backend/.venv`, installs the pinned Python packages and runs `npm ci`.
+The first run takes a few minutes.
 
 ```powershell
 # Windows PowerShell
@@ -49,7 +107,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 bash scripts/setup.sh
 ```
 
-**Manual, with conda:**
+### Option B: conda for the back end
 
 ```bash
 cd backend
@@ -59,42 +117,203 @@ cd ../frontend
 npm ci
 ```
 
-Optional settings: copy `backend/.env.example` to `backend/.env` and
-`frontend/.env.example` to `frontend/.env.local`. The defaults work without them.
-
-## Run
-
-Start each side in its own terminal:
-
-| | Windows | macOS / Linux / Git Bash | Plain command |
-|---|---|---|---|
-| Back end | `scripts\dev-backend.ps1` | `bash scripts/dev-backend.sh` | `cd backend && uvicorn app.main:app --reload` |
-| Front end | `scripts\dev-frontend.ps1` | `bash scripts/dev-frontend.sh` | `cd frontend && npm run dev` |
-
-Then open http://localhost:5173. The interactive API docs are at http://127.0.0.1:8000/docs.
-
-## Tests
+### Option C: manual venv
 
 ```bash
-cd backend && python -m pytest -q
-cd frontend && npm run lint && npm run test && npm run build
+cd backend
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1      macOS/Linux: source .venv/bin/activate
+python -m pip install -r requirements.txt
+cd ../frontend
+npm ci
 ```
 
-CI runs the same commands on every push and pull request.
+The environment files pin every package (for example numpy 2.5.4, pandas 3.1.1,
+scikit-learn 1.9.1, catboost 1.2.10, fastapi 0.162.0). The saved model only loads with these
+versions, so do not upgrade them.
 
-## API
+## 5. Run
 
-The full API contract is in `docs/api-contract.md` (draft for Meeting 08). Implemented so far:
+Start each side in its **own terminal**. The scripts use `backend/.venv` when it exists, and
+otherwise the active conda or venv environment.
 
-| Method | Path | Purpose |
+| | Windows PowerShell | macOS / Linux / Git Bash |
 |---|---|---|
-| GET | `/api/health` | `{status, model_loaded, model_version, fraudlm_enabled}` |
+| Back end (port 8000) | `scripts\dev-backend.ps1` | `bash scripts/dev-backend.sh` |
+| Front end (port 5173) | `scripts\dev-frontend.ps1` | `bash scripts/dev-frontend.sh` |
 
-## Contributing
+If PowerShell blocks the scripts, run `powershell -ExecutionPolicy Bypass -File scripts\dev-backend.ps1`
+(and the same for the front end).
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for branch rules and checks.
+Then:
 
-## Data and licence notes
+1. Open <http://localhost:5173> (use `localhost`; Vite does not listen on `127.0.0.1`).
+2. Check the back end at <http://127.0.0.1:8000/api/health>. It should return
+   `{"status":"ok","model_loaded":true,"model_version":"feature_policy_v4","fraudlm_enabled":false}`.
+3. Interactive API docs: <http://127.0.0.1:8000/docs>.
+4. Open **Assess**, load a sample case, press **Get model score** and read the **Result** screen.
 
-The BAF Base dataset is synthetic and licensed CC BY-NC-SA 4.0. The raw file is not included in
-this repository; only aggregated figures are.
+**Other ports.** If 8000 or 5173 is busy, choose others (here 8765 and 5199):
+
+```powershell
+# Windows PowerShell
+scripts\dev-backend.ps1 -Port 8765
+# second terminal
+$env:VITE_API_PROXY_TARGET = 'http://127.0.0.1:8765'
+cd frontend; npm run dev -- --port 5199 --strictPort
+```
+
+```bash
+# macOS / Linux / Git Bash
+PORT=8765 bash scripts/dev-backend.sh
+# second terminal
+cd frontend && VITE_API_PROXY_TARGET=http://127.0.0.1:8765 npm run dev -- --port 5199 --strictPort
+```
+
+The browser then uses <http://localhost:5199>. The proxy forwards `/api`, so `CORS_ORIGINS` does
+not need to change.
+
+**Score one case from the command line** (back end running on port 8000; run inside `backend/`):
+
+```bash
+python -c "import json,urllib.request as u; c=json.load(open('tests/fixtures/reference_cases.json'))['valid'][0]; r=u.urlopen(u.Request('http://127.0.0.1:8000/api/predict', json.dumps({'application':c['application'],'fpr_budget':0.05}).encode(), {'Content-Type':'application/json'})); print(json.loads(r.read()))"
+```
+
+The response holds `score`, `threshold`, `label`, `factors` and a `notice`.
+
+## 6. Configuration
+
+Every value has a working default, so no file is required. To change a value, copy the example file.
+
+| File | Copy to | Key | Default | Meaning |
+|---|---|---|---|---|
+| `backend/.env.example` | `backend/.env` | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Browser origins allowed to call the API (comma-separated) |
+| | | `FRAUDLM_ENABLED` | `false` | `false`: the chat answers from templates. `true`: tries the optional FraudLM and falls back to templates (with a note) if it cannot answer |
+| | | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR` |
+| `frontend/.env.example` | `frontend/.env.local` | `VITE_API_BASE_URL` | empty | Axios base URL. Leave empty in development so the Vite proxy is used |
+| | | `VITE_API_PROXY_TARGET` | `http://127.0.0.1:8000` | Where Vite forwards `/api` |
+
+Leave `FRAUDLM_ENABLED=false` for marking and demos. The language-model weights are not part of
+this repository and are not needed. Never commit a real `.env` file.
+
+## 7. API summary
+
+Full contract (parameters, request and response JSON, status codes, examples):
+[docs/api-contract.md](docs/api-contract.md). Live docs are at `/docs` while the back end runs.
+
+| Method | Path | Purpose | Success | Errors |
+|---|---|---|---|---|
+| GET | `/api/health` | Liveness, model status, FraudLM flag | 200 | 500 |
+| GET | `/api/model` | Model card: thresholds, test metrics, fairness note, limitations | 200 | 503, 500 |
+| GET | `/api/schema` | The 26 model fields and their rules | 200 | 500 |
+| POST | `/api/predict` | Score one application at a 5% or 1% FPR budget | 200 | 422, 503, 500 |
+| GET | `/api/stats/{chart}` | Chart data: `monthly`, `category`, `score_distribution` (`?months=0-5&feature=...`) | 200 | 404, 422, 500 |
+| GET | `/api/predictions` | In-memory history (no form values) | 200 | 500 |
+| DELETE | `/api/predictions/{id}` | Remove one history item | 204 | 404, 500 |
+| POST | `/api/chat` | Analyst helper (templates by default) | 200 | 404, 422, 500 |
+
+Errors: 422 uses `{detail:[{loc,msg,type}]}`. 404, 503 and 500 use `{detail, code}`. No response
+contains a stack trace or file path.
+
+## 8. Tests
+
+Run these after setup. Use the venv's Python (`backend\.venv\Scripts\python` on Windows,
+`backend/.venv/bin/python` elsewhere) or the active conda environment.
+
+```bash
+cd backend
+python -m pytest -q            # back end and model tests
+
+cd ../frontend
+npm run lint                   # ESLint
+npm run test                   # Vitest
+npm run build                  # production build
+```
+
+Latest results (17/11/2026, fresh clone): **363 passed, 3 skipped** (pytest), **147 passed in
+22 files** (Vitest), lint clean, build succeeds. The 3 skipped tests need the raw `Base.csv`,
+which is not included (see [Data](#10-data)). Vitest may print logged error messages while its
+tests still pass; that is expected output from the error-state tests. CI runs the same commands
+on every push.
+
+The requirement-linked test register (FR, NFR and OOS requirements and rubric lines mapped to
+tests, with evidence) is in [docs/test-register.md](docs/test-register.md).
+
+## 9. The model
+
+- **Model:** the frozen Assignment 2 champion, `feature_policy_v4`, a CatBoost classifier on 26
+  raw fields (60 engineered features, 44 kept). It is **not retrained** in this project.
+- **File:** `backend/model/champion.joblib`, SHA-256
+  `6655ca84af79c1a6bbdf8b5a61e5fd8178320476ef257c34da7b4f1f8a2927a3`. A test checks the hash.
+- **Thresholds:** 5% FPR budget (headline) 0.300830880968; 1% budget 0.567526347484.
+- **Test months 6-7 at 5%** (exploratory, because those months were inspected during
+  development): PR-AUC 0.2127, recall 51.14% (359/702), FPR 3.584%, precision 16.89%.
+- **Fairness note:** at the 5% budget the test FPR is 7.69% for age 50 and over against 2.78%
+  under 50 (ratio 2.76). Age is not a model input and is never shown as a reason.
+- **Explanations:** CatBoost SHAP values, mapped back to the raw fields. A test checks that the
+  contributions sum to the raw model output.
+- **Packaging:** the model loads once at startup. The pickle refers to two helper modules that
+  are vendored in `backend/model/vendor/` under their original import names.
+
+Details, sources and limits: [backend/model/MODEL_CARD.md](backend/model/MODEL_CARD.md).
+
+## 10. Data
+
+- The **BAF Base** dataset (Jesus et al., 2022) is **not included**. The app does not need it.
+- The chart data are aggregates only (counts and rates, no rows) in `backend/data/`.
+- To rebuild them, download `Base.csv.zip` yourself, then run from `backend/`:
+
+  ```bash
+  python scripts/build_chart_data.py --base-zip <path>/Base.csv.zip
+  ```
+
+  You can set `BASE_CSV_ZIP` instead of passing the flag. The file is read in memory and never
+  copied into the project. See `backend/data/README.md`.
+
+## 11. Privacy
+
+Submitted form values are never stored or logged (NFR004). The history keeps only id, time,
+score, label and top factors, in memory, and is empty after a restart. Request bodies are not
+logged. The app shows a synthetic-data notice.
+
+## 12. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Port 8000 or 5173 already in use | Use other ports, see [Run](#5-run). The front end uses `--strictPort` in that recipe, so it stops instead of silently moving to another port |
+| `http://127.0.0.1:5173` does not open | Use `http://localhost:5173` |
+| The page loads but shows "service unavailable" | The back end is not running, or the proxy target is wrong. Check `/api/health` on the back-end port and `VITE_API_PROXY_TARGET` |
+| `/api/health` returns `"status":"degraded"` and predictions return 503 `MODEL_UNAVAILABLE` | The model failed to load. Reinstall with the pinned `requirements.txt` (a different numpy, scikit-learn or catboost version breaks the pickle) and check that `backend/model/champion.joblib` is complete (about 151 KB) |
+| Out-of-memory errors or a very slow start on a low-memory machine | Limit math threads before starting. Windows: `$env:OPENBLAS_NUM_THREADS = '1'`. macOS/Linux: `export OPENBLAS_NUM_THREADS=1` |
+| PowerShell says scripts are disabled | Use `powershell -ExecutionPolicy Bypass -File scripts\...` |
+| `npm ci` fails on engine or version | Use Node 24 and npm 11. Delete `frontend/node_modules` and retry |
+| `pip install` cannot find a package | Use 64-bit Python 3.12 or 3.13 and upgrade pip: `python -m pip install --upgrade pip` |
+| The browser shows an old page after an update | Hard refresh (Ctrl+F5) |
+
+## 13. Project structure
+
+```
+backend/
+  app/             main.py (app factory and startup), config.py, routers/, schemas/, services/, core/
+  model/           champion.joblib, schema.json, thresholds.json, vendored modules, MODEL_CARD.md
+  data/            aggregate chart JSON (no individual rows)
+  scripts/         chart-data build, reference-case and timing helpers
+  tests/           pytest suite and fixtures
+  requirements.txt, environment.yml, .env.example
+frontend/
+  src/             api/ (Axios client), components/, pages/, charts/, hooks/, theme/, utils/
+  .env.example, package.json, vite.config.js
+docs/              api-contract.md, test-register.md, architecture.png
+scripts/           setup and dev-server scripts (PowerShell and Bash)
+.github/workflows/ ci.yml
+CONTRIBUTING.md    branch rules and checks
+```
+
+## 14. Licence
+
+The dataset, **BAF Base**, is released under **CC BY-NC-SA 4.0** (attribution, non-commercial,
+share-alike). Cite: Jesus, S., Pombal, J., Alves, D., Cruz, A., Saleiro, P., Ribeiro, R.P.,
+Gama, J. and Bizarro, P. (2022) 'Turning the tables: biased, imbalanced, dynamic tabular
+datasets for ML evaluation', *Advances in Neural Information Processing Systems 35 (NeurIPS 2022)*.
+This project is coursework for COS30049 (Swinburne Vietnam) for non-commercial use. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for how the team works.
