@@ -9,6 +9,7 @@ the model is free for the next question at once.
 """
 
 import asyncio
+import contextlib
 import threading
 from typing import Any
 
@@ -109,8 +110,15 @@ async def post_chat(body: ChatRequest, request: Request) -> ChatResponse | Respo
     watcher = asyncio.ensure_future(_watch_disconnect(request, cancel))
     try:
         result = await task  # after a cancel this returns within one token, with the lock already released
+    except BaseException:
+        # Why: if this route is itself cancelled (for example at server shutdown) nobody awaits the
+        # worker any more, so stop the generation instead of letting it run to its time limit.
+        cancel.set()
+        raise
     finally:
         watcher.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await watcher
     if cancel.is_set():
         return Response(status_code=CLIENT_CLOSED_STATUS)
     return ChatResponse(
