@@ -98,6 +98,7 @@ STRICT_BUDGET_CASES = frozenset({'V06', 'V09', 'V10'})
 def invalid_cases(valid: dict) -> list[dict]:
     """Ten invalid requests, each breaking one rule of a copy of a valid request."""
     def case(case_id, rule, mutate, loc, kind, reason, send_body=True):
+        """Build one invalid case: copy the valid request, apply `mutate`, and record the expected 422 error."""
         body = copy.deepcopy(valid)
         mutate(body)
         return {'id': case_id, 'rule': rule, 'send_body': send_body, 'body': body if send_body else None,
