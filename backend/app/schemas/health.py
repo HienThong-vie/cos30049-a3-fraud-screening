@@ -16,6 +16,10 @@ class HealthResponse(BaseModel):
         default=None, description="Identifier of the loaded model, or null before it loads."
     )
     fraudlm_enabled: bool = Field(
-        description="True only when FRAUDLM_ENABLED is on and a FraudLM backend is loaded; "
-        "while false, chat answers are templates."
+        description="True only when fraudlm_status is 'ready'; while false, chat answers are templates."
+    )
+    fraudlm_status: Literal["off", "loading", "ready", "failed"] = Field(
+        description="'off' when FRAUDLM_ENABLED is false; 'loading' while the language model loads in the "
+        "background; 'ready' once it can answer; 'failed' if loading failed (chat stays on templates).",
+        examples=["off"],
     )

@@ -45,8 +45,8 @@ def _context_from_request(body: ChatRequest) -> dict[str, Any] | None:
     response_model=ChatResponse,
     summary="Ask the analyst helper",
     description="Answers questions about the model score, threshold, factors, dataset, performance, fairness, "
-    "privacy and scope. Template answers built from the served model card and chart data unless a FraudLM "
-    "backend is loaded. Optional context is a /api/predict result summary; form values are rejected.",
+    "privacy and scope. Template answers built from the served model card and chart data unless the FraudLM "
+    "model is loaded and its reply passes the fact check (source 'fraudlm'). Optional context is a /api/predict result summary; form values are rejected.",
     responses={
         404: {"model": ErrorResponse, "description": "prediction_id is not in the history (NOT_FOUND)."},
         422: {"model": ValidationErrorResponse, "description": "Empty or over-long message, unknown key or bad context."},
@@ -56,8 +56,8 @@ def _context_from_request(body: ChatRequest) -> dict[str, Any] | None:
 def post_chat(body: ChatRequest, request: Request) -> ChatResponse:
     """Answer one question.
 
-    A plain ``def`` so FastAPI runs it in a worker thread; a future language-model backend would
-    otherwise block the event loop.
+    A plain ``def`` so FastAPI runs it in a worker thread; a FraudLM generation (up to the time limit)
+    would otherwise block the event loop and every other request.
 
     Args:
         body: The validated question and optional context.
@@ -67,11 +67,13 @@ def post_chat(body: ChatRequest, request: Request) -> ChatResponse:
         The reply, how it was produced, its sources and the decision-support disclaimer.
     """
     state = request.app.state
+    backend, status = chat.current_backend(state)
     result = chat.answer(
         body.message,
         _context_from_request(body),
         fraudlm_enabled=state.settings.fraudlm_enabled,
-        backend=getattr(state, "chat_backend", None),
+        backend=backend,
+        backend_status=status,
     )
     return ChatResponse(
         reply=result.answer,
