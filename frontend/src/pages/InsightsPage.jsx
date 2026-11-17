@@ -4,14 +4,12 @@
  * lazy-loaded too. Chart 4 (T11, the factor bar) lives on the Result page, where the case is scored.
  */
 import { Box, Skeleton } from '@mui/material';
-import { Suspense, lazy } from 'react';
+import { Suspense } from 'react';
 
 import ChartBoundary from '../charts/ChartBoundary.jsx';
+import { CategoryChart, MonthlyChart, ScoreChart } from '../charts/lazy.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 
-const MonthlyChart = lazy(() => import('../charts/MonthlyChart.jsx'));
-const CategoryChart = lazy(() => import('../charts/CategoryChart.jsx'));
-const ScoreChart = lazy(() => import('../charts/ScoreChart.jsx'));
 
 /**
  * @returns {JSX.Element} The insights page.
@@ -21,12 +19,16 @@ export default function InsightsPage() {
     <>
       <PageHeader title="Data insights" description="Explore the dataset and the model with interactive charts." />
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }, alignItems: 'start' }}>
-        <Suspense fallback={<Skeleton variant="rounded" height={420} />}>
-          <MonthlyChart />
-        </Suspense>
-        <Suspense fallback={<Skeleton variant="rounded" height={420} />}>
-          <CategoryChart />
-        </Suspense>
+        <ChartBoundary what="The monthly chart">
+          <Suspense fallback={<Skeleton variant="rounded" height={420} />}>
+            <MonthlyChart />
+          </Suspense>
+        </ChartBoundary>
+        <ChartBoundary what="The category chart">
+          <Suspense fallback={<Skeleton variant="rounded" height={420} />}>
+            <CategoryChart />
+          </Suspense>
+        </ChartBoundary>
         <ChartBoundary what="The score chart">
           <Suspense fallback={<Skeleton variant="rounded" height={420} />}>
             <ScoreChart />

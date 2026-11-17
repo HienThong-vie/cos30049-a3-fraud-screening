@@ -11,8 +11,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getPredictions } from '../api/predictions.js';
 import { subscribePredictions } from '../utils/predictionEvents.js';
 
-/** Poll period in ms (the style of "every ~10 s" agreed for the history feed). */
-export const POLL_MS = 10000;
+/** Poll period in ms: 3 s while the tab is visible, so cases recorded elsewhere appear quickly (real-time). */
+export const POLL_MS = 3000;
 
 /**
  * @param {{limit?: number, intervalMs?: number}} [options] Newest-N cap and poll period.

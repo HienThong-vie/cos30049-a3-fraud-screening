@@ -5,6 +5,8 @@
 import { Alert, Button } from '@mui/material';
 import { Component } from 'react';
 
+import { resetFailedCharts } from './lazy.jsx';
+
 /** Catches render and import errors from its children and offers a retry. */
 export default class ChartBoundary extends Component {
   /**
@@ -28,7 +30,7 @@ export default class ChartBoundary extends Component {
     const { children, what = 'This chart' } = this.props;
     if (failed) {
       return (
-        <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => this.setState({ failed: false, attempt: attempt + 1 })}>Retry</Button>}>
+        <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => { resetFailedCharts(); this.setState({ failed: false, attempt: attempt + 1 }); }}>Retry</Button>}>
           {what} could not be shown. Check your connection, then retry.
         </Alert>
       );
