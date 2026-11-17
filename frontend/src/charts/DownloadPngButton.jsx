@@ -40,7 +40,8 @@ export default function DownloadPngButton({ containerRef, name }) {
       startIcon={<ImageOutlined />}
       onClick={download}
       color={failed ? 'error' : 'primary'}
-      aria-label={`Download ${name.replace(/-/g, ' ')} chart as PNG`}
+      // Name starts with the visible text (WCAG 2.5.3); the chart name is added after it.
+      aria-label={`${failed ? 'Download failed, retry' : 'Download PNG'}: ${name.replace(/-/g, ' ')} chart`}
     >
       {failed ? 'Download failed, retry' : 'Download PNG'}
     </Button>

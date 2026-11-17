@@ -49,8 +49,23 @@ describe('MonthlyChart', () => {
     render(<MonthlyChart />);
     expect(await screen.findByTestId('plot')).toHaveTextContent('Fraud rate (%)');
     expect(screen.getByText(/rose from 1.00% in month 0 to 2.00% in month 7/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /view fraud rate by month as table/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'View as table: Fraud rate by month' }));
     expect(screen.getByRole('table', { name: 'Fraud rate by month' })).toBeInTheDocument();
+  });
+
+  it('names the table button from its visible text and keeps interactive content out of role=img', async () => {
+    const { container } = render(<MonthlyChart />);
+    await screen.findByTestId('plot');
+    const btn = screen.getByRole('button', { name: 'View as table: Fraud rate by month' });
+    // WCAG 2.5.3: the accessible name must start with the visible label.
+    expect(btn.getAttribute('aria-label').startsWith(btn.textContent)).toBe(true);
+    const dl = screen.getByRole('button', { name: /^Download PNG: /i });
+    expect(dl.getAttribute('aria-label').startsWith(dl.textContent)).toBe(true);
+    // axe nested-interactive: the plot wrapper is a labelled figure that carries the summary.
+    const fig = screen.getByRole('figure', { name: 'Fraud rate by month' });
+    expect(fig).toHaveAccessibleDescription(/rose from 1.00% in month 0/);
+    const interactive = 'a[href],button,input,select,textarea,[tabindex],[role=button]';
+    container.querySelectorAll('[role=img]').forEach((el) => expect(el.querySelector(interactive)).toBeNull());
   });
 
   it('shows an error with Retry and recovers', async () => {

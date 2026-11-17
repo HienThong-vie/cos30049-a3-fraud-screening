@@ -60,7 +60,10 @@ export default function ChartPanel({
     body = (
       <Box sx={{ opacity: status === 'refreshing' ? 0.6 : 1, transition: 'opacity 120ms' }}>
         {showTable ? table : (
-          <div role="img" aria-label={summary} aria-describedby={summaryId}>{chart}</div>
+          // role="figure", not "img": Plotly's modebar holds buttons, and interactive children
+          // inside role="img" fail axe "nested-interactive". The name is the title; the text
+          // summary is attached through aria-describedby so it is still announced.
+          <div role="figure" aria-label={title} aria-describedby={summaryId}>{chart}</div>
         )}
       </Box>
     );
@@ -78,7 +81,8 @@ export default function ChartPanel({
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
             {exportName && !showTable && <DownloadPngButton containerRef={panelRef} name={exportName} />}
             <Button size="small" variant="outlined" aria-pressed={showTable} onClick={() => setShowTable((v) => !v)}
-            aria-label={showTable ? `View ${title} as chart` : `View ${title} as table`}>
+            // Accessible name starts with the visible text (WCAG 2.5.3 label in name).
+            aria-label={`${showTable ? 'View as chart' : 'View as table'}: ${title}`}>
             {showTable ? 'View as chart' : 'View as table'}
           </Button>
           </Box>
