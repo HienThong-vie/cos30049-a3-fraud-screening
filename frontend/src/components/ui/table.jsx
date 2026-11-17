@@ -1,3 +1,7 @@
+/**
+ * Table: data tables for figures, with right-aligned numeric columns.
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
@@ -28,6 +32,7 @@ function Table({
   )
 }
 
+/** TableHeader: styled wrapper; extra props pass through to the element. */
 function TableHeader({
   className,
   ...props
@@ -41,6 +46,7 @@ function TableHeader({
   )
 }
 
+/** TableBody: styled wrapper; extra props pass through to the element. */
 function TableBody({
   className,
   ...props
@@ -54,6 +60,7 @@ function TableBody({
   )
 }
 
+/** TableFooter: styled wrapper; extra props pass through to the element. */
 function TableFooter({
   className,
   ...props
@@ -70,6 +77,7 @@ function TableFooter({
   )
 }
 
+/** TableRow: styled wrapper; extra props pass through to the element. */
 function TableRow({
   className,
   ...props
@@ -86,6 +94,7 @@ function TableRow({
   )
 }
 
+/** TableHead: styled wrapper; extra props pass through to the element. */
 function TableHead({
   className,
   ...props
@@ -102,6 +111,7 @@ function TableHead({
   )
 }
 
+/** TableCell: styled wrapper; extra props pass through to the element. */
 function TableCell({
   className,
   ...props
@@ -118,6 +128,7 @@ function TableCell({
   )
 }
 
+/** TableCaption: styled wrapper; extra props pass through to the element. */
 function TableCaption({
   className,
   ...props

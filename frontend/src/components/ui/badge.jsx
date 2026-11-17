@@ -1,3 +1,7 @@
+/**
+ * Badge: small label for status and tags, with the review and below-threshold tones (FR004).
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils"
@@ -29,6 +33,7 @@ const badgeVariants = cva(
   }
 )
 
+/** Badge: styled wrapper; extra props pass through to the element. */
 function Badge({
   className,
   variant = "default",

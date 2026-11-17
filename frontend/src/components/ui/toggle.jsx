@@ -1,3 +1,7 @@
+/**
+ * Toggle: the pressed-state button style shared by the toggle group.
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils"
@@ -25,6 +29,7 @@ const toggleVariants = cva(
   }
 )
 
+/** Toggle: styled wrapper; extra props pass through to the element. */
 function Toggle({
   className,
   variant,

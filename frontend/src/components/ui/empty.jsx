@@ -1,6 +1,11 @@
+/**
+ * Empty: the empty state with a way forward (FR010).
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils"
 
+/** Empty: styled wrapper; extra props pass through to the element. */
 function Empty({
   className,
   ...props
@@ -17,6 +22,7 @@ function Empty({
   )
 }
 
+/** EmptyHeader: styled wrapper; extra props pass through to the element. */
 function EmptyHeader({
   className,
   ...props
@@ -48,6 +54,7 @@ const emptyMediaVariants = cva(
   }
 )
 
+/** EmptyMedia: styled wrapper; extra props pass through to the element. */
 function EmptyMedia({
   className,
   variant = "default",
@@ -63,6 +70,7 @@ function EmptyMedia({
   )
 }
 
+/** EmptyTitle: styled wrapper; extra props pass through to the element. */
 function EmptyTitle({
   className,
   ...props
@@ -76,6 +84,7 @@ function EmptyTitle({
   )
 }
 
+/** EmptyDescription: styled wrapper; extra props pass through to the element. */
 function EmptyDescription({
   className,
   ...props
@@ -92,6 +101,7 @@ function EmptyDescription({
   )
 }
 
+/** EmptyContent: styled wrapper; extra props pass through to the element. */
 function EmptyContent({
   className,
   ...props

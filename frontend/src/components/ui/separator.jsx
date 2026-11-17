@@ -1,7 +1,12 @@
+/**
+ * Separator: a hairline rule between blocks.
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Separator as SeparatorPrimitive } from "radix-ui"
 
+/** Separator: styled wrapper; extra props pass through to the element. */
 function Separator({
   className,
   orientation = "horizontal",

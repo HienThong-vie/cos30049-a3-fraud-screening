@@ -1,3 +1,7 @@
+/**
+ * Field: label, control, help text and error layout for the schema-driven form (FR002, NFR005).
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import { useMemo } from "react"
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils"
@@ -5,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 
+/** FieldSet: styled wrapper; extra props pass through to the element. */
 function FieldSet({
   className,
   ...props
@@ -22,6 +27,7 @@ function FieldSet({
   )
 }
 
+/** FieldLegend: styled wrapper; extra props pass through to the element. */
 function FieldLegend({
   className,
   variant = "legend",
@@ -42,6 +48,7 @@ function FieldLegend({
   )
 }
 
+/** FieldGroup: styled wrapper; extra props pass through to the element. */
 function FieldGroup({
   className,
   ...props
@@ -82,6 +89,7 @@ const fieldVariants = cva(
   }
 )
 
+/** Field: styled wrapper; extra props pass through to the element. */
 function Field({
   className,
   orientation = "vertical",
@@ -98,6 +106,7 @@ function Field({
   )
 }
 
+/** FieldContent: styled wrapper; extra props pass through to the element. */
 function FieldContent({
   className,
   ...props
@@ -114,6 +123,7 @@ function FieldContent({
   )
 }
 
+/** FieldLabel: styled wrapper; extra props pass through to the element. */
 function FieldLabel({
   className,
   ...props
@@ -132,6 +142,7 @@ function FieldLabel({
   )
 }
 
+/** FieldTitle: styled wrapper; extra props pass through to the element. */
 function FieldTitle({
   className,
   ...props
@@ -148,6 +159,7 @@ function FieldTitle({
   )
 }
 
+/** FieldDescription: styled wrapper; extra props pass through to the element. */
 function FieldDescription({
   className,
   ...props
@@ -166,6 +178,7 @@ function FieldDescription({
   )
 }
 
+/** FieldSeparator: styled wrapper; extra props pass through to the element. */
 function FieldSeparator({
   children,
   className,
@@ -194,6 +207,7 @@ function FieldSeparator({
   )
 }
 
+/** FieldError: styled wrapper; extra props pass through to the element. */
 function FieldError({
   className,
   children,

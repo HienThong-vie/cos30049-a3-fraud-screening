@@ -1,3 +1,7 @@
+/**
+ * Marker: a system line in the chat log, such as "Question cancelled" (K09).
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils"
@@ -17,6 +21,7 @@ const markerVariants = cva(
   }
 )
 
+/** Marker: styled wrapper; extra props pass through to the element. */
 function Marker({
   className,
   variant = "default",
@@ -35,6 +40,7 @@ function Marker({
   )
 }
 
+/** MarkerIcon: styled wrapper; extra props pass through to the element. */
 function MarkerIcon({
   className,
   ...props
@@ -52,6 +58,7 @@ function MarkerIcon({
   )
 }
 
+/** MarkerContent: styled wrapper; extra props pass through to the element. */
 function MarkerContent({
   className,
   ...props

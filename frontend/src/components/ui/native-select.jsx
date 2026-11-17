@@ -1,7 +1,12 @@
+/**
+ * NativeSelect: the browser select, styled, for category fields and filters (FR001, FR008).
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { ChevronDownIcon } from "lucide-react"
 
+/** NativeSelect: styled wrapper; extra props pass through to the element. */
 function NativeSelect({
   className,
   size = "default",
@@ -32,6 +37,7 @@ function NativeSelect({
   )
 }
 
+/** NativeSelectOption: styled wrapper; extra props pass through to the element. */
 function NativeSelectOption({
   className,
   ...props
@@ -45,6 +51,7 @@ function NativeSelectOption({
   )
 }
 
+/** NativeSelectOptGroup: styled wrapper; extra props pass through to the element. */
 function NativeSelectOptGroup({
   className,
   ...props

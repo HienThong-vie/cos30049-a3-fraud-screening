@@ -49,7 +49,7 @@ score. Interactive charts show the dataset the model was built on.
 ![Architecture: React, Axios, FastAPI routers, services, model](docs/architecture.png)
 
 ```
-Browser (React 18 + Vite + MUI + Plotly)
+Browser (React 18 + Vite + shadcn/ui + Plotly)
    | Axios, JSON over HTTP     (dev: Vite :5173 proxies /api to :8000)
    v
 FastAPI routers  ->  Pydantic schemas (validation, 422 errors)
@@ -63,7 +63,7 @@ Services  ->  model service (loaded once at startup)  ->  CatBoost champion + SH
 | Part | Stack | Folder |
 |---|---|---|
 | Back end | Python 3.12, FastAPI, Pydantic v2, CatBoost | `backend/` |
-| Front end | React 18, Vite, MUI 5, Axios, React Router, Plotly (basic build) | `frontend/` |
+| Front end | React 18, Vite, shadcn/ui (Radix) + Tailwind CSS v4, Axios, React Router, Plotly (basic build) | `frontend/` |
 | CI | GitHub Actions: pytest, ESLint, Vitest, Vite build | `.github/workflows/ci.yml` |
 
 In development the Vite server proxies every `/api` request to FastAPI, so the browser talks to

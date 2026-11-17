@@ -1,7 +1,12 @@
+/**
+ * Label: visible text label tied to a form control (NFR005).
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Label as LabelPrimitive } from "radix-ui"
 
+/** Label: styled wrapper; extra props pass through to the element. */
 function Label({
   className,
   ...props

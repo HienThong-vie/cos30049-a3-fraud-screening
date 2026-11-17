@@ -1,26 +1,34 @@
+/**
+ * Sheet: the right-hand side panel used for History and Chat (Radix Dialog, NFR005).
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 
+/** Sheet: styled wrapper; extra props pass through to the element. */
 function Sheet({
   ...props
 }) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
 }
 
+/** SheetTrigger: styled wrapper; extra props pass through to the element. */
 function SheetTrigger({
   ...props
 }) {
   return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />
 }
 
+/** SheetClose: styled wrapper; extra props pass through to the element. */
 function SheetClose({
   ...props
 }) {
   return <SheetPrimitive.Close data-slot="sheet-close" {...props} />
 }
 
+/** SheetPortal: styled wrapper; extra props pass through to the element. */
 function SheetPortal({
   ...props
 }) {
@@ -45,6 +53,7 @@ const SheetOverlay = React.forwardRef(function SheetOverlay({
   )
 })
 
+/** SheetContent: styled wrapper; extra props pass through to the element. */
 function SheetContent({
   className,
   children,
@@ -83,6 +92,7 @@ function SheetContent({
   )
 }
 
+/** SheetHeader: styled wrapper; extra props pass through to the element. */
 function SheetHeader({
   className,
   ...props
@@ -96,6 +106,7 @@ function SheetHeader({
   )
 }
 
+/** SheetFooter: styled wrapper; extra props pass through to the element. */
 function SheetFooter({
   className,
   ...props
@@ -109,6 +120,7 @@ function SheetFooter({
   )
 }
 
+/** SheetTitle: styled wrapper; extra props pass through to the element. */
 function SheetTitle({
   className,
   ...props
@@ -122,6 +134,7 @@ function SheetTitle({
   )
 }
 
+/** SheetDescription: styled wrapper; extra props pass through to the element. */
 function SheetDescription({
   className,
   ...props

@@ -1,6 +1,11 @@
+/**
+ * Message: one row of the chat log, aligned by sender (K09).
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
+/** MessageGroup: styled wrapper; extra props pass through to the element. */
 function MessageGroup({
   className,
   ...props
@@ -14,6 +19,7 @@ function MessageGroup({
   )
 }
 
+/** Message: styled wrapper; extra props pass through to the element. */
 function Message({
   className,
   align = "start",
@@ -32,6 +38,7 @@ function Message({
   )
 }
 
+/** MessageAvatar: styled wrapper; extra props pass through to the element. */
 function MessageAvatar({
   className,
   ...props
@@ -48,6 +55,7 @@ function MessageAvatar({
   )
 }
 
+/** MessageContent: styled wrapper; extra props pass through to the element. */
 function MessageContent({
   className,
   ...props
@@ -64,6 +72,7 @@ function MessageContent({
   )
 }
 
+/** MessageHeader: styled wrapper; extra props pass through to the element. */
 function MessageHeader({
   className,
   ...props
@@ -80,6 +89,7 @@ function MessageHeader({
   )
 }
 
+/** MessageFooter: styled wrapper; extra props pass through to the element. */
 function MessageFooter({
   className,
   ...props

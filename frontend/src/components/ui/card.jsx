@@ -1,3 +1,7 @@
+/**
+ * Card: the flat hairline panel that frames each section of a screen.
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
@@ -19,6 +23,7 @@ const Card = React.forwardRef(function Card({
   )
 })
 
+/** CardHeader: styled wrapper; extra props pass through to the element. */
 function CardHeader({
   className,
   ...props
@@ -35,6 +40,7 @@ function CardHeader({
   )
 }
 
+/** CardTitle: styled wrapper; extra props pass through to the element. */
 function CardTitle({
   className,
   ...props
@@ -48,6 +54,7 @@ function CardTitle({
   )
 }
 
+/** CardDescription: styled wrapper; extra props pass through to the element. */
 function CardDescription({
   className,
   ...props
@@ -61,6 +68,7 @@ function CardDescription({
   )
 }
 
+/** CardAction: styled wrapper; extra props pass through to the element. */
 function CardAction({
   className,
   ...props
@@ -77,6 +85,7 @@ function CardAction({
   )
 }
 
+/** CardContent: styled wrapper; extra props pass through to the element. */
 function CardContent({
   className,
   ...props
@@ -90,6 +99,7 @@ function CardContent({
   )
 }
 
+/** CardFooter: styled wrapper; extra props pass through to the element. */
 function CardFooter({
   className,
   ...props

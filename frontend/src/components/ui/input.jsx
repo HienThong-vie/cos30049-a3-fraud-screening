@@ -1,6 +1,11 @@
+/**
+ * Input: the text input used for number fields (FR001).
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
+/** Input: styled wrapper; extra props pass through to the element. */
 const Input = React.forwardRef(function Input({
   className,
   type,

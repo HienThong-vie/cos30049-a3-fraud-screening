@@ -1,3 +1,7 @@
+/**
+ * Skeleton: loading placeholder shaped like the content it replaces (FR010).
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import { cn } from "@/lib/utils"
 
 /**

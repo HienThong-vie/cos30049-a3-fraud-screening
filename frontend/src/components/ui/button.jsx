@@ -1,3 +1,7 @@
+/**
+ * Button: every action in the app, in primary, outline, ghost, destructive and link styles.
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils"

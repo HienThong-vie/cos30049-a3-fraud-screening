@@ -1,8 +1,13 @@
+/**
+ * Checkbox: the "Not recorded" choice on nullable form fields (FR001).
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { CheckIcon } from "lucide-react"
 import { Checkbox as CheckboxPrimitive } from "radix-ui"
 
+/** Checkbox: styled wrapper; extra props pass through to the element. */
 function Checkbox({
   className,
   ...props

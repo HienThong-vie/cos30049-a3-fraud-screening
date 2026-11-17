@@ -1,7 +1,12 @@
+/**
+ * Slider: the month-range control on the category chart (FR008).
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Slider as SliderPrimitive } from "radix-ui"
 
+/** Slider: styled wrapper; extra props pass through to the element. */
 function Slider({
   className,
   defaultValue,

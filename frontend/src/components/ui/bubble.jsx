@@ -1,8 +1,13 @@
+/**
+ * Bubble: the message surface in the chat log, in the project tones (K09).
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
+/** BubbleGroup: styled wrapper; extra props pass through to the element. */
 function BubbleGroup({
   className,
   ...props
@@ -45,6 +50,7 @@ const bubbleVariants = cva(
   }
 )
 
+/** Bubble: styled wrapper; extra props pass through to the element. */
 function Bubble({
   variant = "default",
   align = "start",
@@ -62,6 +68,7 @@ function Bubble({
   )
 }
 
+/** BubbleContent: styled wrapper; extra props pass through to the element. */
 function BubbleContent({
   asChild = false,
   className,
@@ -101,6 +108,7 @@ const bubbleReactionsVariants = cva(
   }
 )
 
+/** BubbleReactions: styled wrapper; extra props pass through to the element. */
 function BubbleReactions({
   side = "bottom",
   align = "end",

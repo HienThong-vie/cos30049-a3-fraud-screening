@@ -1,3 +1,7 @@
+/**
+ * ToggleGroup: 2 to 7 options, such as yes/no fields and the FPR budget (FR001, FR005).
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui"
@@ -10,6 +14,7 @@ const ToggleGroupContext = React.createContext({
   spacing: 0,
 })
 
+/** ToggleGroup: styled wrapper; extra props pass through to the element. */
 function ToggleGroup({
   className,
   variant,
@@ -40,6 +45,7 @@ function ToggleGroup({
   );
 }
 
+/** ToggleGroupItem: styled wrapper; extra props pass through to the element. */
 function ToggleGroupItem({
   className,
   children,

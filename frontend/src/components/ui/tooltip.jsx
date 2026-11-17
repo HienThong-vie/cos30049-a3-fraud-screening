@@ -1,7 +1,12 @@
+/**
+ * Tooltip: short hover and focus hint, used by the health indicator.
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
 
+/** TooltipProvider: styled wrapper; extra props pass through to the element. */
 function TooltipProvider({
   delayDuration = 0,
   ...props
@@ -15,18 +20,21 @@ function TooltipProvider({
   )
 }
 
+/** Tooltip: styled wrapper; extra props pass through to the element. */
 function Tooltip({
   ...props
 }) {
   return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
 }
 
+/** TooltipTrigger: styled wrapper; extra props pass through to the element. */
 function TooltipTrigger({
   ...props
 }) {
   return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
 }
 
+/** TooltipContent: styled wrapper; extra props pass through to the element. */
 function TooltipContent({
   className,
   sideOffset = 0,

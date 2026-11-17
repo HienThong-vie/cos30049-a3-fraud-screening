@@ -1,6 +1,11 @@
+/**
+ * Textarea: the chat question box (K09).
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ */
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
+/** Textarea: styled wrapper; extra props pass through to the element. */
 const Textarea = React.forwardRef(function Textarea({
   className,
   ...props
