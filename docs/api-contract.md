@@ -104,12 +104,14 @@ Returns whether the service is up and the model is loaded. No parameters.
 
 <!-- example: HealthResponse -->
 ```json
-{ "status": "ok", "model_loaded": true, "model_version": "feature_policy_v4", "fraudlm_enabled": false }
+{ "status": "ok", "model_loaded": true, "model_version": "feature_policy_v4", "fraudlm_enabled": false, "fraudlm_status": "off" }
 ```
 
 Status: 200. If the model failed to load, still 200 with `model_loaded: false` and `model_version: null`.
-`fraudlm_enabled` is true only when `FRAUDLM_ENABLED` is on **and** a FraudLM backend is loaded; while it is
-false, every chat answer is a template answer.
+`fraudlm_status` is `"off"` when `FRAUDLM_ENABLED` is false, `"loading"` while the language model loads in
+a background thread after start-up (the rest of the API is already usable), then `"ready"` or `"failed"`.
+`fraudlm_enabled` is true only when `fraudlm_status` is `"ready"`; while it is false, every chat answer is a
+template answer. A client can poll this endpoint to show when model answers become available.
 
 ### 4.2 GET /api/model
 
@@ -416,12 +418,31 @@ Illustrative example reply (example numbers):
 | `trend` | "Fraud rate by payment type?" | `/api/stats/monthly`, `/api/stats/category` |
 | `fallback` | anything else | none; lists the supported questions |
 
-**FraudLM (model mode).** A backend implements `FraudLMBackend.generate(question, grounding)`
-(`backend/app/services/chat/backend.py`) and is loaded once at start-up. If `FRAUDLM_ENABLED=true` but no
-backend is loaded, or the backend fails or times out, the reply is the template answer with
-`source: "template"` and a `note`. A backend reply is replaced by the template when it adds a number not
-in the template or context, names a protected attribute, or uses the word "probability". Refusal and
-policy intents (`override`, `protected`, `scope`, `privacy`, `fallback`) always use templates.
+**FraudLM (model mode).** With `FRAUDLM_ENABLED=true` the GPT-2 XL model with the run-1 LoRA adapter
+(`backend/app/services/fraudlm/`) loads once, on the CPU, in a background thread. One question is generated
+at a time (greedy, at most `FRAUDLM_MAX_NEW_TOKENS` tokens, `FRAUDLM_TIME_LIMIT_S` seconds, default 60), so
+a model answer can take tens of seconds; clients should allow for that in their request timeout. The
+question first passes the A2 question guard (decision, protected-attribute and override phrasings get the
+matching refusal). The model is asked only for `score`, `factors`, `threshold`, `performance` and `trend`
+questions, grounded on the case (model score, review threshold, budget, result, top 3 factors) or on the
+template answer as fact lines; a case question with no case stays a template.
+
+The reply is used (`source: "fraudlm"`, `note: null`) only when it passes the fact check: every number is
+in the grounding, every factor it names is in the grounding with the same direction, it agrees with the
+case's label, it names no protected attribute, uses no approve/reject/block wording, does not call the
+score a probability, and is not empty, looping or off-topic. Otherwise the template answer is returned
+with `source: "template"` and one of these `note` texts:
+
+| Situation | `note` |
+|---|---|
+| model still loading | "The language model is still loading, so this is a template answer." |
+| loading failed | "The language model could not be loaded, so this is a template answer." |
+| another question is being generated | "The language model is answering another question, so this is a template answer." |
+| error or time limit passed | "The language model could not answer in time, so this is a template answer." |
+| reply failed the fact check | "The language-model answer did not pass the safety checks, so the template answer is shown." |
+
+Refusal and policy intents (`override`, `protected`, `scope`, `privacy`, `fallback`, `fairness`) always
+use templates, with `note: null`.
 
 Status: 200; 404 `NOT_FOUND` (unknown `prediction_id`); 422 (empty or over 500 characters, unknown field,
 invalid context); 500.
@@ -433,3 +454,4 @@ invalid context); 500.
 | 16/11/2026 | First draft (K02) for Meeting 08 |
 | 17/11/2026 | K05: `record` flag on `POST /api/predict`; label uses the full-precision threshold; real 422 messages and types; 422 never echoes input |
 | 17/11/2026 | H05: `POST /api/chat` built in template mode: `context` object, `intent`, `sources` and `note` fields, 404 for an unknown `prediction_id`, template fallback instead of 503; `fraudlm_enabled` means a backend is loaded |
+| 17/11/2026 | H06: FraudLM model mode. `GET /api/health` adds `fraudlm_status` (`off`, `loading`, `ready`, `failed`); chat notes for loading, failed, busy and time-out; fairness answers stay templates; response shape of `POST /api/chat` unchanged |
