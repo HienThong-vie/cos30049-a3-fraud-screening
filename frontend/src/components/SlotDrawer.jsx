@@ -3,6 +3,7 @@
  * caller supplies the body. Built on the shadcn Sheet (Radix Dialog), which traps focus, closes
  * on Esc and returns focus to the button that opened it (NFR005).
  */
+import { useLayoutEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -20,11 +21,35 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTi
  * @returns {JSX.Element} The sheet.
  */
 export default function SlotDrawer({ open, title, description, onClose, children, flush = false }) {
+  // The element that had focus when the panel opened (the History or Ask button).
+  const openerRef = useRef(null);
+
+  // Why a layout effect: it runs before Radix's focus scope (a passive effect) moves focus into the
+  // panel, so document.activeElement is still the opener at this point.
+  useLayoutEffect(() => {
+    if (open) openerRef.current = document.activeElement;
+  }, [open]);
+
+  /**
+   * Return focus to the opener on close (WCAG 2.4.3, defect P13-D1). The sheet is controlled from
+   * buttons outside a SheetTrigger, and the opener re-renders while the panel is open (its count
+   * changes), so Radix's own restore can land on the page body instead.
+   * @param {Event} event Radix close-auto-focus event.
+   */
+  const restoreFocus = (event) => {
+    const opener = openerRef.current;
+    if (opener instanceof HTMLElement && opener.isConnected) {
+      event.preventDefault();
+      opener.focus();
+    }
+  };
+
   return (
     <Sheet open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <SheetContent
         side="right"
         showCloseButton={false}
+        onCloseAutoFocus={restoreFocus}
         // Why: without a description Radix expects aria-describedby to be opted out explicitly.
         {...(description ? {} : { 'aria-describedby': undefined })}
         className="w-full gap-0 p-0 sm:max-w-[420px]"
