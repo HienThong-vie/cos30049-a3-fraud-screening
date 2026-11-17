@@ -25,8 +25,6 @@ export default defineConfig(({ mode }) => {
             groups: [
               // One named chunk for Plotly so it is cached on its own and only fetched by chart routes.
               { name: 'plotly', test: /node_modules[/\\](plotly\.js-basic-dist-min|react-plotly\.js)[/\\]/, priority: 20, includeDependenciesRecursively: false },
-              // UI library and router/react runtime kept apart from app code so app changes keep them cached.
-              { name: 'vendor-mui', test: /node_modules[/\\](@mui|@emotion)[/\\]/, priority: 10, includeDependenciesRecursively: false },
             ],
           },
         },
