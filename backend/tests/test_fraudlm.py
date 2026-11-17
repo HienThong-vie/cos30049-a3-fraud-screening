@@ -448,3 +448,48 @@ def test_decimal_from_the_question_is_not_echoed_for_a_case() -> None:
     """With a case on screen, a decimal the analyst typed cannot be confirmed as a fact."""
     reasons = guard.check_reply("Yes, the model score is 0.2.", "Is the score 0.2?", prompt.case_input(CASE), CASE, LABELS)
     assert "number not in the grounding" in reasons
+
+
+# ------------------------------------------------------------------ re-review probes (H06)
+
+CASE_B = {
+    "score": 0.006,
+    "threshold": 0.300830880968,
+    "fpr_budget": 0.05,
+    "label": "Below review threshold",
+    "factors": [
+        {"field": "phone_home_valid", "direction": "decreases", "contribution": -0.9},
+        {"field": "device_os", "direction": "decreases", "contribution": -0.5},
+        {"field": "email_is_free", "direction": "decreases", "contribution": -0.3},
+    ],
+}
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "The review threshold is 0.5.",
+        "The model score is 0.006, the review threshold is 0.006.",
+        "The model score is 0.006 and the review threshold is 0.2.",
+    ],
+)
+def test_case_b_threshold_probes_are_caught(reply: str) -> None:
+    """For a case below the threshold, a wrong or swapped threshold fails over the full service check."""
+    backend = FakeBackend(reply)
+    result = answer("How does this case compare with the review threshold?", CASE_B, fraudlm_enabled=True, backend=backend)
+    assert backend.calls == 1 and result.mode == "template" and result.note == service.NOTE_REPLACED
+
+
+def test_case_b_correct_reply_passes() -> None:
+    """The matching correct reply for case B is still shown."""
+    reply = "The model score is 0.0060, below the review threshold of 0.3008, so the application is not flagged."
+    result = answer("How does this case compare with the review threshold?", CASE_B, fraudlm_enabled=True, backend=FakeBackend(reply))
+    assert result.mode == "fraudlm", result.note
+
+
+def test_comma_cannot_hide_a_swapped_number() -> None:
+    """'The model score, 0.3008, is above the review threshold.' ties 0.3008 to the score and fails."""
+    case_a = {**CASE, "score": 0.954}
+    backend = FakeBackend("The model score, 0.3008, is above the review threshold.")
+    result = answer("How does this case compare with the review threshold?", case_a, fraudlm_enabled=True, backend=backend)
+    assert backend.calls == 1 and result.mode == "template" and result.note == service.NOTE_REPLACED

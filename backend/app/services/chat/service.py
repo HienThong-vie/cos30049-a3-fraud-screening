@@ -61,11 +61,13 @@ def _schema_labels() -> dict[str, str]:
 
 
 def _grounding_text(grounding: Grounding) -> str:
-    """Join everything a reply may quote: the prompt input, the template answer and the case values."""
-    parts = [grounding.input_text, grounding.template_reply]
-    if grounding.context:
-        parts.append(" ".join(str(value) for value in grounding.context.values()))
-    return "\n".join(parts)
+    """Join everything a reply may quote: the prompt input and the template answer.
+
+    The raw case values are left out on purpose: their dump holds the label text "Below review threshold",
+    which would tie every number in it to the threshold. The input block and the template already carry
+    the case's model score, threshold and factor contributions in readable form.
+    """
+    return grounding.input_text + "\n" + grounding.template_reply
 
 
 def reply_problems(reply: str, question: str, grounding: Grounding) -> list[str]:

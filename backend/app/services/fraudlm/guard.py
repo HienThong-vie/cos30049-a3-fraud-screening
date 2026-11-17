@@ -397,7 +397,12 @@ def mismatched_pairs(reply: str, grounding_text: str) -> set[tuple[str, str]]:
     # The reply is split strictly into clauses; the grounding counts clauses and whole sentences, so
     # "over months 0-5, the rate is highest for level AC (1.58%)" ties 1.58 to both of its keys.
     grounded = _pairs(grounding_text) | _pairs(grounding_text, _WHOLE_SENTENCE)
-    return _pairs(reply) - grounded
+    claimed = _pairs(reply)
+    # A reply number whose clause has no key ("The model score, 0.3008, is ...") is paired at sentence
+    # level instead, so commas cannot hide it from the check.
+    owned = {item for _, item in claimed}
+    claimed |= {(key, item) for key, item in _pairs(reply, _WHOLE_SENTENCE) if item not in owned}
+    return claimed - grounded
 
 
 def _wrong_probability(text: str) -> bool:
