@@ -60,8 +60,8 @@ Back end: `.venv\Scripts\python -m pytest -q` in `backend` gave 39 passed. Front
 
 | Test ID | Req | Type | Steps | Expected | Owner | Status | Evidence |
 |---|---|---|---|---|---|---|---|
-| TC-PERF-01 | NFR001, C09 | timing | One warm-up, then 20 timed `POST /api/predict` on reference cases | At least 19 of 20 under 3 s | P05 | Planned | `docs/testing/perf_predict.csv` |
-| TC-PERF-02 | Rubric charts performance | timing | Load each chart endpoint and render | Under 1 s target | P05, P12 | Planned | `docs/testing/` |
+| TC-PERF-01 | NFR001, C09 | timing | One warm-up, then 20 timed `POST /api/predict` on reference cases | At least 19 of 20 under 3 s | P05 | Pass 17/11: 20/20 under 3 s over live uvicorn; median 48.0 ms, p95 57.1 ms, max 62.4 ms (chat max 2.3 ms, stats/category max 2.9 ms) | `.a3/evidence/P05/performance.md`, `api_predict.csv` |
+| TC-PERF-02 | Rubric charts performance | timing | Load each chart endpoint and render | Under 1 s target | P05, P12 | Pass 17/11: /insights first chart median 338 ms cold, 335 ms warm (p95 369 / 353); all three charts 455 / 445 ms; filter redraw 234 ms; factor chart ready with the score; live marker via 3 s poll about 2.99 s (bounded by the poll interval) | `.a3/evidence/P05/performance.md`, `charts_raw.json` |
 | TC-PRIV-01 | NFR004, C10 | pytest - | Predict with unique marker values, then GET `/api/predictions` | Response has id, time, score, label, factors only | P02 | Pass 17/11 `test_history.py::test_no_application_values_are_stored_or_written`, `test_summary_keeps_top_three_factors` | pytest log |
 | TC-PRIV-02 | NFR004 | pytest - | After predicting, scan captured logs (caplog, stdout) | No submitted value appears | P02 | Pass 17/11 `test_predict.py::test_responses_and_logs_never_hold_application_values` | pytest log |
 | TC-PRIV-03 | NFR004 | pytest - | Scan app memory objects and files written under the working directory | No submitted value appears | P02 | Pass 17/11 `test_history.py::test_no_application_values_are_stored_or_written` (memory and files) | pytest log |
@@ -141,7 +141,7 @@ H02 invalid cases live in `backend/tests/fixtures/` (branch `task/H02-reference-
 | C06 | POST /predict and a documented GET; contract tests | TC-API-01..15 | Partly Pass (health, contract); predict Planned |
 | C07 | Form to result matches API | TC-E2E-01 | Planned |
 | C08 | Three or more interactive charts; filter without reload; figures reconcile | TC-UI-10..16, TC-API-20 | Planned |
-| C09 | States, 360/768/1440, keyboard/labels/contrast, 19 of 20 under 3 s | sections 4, 5, TC-PERF-01, TC-UI-40..43 | Planned |
+| C09 | States, 360/768/1440, keyboard/labels/contrast, 19 of 20 under 3 s | sections 4, 5, TC-PERF-01, TC-UI-40..43 | Performance part Pass (TC-PERF-01); rest open |
 | C10 | Every Must tested; no critical/high defect open; safe failures; no stored data | this register, `DEFECT_LOG.md`, TC-PRIV-01..03 | Planned |
 | C11 | References, licence, no real personal data | TC-DOC, P11 review | Planned |
 | C12 | Project records complete | Human task, not tested here | Planned |
