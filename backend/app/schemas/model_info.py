@@ -14,6 +14,13 @@ class BudgetInfo(BaseModel):
     test_recall: float = Field(description="Recall on test months 6-7 (exploratory), 0-1.")
     test_fpr: float = Field(description="False-positive rate on test months 6-7, 0-1.")
     test_precision: float = Field(description="Precision on test months 6-7, 0-1.")
+    pr_auc: float = Field(description="PR-AUC on test months 6-7, rounded to 4 dp (same at every budget).")
+    roc_auc: float = Field(description="ROC-AUC on test months 6-7, rounded to 4 dp (same at every budget).")
+    fraud_cases: int = Field(description="Fraud rows in the test sample (702).")
+    tp: int = Field(description="True positives at this threshold.")
+    fp: int = Field(description="False positives at this threshold.")
+    fn: int = Field(description="False negatives at this threshold.")
+    tn: int = Field(description="True negatives at this threshold.")
 
 
 class ModelCard(BaseModel):

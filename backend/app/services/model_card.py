@@ -23,6 +23,17 @@ TEST_METRICS = {
     "0.01": {"test_recall": 0.2179, "test_fpr": 0.00619, "test_precision": 0.3341},
 }
 
+# MODEL_CARD.md section 6 (same A2 report.json rows): budget-independent AUCs and the confusion counts.
+# AUCs are rounded to 4 dp like the metrics above (report.json: pr_auc 0.21266755368540877,
+# roc_auc 0.9065731011550314). Counts are exact. TN = 49,298 legitimate rows - FP.
+FRAUD_CASES = 702
+PR_AUC = round(0.21266755368540877, 4)
+ROC_AUC = round(0.9065731011550314, 4)
+CONFUSION_COUNTS = {
+    "0.05": {"tp": 359, "fp": 1767, "fn": 343, "tn": 47531},
+    "0.01": {"tp": 153, "fp": 305, "fn": 549, "tn": 48993},
+}
+
 # MODEL_CARD.md section 7 (A2 fairness_age.json).
 FAIRNESS_NOTE = (
     "At the 5% budget the test false-positive rate is 7.69% for age 50 and over against 2.78% under 50 "
@@ -82,6 +93,10 @@ def build_model_card() -> ModelCard:
             label=entry["label"],
             fpr_budget=entry["fpr_budget"],
             threshold=entry["threshold"],
+            pr_auc=PR_AUC,
+            roc_auc=ROC_AUC,
+            fraud_cases=FRAUD_CASES,
+            **CONFUSION_COUNTS[key],
             **TEST_METRICS[key],
         )
         for key, entry in thresholds["budgets"].items()

@@ -115,6 +115,8 @@ false, every chat answer is a template answer.
 
 Model card for the About panel. No parameters. Thresholds are the calibrated cut-offs from the bundle;
 test metrics are for test months 6-7 and are exploratory (those months were inspected during development).
+`pr_auc` and `roc_auc` are rounded to 4 dp from `report.json`; `tp`, `fp`, `fn`, `tn` are exact counts over the
+50,000-row test sample (`fraud_cases` 702 fraud, 49,298 legitimate).
 
 <!-- example: ModelCard -->
 ```json
@@ -125,9 +127,13 @@ test metrics are for test months 6-7 and are exploratory (those months were insp
   "headline_budget": 0.05,
   "budgets": [
     { "label": "5% FPR budget", "fpr_budget": 0.05, "threshold": 0.300830880968,
-      "test_recall": 0.5114, "test_fpr": 0.03584, "test_precision": 0.1689 },
+      "test_recall": 0.5114, "test_fpr": 0.03584, "test_precision": 0.1689,
+      "pr_auc": 0.2127, "roc_auc": 0.9066, "fraud_cases": 702,
+      "tp": 359, "fp": 1767, "fn": 343, "tn": 47531 },
     { "label": "1% FPR budget", "fpr_budget": 0.01, "threshold": 0.567526347484,
-      "test_recall": 0.2179, "test_fpr": 0.00619, "test_precision": 0.3341 }
+      "test_recall": 0.2179, "test_fpr": 0.00619, "test_precision": 0.3341,
+      "pr_auc": 0.2127, "roc_auc": 0.9066, "fraud_cases": 702,
+      "tp": 153, "fp": 305, "fn": 549, "tn": 48993 }
   ],
   "fairness_note": "At the 5% budget the test false-positive rate is 7.69% for age 50 and over against 2.78% under 50 (ratio 2.76). Age is not a model input.",
   "limitations": ["Synthetic BAF data only.", "Exploratory test months.", "The score ranks cases; it is not a probability."]
