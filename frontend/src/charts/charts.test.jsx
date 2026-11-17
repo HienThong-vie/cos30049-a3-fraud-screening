@@ -89,8 +89,7 @@ describe('CategoryChart', () => {
   it('refetches when the feature changes, and Reset restores the defaults', async () => {
     render(<CategoryChart />);
     await screen.findByTestId('plot');
-    await userEvent.click(screen.getByRole('combobox', { name: /group by/i }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Free email domain' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /group by/i }), 'Free email domain');
     await waitFor(() => expect(getCategoryStats).toHaveBeenLastCalledWith(expect.objectContaining({ feature: 'email_is_free' })));
 
     const reset = screen.getByRole('button', { name: 'Reset' });
@@ -104,8 +103,8 @@ describe('CategoryChart', () => {
     render(<CategoryChart />);
     await screen.findByTestId('plot');
     const last = screen.getByRole('slider', { name: 'Last month' });
-    // The hidden range input is what keyboards and assistive tech drive; a change commits the value.
-    fireEvent.change(last, { target: { value: 7 } });
+    // Keyboard is what assistive tech drives; End moves the thumb to month 7 and commits it.
+    fireEvent.keyDown(last, { key: 'End' });
     await waitFor(() => expect(getCategoryStats).toHaveBeenLastCalledWith(expect.objectContaining({ months: [0, 7] })));
   });
 

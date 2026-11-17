@@ -1,23 +1,28 @@
 /**
- * Body of the History drawer (T06, NFR004, FR010): lists this session's predictions, offers
+ * Body of the History panel (T06, NFR004, FR010): lists this session's predictions, offers
  * Export CSV, Refresh and per-item delete, and shows loading, empty and error states with a
  * recovery action. Values from the form are never shown or exported.
  */
-import { DownloadOutlined, RefreshOutlined } from '@mui/icons-material';
-import { Alert, Box, Button, Skeleton, Typography } from '@mui/material';
+import { CircleCheck, Download, History, Info, RefreshCw, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
 import useHistory from '../../hooks/useHistory.js';
 import useToast from '../../hooks/useToast.js';
-import { T } from '../../theme/tokens.js';
 import { buildHistoryCsv, csvFileName, downloadText } from '../../utils/historyCsv.js';
 import ErrorNotice from '../ErrorNotice.jsx';
+import { Alert, AlertDescription } from '../ui/alert.jsx';
+import { Button } from '../ui/button.jsx';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui/empty.jsx';
+import { Skeleton } from '../ui/skeleton.jsx';
 import HistoryItem from './HistoryItem.jsx';
+
+/** Notice tone per delete outcome. */
+const NOTICE_TONE = { success: ['default', CircleCheck], info: ['muted', Info], error: ['destructive', Info] };
 
 /**
  * @param {object} props
- * @param {() => void} [props.onNavigate] Called when a link inside the panel is used (closes the drawer).
+ * @param {() => void} [props.onNavigate] Called when a link inside the panel is used (closes the panel).
  * @returns {JSX.Element} The panel body.
  */
 export default function HistoryPanel({ onNavigate }) {
@@ -42,46 +47,59 @@ export default function HistoryPanel({ onNavigate }) {
     toast('History exported as CSV.');
   };
 
+  const [tone, NoticeIcon] = notice ? NOTICE_TONE[notice.severity] : [];
   return (
-    <Box>
-      <Typography variant="body2" sx={{ color: T.ink3 }}>
-        Kept in service memory for this session only and cleared when the service restarts. Input values are never stored.
-      </Typography>
-      <Box sx={{ display: 'flex', gap: 1, my: 2, flexWrap: 'wrap' }}>
-        <Button variant="contained" size="small" startIcon={<DownloadOutlined />} onClick={exportCsv} disabled={status !== 'ready' || items.length === 0}>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" onClick={exportCsv} disabled={status !== 'ready' || items.length === 0}>
+          <Download data-icon="inline-start" aria-hidden />
           Export CSV
         </Button>
-        <Button variant="outlined" size="small" startIcon={<RefreshOutlined />} onClick={reload} disabled={status === 'loading'}>
+        <Button variant="outline" size="sm" onClick={reload} disabled={status === 'loading'}>
+          <RefreshCw data-icon="inline-start" aria-hidden />
           Refresh
         </Button>
-      </Box>
-      <Box aria-live="polite">
+      </div>
+      <div aria-live="polite">
         {notice && (
-          <Alert severity={notice.severity} onClose={() => setNotice(null)} sx={{ mb: 1.5 }}>{notice.text}</Alert>
+          <Alert role="status" variant={tone} className="grid-cols-[calc(var(--spacing)*4)_1fr_auto]">
+            <NoticeIcon aria-hidden />
+            <AlertDescription><p>{notice.text}</p></AlertDescription>
+            <Button variant="ghost" size="icon-xs" aria-label="Dismiss" onClick={() => setNotice(null)} className="col-start-3 row-start-1">
+              <X aria-hidden />
+            </Button>
+          </Alert>
         )}
-      </Box>
+      </div>
 
       {status === 'loading' && (
-        <Box role="status" aria-label="Loading history" sx={{ display: 'grid', gap: 1 }}>
-          {[0, 1, 2].map((i) => <Skeleton key={i} variant="rounded" height={72} />)}
-        </Box>
+        <div role="status" aria-label="Loading history" className="flex flex-col gap-2">
+          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-20 rounded-md" />)}
+        </div>
       )}
       {status === 'error' && <ErrorNotice error={error} what="load the history" onRetry={reload} />}
       {status === 'ready' && items.length === 0 && (
-        <Box role="status" sx={{ p: 2, border: `1px solid ${T.line}`, borderRadius: 1.5, bgcolor: T.surface }}>
-          <Typography variant="h3" component="h3" sx={{ fontSize: '1rem' }}>No predictions yet in this session</Typography>
-          <Typography variant="body2" sx={{ color: T.ink3, my: 1 }}>Scored applications will be listed here, newest first.</Typography>
-          <Button component={RouterLink} to="/assess" size="small" variant="contained" onClick={onNavigate}>Assess an application</Button>
-        </Box>
+        <Empty role="status" className="border border-dashed p-6 md:p-6">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><History aria-hidden /></EmptyMedia>
+            <EmptyTitle role="heading" aria-level={3}>No predictions yet in this session</EmptyTitle>
+            <EmptyDescription>Scored applications will be listed here, newest first.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button asChild size="sm">
+              <RouterLink to="/assess" onClick={onNavigate}>Assess an application</RouterLink>
+            </Button>
+          </EmptyContent>
+        </Empty>
       )}
       {status === 'ready' && items.length > 0 && (
-        <Box component="ul" aria-label="Session predictions" sx={{ display: 'grid', gap: 1, p: 0, m: 0 }}>
+        <ul aria-label="Session predictions" className="flex flex-col">
           {items.map((it) => <HistoryItem key={it.id} item={it} onDelete={onDelete} />)}
-        </Box>
+        </ul>
       )}
-      <Typography variant="caption" component="p" sx={{ color: T.ink3, mt: 2 }}>
+      <p className="text-xs text-muted-foreground">
         The CSV holds ID, time, budget, score, threshold, label and top factors only.
-      </Typography>
-    </Box>
+      </p>
+    </div>
   );
 }

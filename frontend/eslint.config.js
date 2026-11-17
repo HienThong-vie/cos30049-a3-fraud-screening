@@ -30,6 +30,12 @@ export default [
     },
   },
   {
+    // shadcn/ui primitives export their variant helpers (buttonVariants and friends) next to the
+    // component, by design of the library; fast refresh still works for the app's own files.
+    files: ['src/components/ui/**'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     files: ['**/*.test.{js,jsx}', 'src/test/**'],
     languageOptions: { globals: { ...globals.vitest } },
   },

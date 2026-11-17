@@ -2,23 +2,23 @@
  * Footer with the synthetic-data notice, the decision-support wording, the data credit and a
  * link to the States screen on small screens (NFR004, OOS03).
  */
-import { Box, Link as MuiLink, Typography } from '@mui/material';
 import { Link } from 'react-router-dom';
 
-import { T } from '../theme/tokens.js';
+import { Separator } from './ui/separator.jsx';
 
 /**
  * @returns {JSX.Element} The page footer.
  */
 export default function Footer() {
   return (
-    <Box component="footer" sx={{ mt: 4, pt: 2, borderTop: `1px solid ${T.line}` }}>
-      <Typography variant="caption" sx={{ color: T.ink3, display: 'block' }}>
+    <footer className="mt-10 flex flex-col gap-2 pb-2">
+      <Separator />
+      <p className="text-xs text-muted-foreground">
         BAF data: Jesus et al. 2022, CC BY-NC-SA 4.0. Synthetic data only. Decision support, not a decision.
-      </Typography>
-      <Typography variant="caption" sx={{ display: { xs: 'block', md: 'none' }, mt: 0.5 }}>
-        <MuiLink component={Link} to="/states">States and errors</MuiLink>
-      </Typography>
-    </Box>
+      </p>
+      <p className="text-xs md:hidden">
+        <Link to="/states" className="text-primary underline underline-offset-4">States and errors</Link>
+      </p>
+    </footer>
   );
 }

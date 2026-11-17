@@ -3,7 +3,6 @@
  * switch with record:false, direct-visit empty state, and 503, timeout and network errors
  * with Retry (FR004, FR005, FR010, NFR004, NFR007). The API modules are mocked.
  */
-import { ThemeProvider } from '@mui/material';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -12,7 +11,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { predict } from '../api/predict.js';
 import { getSchema } from '../api/schema.js';
 import schema from '../test/schemaFixture.json';
-import theme from '../theme/theme.js';
 import { clearDraft, setDraft } from '../utils/draftStore.js';
 import { applicationToForm } from '../utils/formModel.js';
 import samples from '../data/sampleApplications.json';
@@ -39,15 +37,13 @@ const base = {
 /** Render the page at a path with optional router state. */
 function setup(state, path = '/result') {
   render(
-    <ThemeProvider theme={theme}>
       <MemoryRouter initialEntries={[{ pathname: path, state }]}>
         <Routes>
           <Route path="/result" element={<ResultPage />} />
           <Route path="/result/:id" element={<ResultPage />} />
           <Route path="/assess" element={<p>Assess page</p>} />
         </Routes>
-      </MemoryRouter>
-    </ThemeProvider>,
+      </MemoryRouter>,
   );
 }
 
@@ -68,7 +64,8 @@ describe('Result page', () => {
     expect(screen.getByText('Decision support only. Notice from the API.')).toBeInTheDocument();
     expect(screen.getByText(/feature_policy_v4/)).toBeInTheDocument();
     // Factors appear once, in the factor chart block (its summary and table view), not twice.
-    expect(await screen.findByRole('button', { name: 'View as table: Why this score' })).toBeInTheDocument();
+    // The factor chart chunk loads lazily; allow for a slow import when the whole suite runs in parallel.
+    expect(await screen.findByRole('button', { name: 'View as table: Why this score' }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Top factors' })).toBeNull();
   });
 

@@ -1,10 +1,10 @@
 /**
  * 404 page: tells the user the path does not exist and offers a way back (FR010).
  */
-import { Button } from '@mui/material';
 import { Link } from 'react-router-dom';
 
 import PageHeader from '../components/PageHeader.jsx';
+import { Button } from '../components/ui/button.jsx';
 
 /**
  * @returns {JSX.Element} The not-found page.
@@ -12,9 +12,14 @@ import PageHeader from '../components/PageHeader.jsx';
 export default function NotFoundPage() {
   return (
     <PageHeader
+      eyebrow="Error 404"
       title="Page not found"
       description="This page does not exist."
-      action={<Button component={Link} to="/" variant="contained">Go to overview</Button>}
+      action={(
+        <Button asChild>
+          <Link to="/">Go to overview</Link>
+        </Button>
+      )}
     />
   );
 }

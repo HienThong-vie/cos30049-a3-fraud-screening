@@ -3,10 +3,15 @@
  * a text summary, a how-to-read caption, a source note, and the loading, empty and error states
  * (FR007, FR010, NFR005). Chart components pass in the plot and the table as children.
  */
-import { Alert, Box, Button, Paper, Skeleton, Typography } from '@mui/material';
+import { CircleAlert, RotateCw, SearchX, Table2, ChartColumn } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 
-import { T } from '../theme/tokens.js';
+import { cn } from '@/lib/utils';
+import { Alert, AlertAction, AlertDescription } from '../components/ui/alert.jsx';
+import { Button } from '../components/ui/button.jsx';
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/card.jsx';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia } from '../components/ui/empty.jsx';
+import { Skeleton } from '../components/ui/skeleton.jsx';
 import DownloadPngButton from './DownloadPngButton.jsx';
 
 /**
@@ -36,65 +41,85 @@ export default function ChartPanel({
   const uid = useId();
   const panelRef = useRef(null);
   const summaryId = `${uid}-summary`;
+  const headingId = `${uid}-title`;
   const loading = status === 'loading';
   const ready = status === 'success' || status === 'refreshing';
 
   let body;
   if (status === 'error') {
     body = (
-      <Alert severity="error" action={<Button color="inherit" size="small" onClick={onRetry}>Retry</Button>}>
-        This chart could not be loaded. Check that the service is running, then retry.
+      <Alert variant="destructive">
+        <CircleAlert aria-hidden />
+        <AlertDescription><p>This chart could not be loaded. Check that the service is running, then retry.</p></AlertDescription>
+        <AlertAction>
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            <RotateCw data-icon="inline-start" aria-hidden />
+            Retry
+          </Button>
+        </AlertAction>
       </Alert>
     );
   } else if (loading) {
-    body = <Skeleton variant="rounded" height={300} aria-label={`Loading ${title}`} />;
+    body = <Skeleton aria-label={`Loading ${title}`} className="h-[300px] rounded-md" />;
   } else if (empty) {
     body = (
-      <Alert severity="info" action={onEmptyAction && (
-        <Button color="inherit" size="small" onClick={onEmptyAction}>{emptyActionLabel}</Button>
-      )}>
-        {emptyText}
-      </Alert>
+      <Empty role="status" className="min-h-[220px] border border-dashed p-6 md:p-6">
+        <EmptyHeader>
+          <EmptyMedia variant="icon"><SearchX aria-hidden /></EmptyMedia>
+          <EmptyDescription className="text-ink-2">{emptyText}</EmptyDescription>
+        </EmptyHeader>
+        {onEmptyAction && (
+          <EmptyContent>
+            <Button variant="outline" size="sm" onClick={onEmptyAction}>{emptyActionLabel}</Button>
+          </EmptyContent>
+        )}
+      </Empty>
     );
   } else {
     body = (
-      <Box sx={{ opacity: status === 'refreshing' ? 0.6 : 1, transition: 'opacity 120ms' }}>
+      <div className={cn('transition-opacity duration-150', status === 'refreshing' && 'opacity-60')}>
         {showTable ? table : (
           // role="figure", not "img": Plotly's modebar holds buttons, and interactive children
           // inside role="img" fail axe "nested-interactive". The name is the title; the text
           // summary is attached through aria-describedby so it is still announced.
           <div role="figure" aria-label={title} aria-describedby={summaryId}>{chart}</div>
         )}
-      </Box>
+      </div>
     );
   }
 
   const canToggle = ready && !empty;
   return (
-    <Paper ref={panelRef} component="section" aria-label={title} sx={{ p: { xs: 2, sm: 2.5 }, border: `1px solid ${T.line}`, borderRadius: 2, minWidth: 0 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, flexWrap: 'wrap' }}>
-        <Box>
-          <Typography variant="h2" component="h2">{title}</Typography>
-          <Typography variant="body2" sx={{ color: T.ink3, mt: 0.5 }}>{question}</Typography>
-        </Box>
+    <Card ref={panelRef} role="region" aria-labelledby={headingId} className="min-w-0">
+      <CardHeader>
+        <CardTitle id={headingId} role="heading" aria-level={2}>{title}</CardTitle>
+        <CardDescription>{question}</CardDescription>
         {canToggle && (
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+          <CardAction className="flex flex-wrap justify-end gap-1.5">
             {exportName && !showTable && <DownloadPngButton containerRef={panelRef} name={exportName} />}
-            <Button size="small" variant="outlined" aria-pressed={showTable} onClick={() => setShowTable((v) => !v)}
-            // Accessible name starts with the visible text (WCAG 2.5.3 label in name).
-            aria-label={`${showTable ? 'View as chart' : 'View as table'}: ${title}`}>
-            {showTable ? 'View as chart' : 'View as table'}
-          </Button>
-          </Box>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-pressed={showTable}
+              onClick={() => setShowTable((v) => !v)}
+              // Accessible name starts with the visible text (WCAG 2.5.3 label in name).
+              aria-label={`${showTable ? 'View as chart' : 'View as table'}: ${title}`}
+            >
+              {showTable ? <ChartColumn data-icon="inline-start" aria-hidden /> : <Table2 data-icon="inline-start" aria-hidden />}
+              {showTable ? 'View as chart' : 'View as table'}
+            </Button>
+          </CardAction>
         )}
-      </Box>
-      {controls && <Box sx={{ mt: 1.5 }}>{controls}</Box>}
-      <Box sx={{ mt: 1.5 }}>{body}</Box>
-      {canToggle && (
-        <Typography id={summaryId} variant="body2" sx={{ mt: 1, color: T.ink2 }}>{summary}</Typography>
-      )}
-      <Typography variant="caption" component="p" sx={{ mt: 0.5, color: T.ink3 }}>{caption}</Typography>
-      <Typography variant="caption" component="p" sx={{ color: T.ink3 }}>Source: {source}</Typography>
-    </Paper>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {controls}
+        {body}
+        {canToggle && <p id={summaryId} className="text-ui text-ink-2">{summary}</p>}
+      </CardContent>
+      <CardFooter className="flex-col items-start gap-0.5 border-t text-xs text-muted-foreground">
+        <p>{caption}</p>
+        <p>Source: {source}</p>
+      </CardFooter>
+    </Card>
   );
 }

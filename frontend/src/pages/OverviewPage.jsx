@@ -1,12 +1,11 @@
 /**
  * S01 Dataset overview (FR006, FR009, NFR004, OOS03). Loads the model card, the monthly stats
- * and the input schema from the API and shows KPI tiles, the monthly fraud-rate chart, the
- * model thresholds and metrics, the limits and fairness note, and the input groups. Every
- * number comes from a response. Each request fails on its own; when all three fail the page
- * body becomes one "service not reachable" notice with Retry.
+ * and the input schema from the API and shows the key-figure strip, the monthly fraud-rate
+ * chart, the model thresholds and metrics, the limits and fairness note, and the input groups.
+ * Every number comes from a response. Each request fails on its own; when all three fail the
+ * page body becomes one "service not reachable" notice with Retry.
  */
-import { ArrowForwardOutlined } from '@mui/icons-material';
-import { Box, Button, Link as MuiLink, Skeleton, Typography } from '@mui/material';
+import { ArrowRight } from 'lucide-react';
 import { Suspense, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -23,8 +22,9 @@ import InputGroups from '../components/overview/InputGroups.jsx';
 import LimitsPanel from '../components/overview/LimitsPanel.jsx';
 import ModelPanel from '../components/overview/ModelPanel.jsx';
 import PeriodTable from '../components/overview/PeriodTable.jsx';
+import { Button } from '../components/ui/button.jsx';
+import { Skeleton } from '../components/ui/skeleton.jsx';
 import useApiResource from '../hooks/useApiResource.js';
-import { T } from '../theme/tokens.js';
 import { summariseMonthlyTotals } from '../utils/overviewStats.js';
 
 /**
@@ -42,11 +42,15 @@ export default function OverviewPage() {
 
   const header = (
     <PageHeader
+      eyebrow="Step 1 of 4"
       title="Dataset overview"
       description="BAF Base, a synthetic set of bank account applications. Check how the data and the model behave before you assess an application."
       action={(
-        <Button component={Link} to="/assess" variant="contained" endIcon={<ArrowForwardOutlined />}>
-          Assess an application
+        <Button asChild>
+          <Link to="/assess">
+            Assess an application
+            <ArrowRight data-icon="inline-end" aria-hidden />
+          </Link>
         </Button>
       )}
     />
@@ -72,39 +76,39 @@ export default function OverviewPage() {
         model={model.data}
         loadingModel={model.status === 'loading'}
       />
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1.5fr) minmax(0, 1fr)' }, alignItems: 'start' }}>
-        <Box sx={{ minWidth: 0 }}>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-3">
           <ChartBoundary what="The monthly chart">
-            <Suspense fallback={<Skeleton variant="rounded" height={420} />}>
+            <Suspense fallback={<Skeleton className="h-[420px] rounded-lg" />}>
               <MonthlyChart />
             </Suspense>
           </ChartBoundary>
-          {totals && (
-            <Box sx={{ mt: 1.5 }}>
-              <PeriodTable totals={totals} />
-            </Box>
-          )}
+          {totals && <PeriodTable totals={totals} />}
           {monthly.status === 'error' && (
-            <Box sx={{ mt: 1.5 }}>
-              <ErrorNotice error={monthly.error} what="load the dataset totals" onRetry={monthly.retry} />
-            </Box>
+            <ErrorNotice error={monthly.error} what="load the dataset totals" onRetry={monthly.retry} />
           )}
-          <Typography variant="body2" sx={{ mt: 1.5 }}>
-            <MuiLink component={Link} to="/insights">Explore by month and group in Insights</MuiLink>
-          </Typography>
-        </Box>
+          <p className="text-ui">
+            <Link to="/insights" className="text-primary underline underline-offset-4 hover:decoration-2">
+              Explore by month and group in Insights
+            </Link>
+          </p>
+        </div>
         <AboutPanel />
         <ModelPanel status={model.status} model={model.data} error={model.error} onRetry={model.retry} />
         <LimitsPanel status={model.status} model={model.data} error={model.error} onRetry={model.retry} />
-      </Box>
-      <Box sx={{ mt: 2 }}>
+      </div>
+      <div className="mt-4">
         <InputGroups status={schema.status} schema={schema.data} error={schema.error} onRetry={schema.retry} />
-      </Box>
-      <Box sx={{ mt: 2, display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-        <Typography variant="body2" sx={{ color: T.ink3 }}>Ready to try the model?</Typography>
-        <Button component={Link} to="/assess" variant="contained" size="small">Assess an application</Button>
-        <Button component={Link} to="/insights" variant="outlined" size="small">Open data insights</Button>
-      </Box>
+      </div>
+      <div className="mt-6 flex flex-wrap items-center gap-3 border-t pt-4">
+        <p className="text-ui text-muted-foreground">Ready to try the model?</p>
+        <Button asChild size="sm">
+          <Link to="/assess">Assess an application</Link>
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/insights">Open data insights</Link>
+        </Button>
+      </div>
     </>
   );
 }

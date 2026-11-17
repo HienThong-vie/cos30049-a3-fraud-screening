@@ -1,17 +1,20 @@
 /**
- * Body of the optional chat drawer P2 "Ask about the tool" (K09, FR009, OOS03, NFR004).
- * Shows the conversation as a polite live log, suggested-question chips for each supported
- * intent, loading and error states, and the input. When a result is open on S03 its five-field
+ * Body of the chat panel P2 "Ask about the tool" (K09, D4, FR009, OOS03, NFR004). Shows the
+ * answer mode (FraudLM model, model loading, or template answers), suggested questions for each
+ * supported intent, the conversation as a polite live log, a pending reply with elapsed seconds
+ * and Cancel, error states with Retry, and the input. When a result is open on S03 its five-field
  * summary is sent as context; otherwise "Ask about my last result" sends the latest history id.
  */
-import { Box, Chip, Typography } from '@mui/material';
+import { Bot, FileText, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { normalizeError } from '../../api/errors.js';
 import { getPredictions } from '../../api/predictions.js';
 import useSlowFlag from '../../hooks/useSlowFlag.js';
-import { T } from '../../theme/tokens.js';
 import { buildChatContext } from '../../utils/chatContext.js';
+import { Badge } from '../ui/badge.jsx';
+import { Button } from '../ui/button.jsx';
+import { Spinner } from '../ui/spinner.jsx';
 import ChatInput from './ChatInput.jsx';
 import ChatMessage from './ChatMessage.jsx';
 
@@ -27,20 +30,63 @@ const SUGGESTIONS = [
   'What does this tool not do?',
 ];
 
+/** Mode badge text, icon and explanation per FraudLM state from GET /api/health. */
+const MODES = {
+  ready: {
+    label: 'FraudLM model',
+    Icon: Bot,
+    text: 'Replies are written by the FraudLM language model and can take 20 to 60 seconds. You can cancel a slow reply.',
+  },
+  loading: {
+    label: 'Model loading…',
+    Icon: null,
+    text: 'The FraudLM language model is starting. Until it is ready, answers come from prepared templates.',
+  },
+  failed: {
+    label: 'Template answers',
+    Icon: FileText,
+    text: 'The FraudLM language model could not be loaded, so answers come from prepared templates.',
+  },
+  off: {
+    label: 'Template answers',
+    Icon: FileText,
+    text: 'Answers come from prepared text built from the model card and the dataset figures.',
+  },
+};
+
+/**
+ * Seconds since a start time, refreshed every second while mounted.
+ *
+ * @param {{since: number}} props Start time in ms since the epoch.
+ * @returns {JSX.Element} "12 s" in figures.
+ */
+function Elapsed({ since }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return <span className="font-mono tabular-nums">{Math.max(0, Math.floor((now - since) / 1000))} s</span>;
+}
+
 /**
  * @param {object} props
  * @param {ReturnType<import('../../hooks/useChat.js').default>} props.chat Conversation state.
  * @param {object|null} props.result The result open on S03, or null.
+ * @param {'off'|'loading'|'ready'|'failed'} [props.fraudlm] Language-model state from useHealth.
  * @returns {JSX.Element} The panel body.
  */
-export default function ChatPanel({ chat, result }) {
-  const { messages, busy, ask, retry } = chat;
+export default function ChatPanel({ chat, result, fraudlm = 'off' }) {
+  const { messages, busy, startedAt, ask, retry, cancel } = chat;
   const slow = useSlowFlag(busy);
   const logRef = useRef(null);
   const [lastError, setLastError] = useState(null);
   const context = buildChatContext(result);
+  const mode = MODES[fraudlm] ?? MODES.off;
+  const modelMode = fraudlm === 'ready';
 
-  // Keep the newest message in view as the log grows.
+  // Keep the newest entry in view as the log grows. (The shadcn MessageScroller needs React 19;
+  // this app runs React 18, so a plain scroll region does the same job.)
   useEffect(() => {
     const el = logRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -64,45 +110,68 @@ export default function ChatPanel({ chat, result }) {
     }
   };
 
+  let waitText = 'The service is slower than usual…';
+  if (modelMode) waitText = 'The model is writing a reply. This usually takes 20 to 60 seconds.';
+
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-      <Box sx={{ p: 2, pb: 1 }}>
-        <Typography variant="caption" sx={{ color: T.ink3, display: 'block' }}>
-          Answers come from prepared text. Mode: template answers.
-        </Typography>
-        <Typography variant="body2" sx={{ mt: 0.5, p: 1, bgcolor: T.subtle, borderRadius: 1, color: T.ink2 }}>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex flex-col gap-3 border-b px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground">Mode</span>
+          <Badge variant={modelMode ? 'default' : 'outline'} role="status" aria-label={`Answer mode: ${mode.label}`}>
+            {mode.Icon ? <mode.Icon aria-hidden /> : <Spinner aria-hidden className="size-3" />}
+            {mode.label}
+          </Badge>
+        </div>
+        <p className="text-xs text-ink-2">{mode.text}</p>
+        <p className="rounded-md bg-muted px-2.5 py-2 text-xs text-ink-2">
           Answers explain how the tool and the latest result work. They support a review and do not decide
           anything about an application. Age, income and employment status are not model inputs and are never given as reasons.
-        </Typography>
-        <Box role="group" aria-label="Suggested questions" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 1.5, maxHeight: { xs: 104, sm: 'none' }, overflowY: 'auto' }}>
+        </p>
+        {/* tabIndex: on phones this list scrolls, and while a reply is pending every button is
+            disabled, so the region itself must take focus to stay scrollable by keyboard. */}
+        <div role="group" aria-label="Suggested questions" tabIndex={0} className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-sm sm:max-h-none">
           {SUGGESTIONS.map((q) => (
-            <Chip key={q} label={q} variant="outlined" onClick={() => send(q)} disabled={busy} />
+            <Button key={q} variant="outline" size="xs" className="font-normal" onClick={() => send(q)} disabled={busy}>{q}</Button>
           ))}
           {!result && (
-            <Chip label="Ask about my last result" variant="outlined" color="primary" onClick={askLast} disabled={busy} />
+            <Button variant="outline" size="xs" className="border-primary font-normal text-primary" onClick={askLast} disabled={busy}>
+              Ask about my last result
+            </Button>
           )}
-        </Box>
-        {lastError && <Typography role="status" variant="body2" sx={{ color: T.error.fg, mt: 1 }}>{lastError}</Typography>}
-      </Box>
-      <Box
+        </div>
+        {lastError && <p role="status" className="text-ui text-error-fg">{lastError}</p>}
+      </div>
+      <div
         ref={logRef}
         role="log"
         aria-live="polite"
         aria-label="Conversation"
         tabIndex={0}
-        sx={{ flex: 1, minHeight: 160, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1, px: 2, py: 1 }}
+        className="flex min-h-40 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4"
       >
         {messages.length === 0 && (
-          <Typography variant="body2" sx={{ color: T.ink3 }}>No questions yet. Pick one above or type your own.</Typography>
+          <p className="text-ui text-muted-foreground">No questions yet. Pick one above or type your own.</p>
         )}
         {messages.map((m) => <ChatMessage key={m.id} message={m} onRetry={retry} disabled={busy} />)}
         {busy && (
-          <Typography variant="body2" sx={{ color: T.ink3 }}>
-            {slow ? 'Still working. The service is slower than usual…' : 'Thinking…'}
-          </Typography>
+          <div className="flex flex-col gap-1.5 rounded-md border border-dashed px-3 py-2">
+            <p className="flex items-center gap-2 text-ui">
+              <Spinner className="text-muted-foreground" />
+              <span>Thinking…</span>
+              {startedAt && <span className="text-muted-foreground"><Elapsed since={startedAt} /></span>}
+              <Button variant="ghost" size="xs" className="ml-auto" onClick={cancel}>
+                <X data-icon="inline-start" aria-hidden />
+                Cancel
+              </Button>
+            </p>
+            {(slow || modelMode) && (
+              <p className="text-xs text-muted-foreground">{modelMode ? waitText : `Still working. ${waitText}`}</p>
+            )}
+          </div>
         )}
-      </Box>
+      </div>
       <ChatInput onSend={send} disabled={busy} />
-    </Box>
+    </div>
   );
 }

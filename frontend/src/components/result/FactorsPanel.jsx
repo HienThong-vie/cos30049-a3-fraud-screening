@@ -1,54 +1,54 @@
 /**
- * "Why this score" panel of S03 (FR005): the top factors as a list (field label, direction,
- * contribution) with an empty state. The `chartSlot` prop is where the factor chart (T11) goes.
- * Only model inputs appear here; age, income and employment are never model inputs (OOS07).
+ * "Why this score" panel of S03 (FR005): the factor chart (T11) when there are factors, or a
+ * plain list and an empty state otherwise. Only model inputs appear here; age, income and
+ * employment are never model inputs (OOS07).
  */
-import { ArrowDownward as DownIcon, ArrowUpward as UpIcon } from '@mui/icons-material';
-import { Box, Paper, Typography } from '@mui/material';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 
-import { MONO, T } from '../../theme/tokens.js';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card.jsx';
 
 /**
  * @param {object} props
  * @param {Array<{field: string, label: string, direction: string, contribution: number}>} props.factors Factors from the API.
- * @param {import('react').ReactNode} [props.chartSlot] Optional chart rendered above the list.
+ * @param {import('react').ReactNode} [props.chartSlot] Optional chart rendered in place of the list.
  * @returns {JSX.Element} The panel.
  */
 export default function FactorsPanel({ factors, chartSlot = null }) {
+  let body;
+  // One presentation only: when the chart is shown it carries the text summary and the table view.
+  if (chartSlot) body = chartSlot;
+  else if (factors.length === 0) {
+    body = <p className="text-ui text-muted-foreground">No single input stood out for this application.</p>;
+  } else {
+    body = (
+      <ul aria-label="Top factors" className="flex flex-col">
+        {factors.map((f) => {
+          const up = f.direction === 'increases';
+          const Icon = up ? ArrowUp : ArrowDown;
+          return (
+            <li key={f.field} className="flex flex-wrap items-center gap-2 border-t py-2">
+              <span className="min-w-0 flex-[1_1_160px]">{f.label}</span>
+              <span className={up ? 'inline-flex items-center gap-1 text-ui text-review-fg' : 'inline-flex items-center gap-1 text-ui text-below-fg'}>
+                <Icon aria-hidden className="size-4" />
+                {up ? 'Raises the score' : 'Lowers the score'}
+              </span>
+              <span className="min-w-16 text-right font-mono">{f.contribution > 0 ? '+' : ''}{Number(f.contribution).toFixed(2)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
   return (
-    <Paper component="section" aria-labelledby="why-heading" sx={{ p: { xs: 2, sm: 2.5 }, border: `1px solid ${T.line}`, borderRadius: 2 }}>
-      <Typography id="why-heading" variant="h2" component="h2">Why this score</Typography>
-      {chartSlot}
-      {/* One presentation only: when the chart is shown it carries the text summary and the table view. */}
-      {chartSlot ? null : factors.length === 0 ? (
-        <Typography variant="body2" sx={{ color: T.ink3, mt: 1 }}>No single input stood out for this application.</Typography>
-      ) : (
-        <Box component="ul" aria-label="Top factors" sx={{ listStyle: 'none', p: 0, m: 0, mt: 1 }}>
-          {factors.map((f) => {
-            const up = f.direction === 'increases';
-            const Icon = up ? UpIcon : DownIcon;
-            return (
-              <Box
-                component="li"
-                key={f.field}
-                sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1, borderTop: `1px solid ${T.line}`, flexWrap: 'wrap' }}
-              >
-                <Typography sx={{ flex: '1 1 160px', minWidth: 0 }}>{f.label}</Typography>
-                <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, color: up ? T.review.fg : T.below.fg }}>
-                  <Icon fontSize="small" aria-hidden />
-                  <Typography component="span" variant="body2">{up ? 'Raises the score' : 'Lowers the score'}</Typography>
-                </Box>
-                <Typography sx={{ fontFamily: MONO, minWidth: 64, textAlign: 'right' }}>
-                  {f.contribution > 0 ? '+' : ''}{Number(f.contribution).toFixed(2)}
-                </Typography>
-              </Box>
-            );
-          })}
-        </Box>
-      )}
-      <Typography variant="body2" sx={{ color: T.ink3, mt: 1.5 }}>
-        Contributions to the model output (log-odds), grouped back to the 26 inputs. Age, income and employment status are not model inputs, so they never appear here.
-      </Typography>
-    </Paper>
+    <Card role="region" aria-labelledby="why-heading">
+      <CardHeader>
+        <CardTitle id="why-heading" role="heading" aria-level={2}>Why this score</CardTitle>
+        <CardDescription>
+          Contributions to the model output (log-odds), grouped back to the 26 inputs. Age, income and employment
+          status are not model inputs, so they never appear here.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>{body}</CardContent>
+    </Card>
   );
 }

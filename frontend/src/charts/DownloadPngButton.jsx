@@ -3,11 +3,12 @@
  * users the same export as the Plotly modebar camera icon, which is hard to reach by keyboard.
  * It lives only in the lazily loaded chart chunks, so it adds nothing to the first page load.
  */
-import { ImageOutlined } from '@mui/icons-material';
-import { Button } from '@mui/material';
+import { ImageDown } from 'lucide-react';
 import Plotly from 'plotly.js-basic-dist-min';
 import { useState } from 'react';
 
+import { cn } from '@/lib/utils';
+import { Button } from '../components/ui/button.jsx';
 import { pngFileName } from './chartTheme.js';
 
 /**
@@ -35,14 +36,14 @@ export default function DownloadPngButton({ containerRef, name }) {
 
   return (
     <Button
-      size="small"
-      variant="outlined"
-      startIcon={<ImageOutlined />}
+      variant="outline"
+      size="sm"
       onClick={download}
-      color={failed ? 'error' : 'primary'}
+      className={cn(failed && 'border-destructive text-error-fg')}
       // Name starts with the visible text (WCAG 2.5.3); the chart name is added after it.
       aria-label={`${failed ? 'Download failed, retry' : 'Download PNG'}: ${name.replace(/-/g, ' ')} chart`}
     >
+      <ImageDown data-icon="inline-start" aria-hidden />
       {failed ? 'Download failed, retry' : 'Download PNG'}
     </Button>
   );

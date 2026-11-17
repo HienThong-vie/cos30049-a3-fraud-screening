@@ -3,9 +3,11 @@
  * (FR001). Samples are synthetic reference cases; the buttons say "expected" because the
  * model, not the label, decides the outcome.
  */
-import { Box, Button, Paper, TextField, Typography } from '@mui/material';
-
-import { T } from '../../theme/tokens.js';
+import { cn } from '@/lib/utils';
+import { Button } from '../ui/button.jsx';
+import { Field, FieldLabel } from '../ui/field.jsx';
+import { NativeSelect, NativeSelectOption } from '../ui/native-select.jsx';
+import { Separator } from '../ui/separator.jsx';
 
 /**
  * @param {object} props
@@ -19,59 +21,64 @@ import { T } from '../../theme/tokens.js';
  * @returns {JSX.Element} The panel.
  */
 export default function SamplePanel({ filled, total, nav, onNav, samples, onSample, disabled }) {
+  const pct = total ? Math.round((filled / total) * 100) : 0;
   return (
-    <Paper
-      variant="outlined"
-      component="aside"
+    <aside
       aria-label="Progress and samples"
-      sx={{ p: 2, position: { lg: 'sticky' }, top: { lg: 72 }, alignSelf: 'start' }}
+      className="flex flex-col gap-4 rounded-lg border bg-card p-4 lg:sticky lg:top-[calc(var(--topbar-h)+1rem)]"
     >
-      <Typography variant="body2" sx={{ color: T.ink2 }}>
-        Fields filled <strong className="mono">{filled}/{total}</strong>
-      </Typography>
-      <Box component="nav" aria-label="Form sections" sx={{ display: { xs: 'none', lg: 'block' }, my: 1.5 }}>
+      <div className="flex flex-col gap-1.5">
+        <p className="flex items-baseline justify-between text-ui text-ink-2">
+          Fields filled <strong className="font-mono font-medium text-foreground">{filled}/{total}</strong>
+        </p>
+        {/* Decorative bar; the figure above carries the value. */}
+        <div aria-hidden className="h-1 overflow-hidden rounded-full bg-muted">
+          <div className="h-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+      <nav aria-label="Form sections" className="hidden flex-col lg:flex">
         {nav.map((n) => (
           <Button
             key={n.id}
+            type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => onNav(n.id)}
-            size="small"
-            fullWidth
-            sx={{ justifyContent: 'space-between', gap: 1, color: n.bad ? T.error.fg : T.ink2, textTransform: 'none' }}
+            className={cn('justify-between font-normal', n.bad && 'text-error-fg')}
           >
-            <span>{n.title}</span>
-            <span className="mono">{n.status}</span>
+            <span className="truncate">{n.title}</span>
+            <span className="font-mono text-xs">{n.status}</span>
           </Button>
         ))}
-      </Box>
-      <Typography variant="subtitle2" component="h2" sx={{ mt: 1.5, mb: 1 }}>Load a sample</Typography>
-      <Box sx={{ display: 'flex', gap: 1, flexDirection: { xs: 'row', lg: 'column' } }}>
-        <Button variant="outlined" size="small" disabled={disabled} onClick={() => onSample('V01')} sx={{ flex: 1 }}>
-          Expected below threshold
-        </Button>
-        <Button variant="outlined" size="small" disabled={disabled} onClick={() => onSample('V02')} sx={{ flex: 1 }}>
-          Expected needs review
-        </Button>
-      </Box>
-      <TextField
-        select
-        size="small"
-        fullWidth
-        label="More reference cases"
-        value=""
-        disabled={disabled}
-        onChange={(e) => e.target.value && onSample(e.target.value)}
-        SelectProps={{ native: true }}
-        InputLabelProps={{ shrink: true }}
-        sx={{ mt: 1.5 }}
-      >
-        <option value="">Choose…</option>
-        {samples.map((s) => (
-          <option key={s.id} value={s.id}>{s.id}: {s.purpose}</option>
-        ))}
-      </TextField>
-      <Typography variant="caption" component="p" sx={{ color: T.ink3, mt: 1 }}>
-        Synthetic values for testing. Nothing you enter is stored.
-      </Typography>
-    </Paper>
+      </nav>
+      <Separator />
+      <div className="flex flex-col gap-2">
+        <h2 className="text-ui font-semibold">Load a sample</h2>
+        <div className="flex flex-wrap gap-2 lg:flex-col">
+          <Button variant="outline" size="sm" disabled={disabled} onClick={() => onSample('V01')} className="flex-1">
+            Expected below threshold
+          </Button>
+          <Button variant="outline" size="sm" disabled={disabled} onClick={() => onSample('V02')} className="flex-1">
+            Expected needs review
+          </Button>
+        </div>
+        <Field className="mt-1">
+          <FieldLabel htmlFor="sample-select" className="text-xs text-ink-2">More reference cases</FieldLabel>
+          <NativeSelect
+            id="sample-select"
+            size="sm"
+            value=""
+            disabled={disabled}
+            onChange={(e) => e.target.value && onSample(e.target.value)}
+          >
+            <NativeSelectOption value="">Choose…</NativeSelectOption>
+            {samples.map((s) => (
+              <NativeSelectOption key={s.id} value={s.id}>{s.id}: {s.purpose}</NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        <p className="text-xs text-muted-foreground">Synthetic values for testing. Nothing you enter is stored.</p>
+      </div>
+    </aside>
   );
 }

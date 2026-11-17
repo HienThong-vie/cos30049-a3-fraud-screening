@@ -1,84 +1,119 @@
 /**
- * One bubble in the chat log (K09, NFR005): the analyst's question, an assistant answer with a
- * "Template answer" tag and optional note, or an error with Retry. Text is rendered as plain
- * text, never HTML.
+ * One entry in the chat log (K09, D4, NFR005): the analyst's question, an answer labelled by its
+ * source ("Template answer" or "FraudLM model answer") with its note and disclaimer, an error
+ * with Retry, or a cancelled question with "Ask again". Text is rendered as plain text, never HTML.
  */
-import { Box, Button, Chip, Typography } from '@mui/material';
+import { Bot, FileText, RotateCw } from 'lucide-react';
 
-import { T } from '../../theme/tokens.js';
+import { Badge } from '../ui/badge.jsx';
+import { Bubble, BubbleContent } from '../ui/bubble.jsx';
+import { Button } from '../ui/button.jsx';
+import { Marker, MarkerContent } from '../ui/marker.jsx';
+import { Message, MessageContent, MessageFooter, MessageHeader } from '../ui/message.jsx';
 
 /** Safe copy per normalised error kind. */
 const ERROR_COPY = {
   network: 'The service could not be reached. Check that it is running, then try again.',
-  timeout: 'The service took too long to answer. Try again in a moment.',
+  timeout: 'No answer within two minutes. Try again, or ask a shorter question.',
   model_unavailable: 'The answer service is not available right now. Try again shortly.',
   server: 'The service had an unexpected problem. Try again.',
   unknown: 'The question did not go through. Try again.',
 };
 
+/** Label and icon per reply source. Unknown sources are shown as template answers. */
+const SOURCE = {
+  fraudlm: { label: 'FraudLM model answer', Icon: Bot },
+  template: { label: 'Template answer', Icon: FileText },
+};
+
 /**
  * @param {object} props
  * @param {object} props.message A message from useChat.
- * @param {(id: string) => void} props.onRetry Resends a failed question.
+ * @param {(id: string) => void} props.onRetry Resends a failed or cancelled question.
  * @param {boolean} props.disabled True while another request runs.
- * @returns {JSX.Element} The bubble.
+ * @returns {JSX.Element} The entry.
  */
 export default function ChatMessage({ message, onRetry, disabled }) {
   if (message.role === 'user') {
     return (
-      <Box sx={{ alignSelf: 'flex-end', maxWidth: '88%', bgcolor: T.primaryTint, borderRadius: 2, px: 1.5, py: 1 }}>
-        <Typography variant="caption" sx={{ color: T.ink3, display: 'block' }}>You</Typography>
-        <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.text}</Typography>
-      </Box>
+      <Message align="end">
+        <MessageContent>
+          <MessageHeader>You</MessageHeader>
+          <Bubble variant="tinted" align="end">
+            <BubbleContent className="whitespace-pre-wrap">{message.text}</BubbleContent>
+          </Bubble>
+        </MessageContent>
+      </Message>
     );
   }
+
+  if (message.role === 'cancelled') {
+    return (
+      <Marker variant="separator" className="text-xs">
+        <MarkerContent className="flex items-center gap-2">
+          Question cancelled
+          <Button variant="link" size="sm" className="h-auto text-xs" disabled={disabled} onClick={() => onRetry(message.id)}>
+            Ask again
+          </Button>
+        </MarkerContent>
+      </Marker>
+    );
+  }
+
   if (message.role === 'error') {
     const { error } = message;
     const issues = error.kind === 'validation' ? error.issues : [];
     return (
-      <Box role="alert" sx={{ maxWidth: '100%', bgcolor: T.error.bg, border: `1px solid ${T.error.border}`, borderRadius: 2, px: 1.5, py: 1 }}>
-        <Typography variant="body2" sx={{ color: T.error.fg, fontWeight: 600 }}>
-          {error.kind === 'validation' ? 'The question was not accepted' : 'No answer received'}
-        </Typography>
-        {issues.length > 0 ? (
-          <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-            {issues.map((i) => (
-              <Typography key={`${i.field}-${i.message}`} component="li" variant="body2" sx={{ color: T.error.fg }}>
-                {i.field ? `${i.field}: ` : ''}{i.message}
-              </Typography>
-            ))}
-          </Box>
-        ) : (
-          <Typography variant="body2" sx={{ color: T.error.fg }}>{ERROR_COPY[error.kind] ?? ERROR_COPY.unknown}</Typography>
-        )}
-        {error.kind === 'validation' && (
-          <Typography variant="body2" sx={{ color: T.error.fg, mt: 0.5 }}>
-            Shorten or reword the question (500 characters at most, plain text) and send it again.
-          </Typography>
-        )}
-        {/* Why: a rejected question fails again unchanged, so only transient errors offer Retry. */}
-        {error.kind !== 'validation' && (
-          <Button size="small" color="inherit" sx={{ mt: 0.5, color: T.error.fg }} disabled={disabled} onClick={() => onRetry(message.id)}>
-            Retry
-          </Button>
-        )}
-      </Box>
+      <Message align="start">
+        <MessageContent>
+          <Bubble variant="destructive" className="max-w-full">
+            <BubbleContent role="alert" className="flex flex-col gap-1">
+              <p className="font-semibold">{error.kind === 'validation' ? 'The question was not accepted' : 'No answer received'}</p>
+              {issues.length > 0 ? (
+                <ul className="list-disc pl-4">
+                  {issues.map((i) => <li key={`${i.field}-${i.message}`}>{i.field ? `${i.field}: ` : ''}{i.message}</li>)}
+                </ul>
+              ) : (
+                <p>{ERROR_COPY[error.kind] ?? ERROR_COPY.unknown}</p>
+              )}
+              {error.kind === 'validation' && (
+                <p>Shorten or reword the question (500 characters at most, plain text) and send it again.</p>
+              )}
+              {/* Why: a rejected question fails again unchanged, so only transient errors offer Retry. */}
+              {error.kind !== 'validation' && (
+                <Button variant="outline" size="xs" className="mt-1 self-start" disabled={disabled} onClick={() => onRetry(message.id)}>
+                  <RotateCw data-icon="inline-start" aria-hidden />
+                  Retry
+                </Button>
+              )}
+            </BubbleContent>
+          </Bubble>
+        </MessageContent>
+      </Message>
     );
   }
-  const template = message.source === 'template';
+
+  const { label, Icon } = SOURCE[message.source] ?? SOURCE.template;
   return (
-    <Box sx={{ alignSelf: 'flex-start', maxWidth: '96%', bgcolor: T.surface, border: `1px solid ${T.line}`, borderRadius: 2, px: 1.5, py: 1 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5, flexWrap: 'wrap' }}>
-        <Typography variant="caption" sx={{ color: T.ink3 }}>Screening help</Typography>
-        <Chip size="small" variant="outlined" label={template ? 'Template answer' : 'Language model answer'} />
-      </Box>
-      <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.text}</Typography>
-      {message.disclaimer && (
-        <Typography variant="caption" sx={{ color: T.ink3, display: 'block', mt: 0.5 }}>{message.disclaimer}</Typography>
-      )}
-      {message.note && (
-        <Typography variant="caption" sx={{ color: T.ink3, display: 'block', mt: 0.5 }}>{message.note}</Typography>
-      )}
-    </Box>
+    <Message align="start">
+      <MessageContent>
+        <MessageHeader className="gap-2">
+          Screening help
+          <Badge variant="outline" className="font-normal">
+            <Icon aria-hidden />
+            {label}
+          </Badge>
+        </MessageHeader>
+        <Bubble variant="outline" className="max-w-full">
+          <BubbleContent className="whitespace-pre-wrap">{message.text}</BubbleContent>
+        </Bubble>
+        {(message.note || message.disclaimer) && (
+          <MessageFooter className="flex-col items-start gap-0.5 font-normal">
+            {message.note && <p>{message.note}</p>}
+            {message.disclaimer && <p>{message.disclaimer}</p>}
+          </MessageFooter>
+        )}
+      </MessageContent>
+    </Message>
   );
 }

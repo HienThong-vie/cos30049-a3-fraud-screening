@@ -1,34 +1,39 @@
 /**
- * Desktop sidebar (900 px and up): the "Workflow" group plus the "Reference" group.
+ * Desktop sidebar (900 px and up): the numbered "Workflow" steps plus the "Reference" group.
  * Serves the navigation and keyboard requirements (NFR005).
  */
-import { Box, List, ListItemButton, ListItemIcon, ListItemText, Typography } from '@mui/material';
 import { NavLink } from 'react-router-dom';
 
-import { LAYOUT, T } from '../theme/tokens.js';
+import { cn } from '@/lib/utils';
 import { REFERENCE_ITEM, WORKFLOW_ITEMS } from './navItems.js';
 
 /**
- * @param {{to: string, label: string, Icon: object, end?: boolean}} props One nav entry.
- * @returns {JSX.Element} A link styled as a list item; the active route gets aria-current.
+ * @param {{to: string, label: string, Icon: import('react').ElementType, end?: boolean, step?: string}} props One entry.
+ * @returns {JSX.Element} A link; NavLink sets aria-current="page" on the active route.
  */
-function Item({ to, label, Icon, end }) {
+function Item({ to, label, Icon, end, step }) {
   return (
-    <ListItemButton
-      component={NavLink}
+    <NavLink
       to={to}
       end={end}
-      sx={{
-        borderRadius: 1, minHeight: 40, color: T.ink2,
-        '&.active': { bgcolor: T.primaryTint, color: T.primary, fontWeight: 600 },
-      }}
+      className={({ isActive }) => cn(
+        'flex h-9 items-center gap-2.5 rounded-r-md border-l-2 border-transparent px-2.5 text-ui text-ink-2 no-underline hover:bg-secondary hover:text-foreground',
+        isActive && 'border-l-primary bg-accent font-semibold text-accent-foreground hover:bg-accent hover:text-accent-foreground',
+      )}
     >
-      <ListItemIcon sx={{ minWidth: 32, color: 'inherit' }}>
-        <Icon aria-hidden fontSize="small" />
-      </ListItemIcon>
-      <ListItemText primary={label} primaryTypographyProps={{ fontWeight: 'inherit', variant: 'body2' }} />
-    </ListItemButton>
+      <Icon aria-hidden className="size-4 shrink-0" />
+      <span className="flex-1 truncate">{label}</span>
+      {step && <span aria-hidden className="font-mono text-2xs text-muted-foreground">{step}</span>}
+    </NavLink>
   );
+}
+
+/**
+ * @param {{children: import('react').ReactNode}} props Group label text.
+ * @returns {JSX.Element} A small uppercase group label.
+ */
+function GroupLabel({ children }) {
+  return <p className="px-2.5 pb-1 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">{children}</p>;
 }
 
 /**
@@ -36,26 +41,25 @@ function Item({ to, label, Icon, end }) {
  */
 export default function SideNav() {
   return (
-    <Box
-      component="nav"
+    // The outer column stretches to the page height so the panel colour runs to the footer;
+    // the nav inside stays pinned under the top bar while the page scrolls.
+    <div className="w-(--sidebar-w) shrink-0 border-r bg-card">
+    <nav
       aria-label="Main"
-      sx={{
-        width: LAYOUT.sidebarWidth, flexShrink: 0, position: 'sticky',
-        top: LAYOUT.topBarHeight, alignSelf: 'flex-start', p: 2,
-        height: `calc(100vh - ${LAYOUT.topBarHeight}px)`, borderRight: `1px solid ${T.line}`,
-        bgcolor: T.surface,
-      }}
+      className="sticky top-(--topbar-h) flex h-[calc(100vh-var(--topbar-h))] flex-col gap-6 px-3 py-5"
     >
-      <Typography variant="overline" sx={{ color: T.ink3, px: 1 }}>Workflow</Typography>
-      <List component="div" dense disablePadding>
+      <div className="flex flex-col gap-0.5">
+        <GroupLabel>Workflow</GroupLabel>
         {WORKFLOW_ITEMS.map((i) => <Item key={i.to} {...i} />)}
-      </List>
-      <Typography variant="overline" sx={{ color: T.ink3, px: 1, display: 'block', mt: 2 }}>
-        Reference
-      </Typography>
-      <List component="div" dense disablePadding>
+      </div>
+      <div className="flex flex-col gap-0.5">
+        <GroupLabel>Reference</GroupLabel>
         <Item {...REFERENCE_ITEM} />
-      </List>
-    </Box>
+      </div>
+      <p className="mt-auto px-2.5 text-xs leading-relaxed text-muted-foreground">
+        Decision support only. A fraud analyst reviews every case and makes the decision.
+      </p>
+    </nav>
+    </div>
   );
 }

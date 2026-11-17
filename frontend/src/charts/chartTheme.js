@@ -1,6 +1,7 @@
 /**
  * Shared Plotly layout and config for the insight charts (style guide section 8, chart plan
- * section 0): navy primary series, ochre fraud series, slate neutrals, hairline grid, IBM Plex.
+ * section 0): navy primary series, ochre fraud series, slate neutrals, hairline grid, IBM Plex,
+ * an ink tooltip and a quiet modebar, matching the console's flat panels.
  */
 import { MONO, SANS, T } from '../theme/tokens.js';
 
@@ -61,12 +62,15 @@ export function baseLayout(extra = {}) {
   return {
     autosize: true,
     height: 300,
-    margin: { l: 56, r: 56, t: 16, b: 56 },
+    margin: { l: 52, r: 52, t: 12, b: 52 },
     font: { family: SANS, size: 12, color: T.ink2 },
     paper_bgcolor: 'rgba(0,0,0,0)',
-    plot_bgcolor: '#FFFFFF',
-    hoverlabel: { font: { family: MONO, size: 12 }, align: 'left' },
-    legend: { orientation: 'h', y: -0.3, x: 0 },
+    plot_bgcolor: T.surface,
+    // Ink tooltip with light figures in Plex Mono (14.48:1), like the app's other tooltips.
+    hoverlabel: { bgcolor: T.ink, bordercolor: T.ink, font: { family: MONO, size: 12, color: '#E2E8F0' }, align: 'left' },
+    // The modebar stays visible but quiet: slate icons, navy when active, no background.
+    modebar: { bgcolor: 'rgba(0,0,0,0)', color: T.ink3, activecolor: T.primary },
+    legend: { orientation: 'h', y: -0.28, x: 0, font: { size: 12, color: T.ink2 } },
     transition: { duration: 0 },
     ...extra,
   };
@@ -81,10 +85,14 @@ export function baseLayout(extra = {}) {
  */
 export function axis(title, extra = {}) {
   return {
-    title: { text: title, standoff: 8 },
+    title: { text: title, standoff: 8, font: { size: 12, color: T.ink2 } },
+    tickfont: { family: MONO, size: 11, color: T.ink3 },
     gridcolor: COLORS.grid,
     linecolor: T.lineStrong,
     zerolinecolor: T.lineStrong,
+    ticks: 'outside',
+    tickcolor: T.lineStrong,
+    ticklen: 4,
     ...extra,
   };
 }

@@ -3,15 +3,13 @@
  * five-field context payload, history-id context, error states with Retry, the 500-character
  * limit and the accessible log. The API module is mocked.
  */
-import { ThemeProvider } from '@mui/material';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { sendChat } from '../../api/chat.js';
 import { getPredictions } from '../../api/predictions.js';
 import useChat from '../../hooks/useChat.js';
-import theme from '../../theme/theme.js';
 import ChatPanel from './ChatPanel.jsx';
 
 vi.mock('../../api/chat.js', async (orig) => ({ ...(await orig()), sendChat: vi.fn() }));
@@ -38,7 +36,7 @@ function Host({ open = null }) {
 }
 
 /** Render the panel inside the theme. */
-const setup = (open) => render(<ThemeProvider theme={theme}><Host open={open} /></ThemeProvider>);
+const setup = (open) => render(<><Host open={open} /></>);
 
 beforeEach(() => {
   vi.mocked(sendChat).mockReset().mockResolvedValue(reply);
@@ -77,7 +75,7 @@ describe('Chat panel', () => {
     const user = userEvent.setup();
     setup();
     const group = screen.getByRole('group', { name: 'Suggested questions' });
-    expect(group.querySelectorAll('.MuiChip-root').length).toBeGreaterThanOrEqual(8);
+    expect(within(group).getAllByRole('button').length).toBeGreaterThanOrEqual(8);
     await user.click(screen.getByRole('button', { name: 'What is the review threshold?' }));
     expect(sendChat).toHaveBeenCalledWith({ message: 'What is the review threshold?' }, expect.anything());
   });
