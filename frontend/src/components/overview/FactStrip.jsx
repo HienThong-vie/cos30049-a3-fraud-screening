@@ -33,15 +33,19 @@ function Tile({ label, value, note, loading }) {
  * @param {object|null} props.schema GET /api/schema body, or null.
  * @param {boolean} props.loadingStats True while the monthly stats load.
  * @param {boolean} props.loadingSchema True while the schema loads.
+ * @param {object|null} [props.model] GET /api/model body, or null while loading or failed.
+ * @param {boolean} [props.loadingModel] True while the model card loads.
  * @returns {JSX.Element} The four tiles.
  */
-export default function FactStrip({ totals, schema, loadingStats, loadingSchema }) {
+export default function FactStrip({ totals, schema, loadingStats, loadingSchema, model = null, loadingModel = false }) {
+  // Headline budget row: its tp and fraud_cases give "found of total"; PR-AUC is the same at every budget.
+  const head = model?.budgets.find((b) => b.fpr_budget === model.headline_budget) ?? null;
   const range = (r) => `${r[0]}–${r[1]}`;
   return (
     <Box
       component="dl"
       aria-label="Dataset facts"
-      sx={{ display: 'grid', gap: 1.5, m: 0, mb: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' } }}
+      sx={{ display: 'grid', gap: 1.5, m: 0, mb: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))', lg: 'repeat(6, minmax(0, 1fr))' } }}
     >
       <Tile
         label="Applications"
@@ -66,6 +70,18 @@ export default function FactStrip({ totals, schema, loadingStats, loadingSchema 
         loading={loadingStats}
         value={totals ? range([totals.devRange[0], totals.testRange[1]]) : '–'}
         note={totals ? `Development ${range(totals.devRange)}, test ${range(totals.testRange)}` : 'Not available'}
+      />
+      <Tile
+        label="Fraud cases found"
+        loading={loadingModel}
+        value={head ? `${fmtInt(head.tp)} of ${fmtInt(head.fraud_cases)}` : '–'}
+        note={head ? `at the ${head.label}, test months 6–7` : 'Not available'}
+      />
+      <Tile
+        label="PR-AUC"
+        loading={loadingModel}
+        value={head ? head.pr_auc.toFixed(4) : '–'}
+        note={head ? 'test months 6–7, exploratory' : 'Not available'}
       />
     </Box>
   );

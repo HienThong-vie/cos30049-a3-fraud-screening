@@ -1,0 +1,182 @@
+/**
+ * Chat panel tests (K09, FR009, NFR004, NFR005): sending and replies, suggestion chips, the
+ * five-field context payload, history-id context, error states with Retry, the 500-character
+ * limit and the accessible log. The API module is mocked.
+ */
+import { ThemeProvider } from '@mui/material';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { sendChat } from '../../api/chat.js';
+import { getPredictions } from '../../api/predictions.js';
+import useChat from '../../hooks/useChat.js';
+import theme from '../../theme/theme.js';
+import ChatPanel from './ChatPanel.jsx';
+
+vi.mock('../../api/chat.js', async (orig) => ({ ...(await orig()), sendChat: vi.fn() }));
+vi.mock('../../api/predictions.js', () => ({ getPredictions: vi.fn() }));
+
+const reply = { reply: 'The model score ranks applications.', source: 'template', intent: 'score', sources: [], note: null, disclaimer: 'x' };
+
+const result = {
+  id: 'abc',
+  score: 0.4123,
+  threshold: 0.3008,
+  fpr_budget: 0.05,
+  label: 'Needs review',
+  notice: 'Decision support only.',
+  model_version: 'v4',
+  scored_at: '2026-11-17T00:00:00Z',
+  factors: [{ field: 'velocity_6h', label: 'Velocity', direction: 'increases', contribution: 0.42 }],
+};
+
+/** Host that owns the chat state the way AppShell does. */
+function Host({ open = null }) {
+  const chat = useChat();
+  return <ChatPanel chat={chat} result={open} />;
+}
+
+/** Render the panel inside the theme. */
+const setup = (open) => render(<ThemeProvider theme={theme}><Host open={open} /></ThemeProvider>);
+
+beforeEach(() => {
+  vi.mocked(sendChat).mockReset().mockResolvedValue(reply);
+  vi.mocked(getPredictions).mockReset().mockResolvedValue([]);
+});
+
+describe('Chat panel', () => {
+  it('sends a typed question with Enter and shows the reply with a Template answer tag', async () => {
+    const user = userEvent.setup();
+    setup();
+    expect(screen.getByRole('log')).toHaveAttribute('aria-live', 'polite');
+    await user.type(screen.getByLabelText('Your question'), 'What is the threshold?{Enter}');
+    expect(sendChat).toHaveBeenCalledWith({ message: 'What is the threshold?' }, expect.anything());
+    expect(await screen.findByText('The model score ranks applications.')).toBeInTheDocument();
+    expect(screen.getByText('Template answer')).toBeInTheDocument();
+    expect(screen.getByLabelText('Your question')).toHaveValue('');
+  });
+
+  it('keeps a new line on Shift+Enter without sending', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.type(screen.getByLabelText('Your question'), 'a{Shift>}{Enter}{/Shift}b');
+    expect(sendChat).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Your question')).toHaveValue('a\nb');
+  });
+
+  it('shows the note of an answer when the service gives one', async () => {
+    vi.mocked(sendChat).mockResolvedValue({ ...reply, note: 'Language model was unavailable.' });
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole('button', { name: 'Is the model fair?' }));
+    expect(await screen.findByText('Language model was unavailable.')).toBeInTheDocument();
+  });
+
+  it('offers a chip for each supported intent and sends its text', async () => {
+    const user = userEvent.setup();
+    setup();
+    const group = screen.getByRole('group', { name: 'Suggested questions' });
+    expect(group.querySelectorAll('.MuiChip-root').length).toBeGreaterThanOrEqual(8);
+    await user.click(screen.getByRole('button', { name: 'What is the review threshold?' }));
+    expect(sendChat).toHaveBeenCalledWith({ message: 'What is the review threshold?' }, expect.anything());
+  });
+
+  it('sends only the five summary fields as context when a result is open', async () => {
+    const user = userEvent.setup();
+    setup(result);
+    await user.click(screen.getByRole('button', { name: 'Why this result?' }));
+    const body = vi.mocked(sendChat).mock.calls[0][0];
+    expect(Object.keys(body.context).sort()).toEqual(['factors', 'fpr_budget', 'label', 'score', 'threshold']);
+    expect(body.context.factors).toEqual([{ field: 'velocity_6h', direction: 'increases', contribution: 0.42 }]);
+    expect(body.prediction_id).toBeUndefined();
+    expect(screen.queryByRole('button', { name: 'Ask about my last result' })).not.toBeInTheDocument();
+  });
+
+  it('sends the latest history id for "Ask about my last result" and no context', async () => {
+    vi.mocked(getPredictions).mockResolvedValue([{ id: 'hist-1' }]);
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole('button', { name: 'Ask about my last result' }));
+    await waitFor(() => expect(sendChat).toHaveBeenCalled());
+    expect(vi.mocked(sendChat).mock.calls[0][0]).toEqual({ message: 'Why this result?', prediction_id: 'hist-1' });
+  });
+
+  it('says so when there is no last result', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole('button', { name: 'Ask about my last result' }));
+    expect(await screen.findByText(/no result in this session yet/i)).toBeInTheDocument();
+    expect(sendChat).not.toHaveBeenCalled();
+  });
+
+  it('shows a network error and recovers with Retry', async () => {
+    vi.mocked(sendChat).mockRejectedValueOnce({ kind: 'network', status: null, message: 'x', issues: [] });
+    const user = userEvent.setup();
+    setup();
+    await user.type(screen.getByLabelText('Your question'), 'Hello{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be reached');
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('The model score ranks applications.')).toBeInTheDocument();
+    expect(sendChat).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(sendChat).mock.calls[1][0]).toEqual({ message: 'Hello' });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows 422 field messages without a Retry button', async () => {
+    vi.mocked(sendChat).mockRejectedValueOnce({
+      kind: 'validation', status: 422, message: 'x', issues: [{ field: 'context', message: 'threshold does not match' }],
+    });
+    const user = userEvent.setup();
+    setup();
+    await user.type(screen.getByLabelText('Your question'), 'Hi{Enter}');
+    expect(await screen.findByText(/threshold does not match/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+  });
+
+  it('shows Thinking while waiting and a 503 message with Retry', async () => {
+    let rejectIt;
+    vi.mocked(sendChat).mockReturnValueOnce(new Promise((_, rej) => { rejectIt = rej; }));
+    const user = userEvent.setup();
+    setup();
+    await user.type(screen.getByLabelText('Your question'), 'Hi{Enter}');
+    expect(screen.getByText('Thinking…')).toBeInTheDocument();
+    rejectIt({ kind: 'model_unavailable', status: 503, message: 'x', issues: [] });
+    expect(await screen.findByText(/not available right now/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
+  });
+
+  it('shows Still working after 3 seconds', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.mocked(sendChat).mockReturnValueOnce(new Promise(() => {}));
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      setup();
+      await user.type(screen.getByLabelText('Your question'), 'Hi{Enter}');
+      await vi.advanceTimersByTimeAsync(3100);
+      expect(screen.getByText(/Still working/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('limits a question to 500 characters and shows a counter', async () => {
+    const user = userEvent.setup();
+    setup();
+    const box = screen.getByLabelText('Your question');
+    expect(box).toHaveAttribute('maxlength', '500');
+    await user.click(box);
+    await user.paste('x'.repeat(520));
+    expect(box.value).toHaveLength(500);
+    expect(screen.getByText('500/500')).toBeInTheDocument();
+  });
+
+  it('never writes the conversation to browser storage', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.type(screen.getByLabelText('Your question'), 'Hello{Enter}');
+    await screen.findByText('The model score ranks applications.');
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  });
+});

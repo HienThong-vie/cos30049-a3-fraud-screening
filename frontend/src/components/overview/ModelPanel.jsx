@@ -31,6 +31,8 @@ export default function ModelPanel({ status, model, error, onRetry }) {
   } else if (status === 'error') {
     body = <ErrorNotice error={error} what="load the model card" onRetry={onRetry} />;
   } else {
+    // Headline budget row: tp and fraud_cases give "found of total"; PR-AUC and ROC-AUC are shared by every budget.
+    const head = model.budgets.find((b) => b.fpr_budget === model.headline_budget) ?? model.budgets[0];
     body = (
       <>
         <Typography variant="body2" sx={{ color: T.ink2 }}>
@@ -40,7 +42,8 @@ export default function ModelPanel({ status, model, error, onRetry }) {
         <TableContainer tabIndex={0} role="region" aria-label="Thresholds and test-month results, scrollable" sx={{ mt: 1.5 }}>
           <Table size="small" aria-label="Review threshold and test-month results by budget" sx={{ minWidth: 520 }}>
             <caption style={{ captionSide: 'bottom', textAlign: 'left', padding: '8px 0', color: T.ink3, fontSize: 12 }}>
-              Test months 6 to 7. These months were inspected during development, so treat the figures as exploratory.
+              PR-AUC {head.pr_auc.toFixed(4)}, ROC-AUC {head.roc_auc.toFixed(4)}. At the {head.label}, {head.tp.toLocaleString('en-US')} of{' '}
+              {head.fraud_cases.toLocaleString('en-US')} fraud cases were found. Test months 6 to 7. These months were inspected during development, so treat the figures as exploratory.
             </caption>
             <TableHead>
               <TableRow>

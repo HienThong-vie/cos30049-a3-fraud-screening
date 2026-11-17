@@ -7,9 +7,12 @@ import { keyframes } from '@mui/system';
 import { useEffect, useRef } from 'react';
 import { Outlet, useLocation, useSearchParams } from 'react-router-dom';
 
+import useChat from '../hooks/useChat.js';
 import useHealth from '../hooks/useHealth.js';
 import useHistory from '../hooks/useHistory.js';
 import { LAYOUT, T } from '../theme/tokens.js';
+import { useCurrentResult } from '../utils/currentResult.js';
+import ChatPanel from './chat/ChatPanel.jsx';
 import HistoryPanel from './history/HistoryPanel.jsx';
 import BottomNav from './BottomNav.jsx';
 import Footer from './Footer.jsx';
@@ -32,6 +35,9 @@ export default function AppShell() {
   // Count for the top-bar "History (n)" label; it refreshes when a prediction is recorded or deleted.
   const history = useHistory();
   const historyCount = history.status === 'ready' ? history.items.length : null;
+  // Held here, not in the drawer, so the conversation survives closing and reopening the panel.
+  const chat = useChat();
+  const openResult = useCurrentResult();
   const wide = useMediaQuery((t) => t.breakpoints.up('md'));
   const small = useMediaQuery((t) => t.breakpoints.down('sm'));
   const { pathname } = useLocation();
@@ -88,10 +94,8 @@ export default function AppShell() {
       <SlotDrawer open={panel === 'history'} title="Session history" onClose={closePanel}>
         <HistoryPanel onNavigate={closePanel} />
       </SlotDrawer>
-      <SlotDrawer open={panel === 'chat'} title="Ask about the tool" onClose={closePanel}>
-        <Typography variant="body2" sx={{ color: T.ink3 }}>
-          Optional chat panel arrives with task K09.
-        </Typography>
+      <SlotDrawer open={panel === 'chat'} title="Ask about the tool" onClose={closePanel} flush>
+        <ChatPanel chat={chat} result={openResult} />
       </SlotDrawer>
     </Box>
     </ToastProvider>
