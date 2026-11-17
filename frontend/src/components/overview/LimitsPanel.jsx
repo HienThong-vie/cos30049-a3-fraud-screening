@@ -2,11 +2,12 @@
  * "Limits to keep in mind" panel of S01 (OOS03, OOS07, NFR004): what the tool does and does not
  * do, then the fairness note and limitations list from GET /api/model.
  */
-import { ReportProblemOutlined } from '@mui/icons-material';
-import { Alert, AlertTitle, Box, Paper, Skeleton, Typography } from '@mui/material';
+import { TriangleAlert } from 'lucide-react';
 
-import { T } from '../../theme/tokens.js';
 import ErrorNotice from '../ErrorNotice.jsx';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert.jsx';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card.jsx';
+import { Skeleton } from '../ui/skeleton.jsx';
 
 const DOES = ['Scores one synthetic application at a time.', 'Shows the review threshold and the top factors behind the score.'];
 const DOES_NOT = ['It never approves, rejects or blocks an application.', 'A person makes every decision.'];
@@ -19,12 +20,12 @@ const DOES_NOT = ['It never approves, rejects or blocks an application.', 'A per
  */
 function Bullets({ title, items }) {
   return (
-    <Box>
-      <Typography variant="h3" component="h3">{title}</Typography>
-      <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5 }}>
-        {items.map((t) => <Typography key={t} component="li" variant="body2" sx={{ color: T.ink2 }}>{t}</Typography>)}
-      </Box>
-    </Box>
+    <div className="flex flex-col gap-1">
+      <h3 className="text-ui font-semibold">{title}</h3>
+      <ul className="flex list-disc flex-col gap-0.5 pl-4 text-ui text-ink-2">
+        {items.map((t) => <li key={t}>{t}</li>)}
+      </ul>
+    </div>
   );
 }
 
@@ -38,37 +39,34 @@ function Bullets({ title, items }) {
  */
 export default function LimitsPanel({ status, model, error, onRetry }) {
   let dynamic;
-  if (status === 'loading') dynamic = <Skeleton variant="rounded" height={120} aria-label="Loading limits" />;
+  if (status === 'loading') dynamic = <Skeleton aria-label="Loading limits" className="h-32 rounded-md" />;
   else if (status === 'error') dynamic = <ErrorNotice error={error} what="load the limits" onRetry={onRetry} />;
   else {
     dynamic = (
       <>
-        <Alert
-          severity="warning"
-          role="note"
-          icon={<ReportProblemOutlined />}
-          // Why: the default warning text is pale on the tint; the review ink on the review tint is about 7:1.
-          sx={{ bgcolor: T.review.bg, color: T.review.fg, border: `1px solid ${T.review.border}`, '& .MuiAlert-icon': { color: T.review.fg } }}
-        >
+        <Alert role="note" variant="warning">
+          <TriangleAlert aria-hidden />
           <AlertTitle>Unequal false alarms by age</AlertTitle>
-          {model.fairness_note}
+          <AlertDescription><p>{model.fairness_note}</p></AlertDescription>
         </Alert>
-        <Box component="ul" sx={{ mt: 1.5, mb: 0, pl: 2.5 }}>
-          {model.limitations.map((l) => (
-            <Typography key={l} component="li" variant="body2" sx={{ color: T.ink2, mb: 0.5 }}>{l}</Typography>
-          ))}
-        </Box>
+        <ul className="flex list-disc flex-col gap-1 pl-4 text-ui text-ink-2">
+          {model.limitations.map((l) => <li key={l}>{l}</li>)}
+        </ul>
       </>
     );
   }
   return (
-    <Paper component="section" aria-labelledby="limits-heading" sx={{ p: { xs: 2, sm: 2.5 }, border: `1px solid ${T.line}`, borderRadius: 2 }}>
-      <Typography id="limits-heading" variant="h2" component="h2" sx={{ mb: 1 }}>Limits to keep in mind</Typography>
-      <Box sx={{ display: 'grid', gap: 1.5, mb: 2 }}>
-        <Bullets title="What this tool does" items={DOES} />
-        <Bullets title="What it does not do" items={DOES_NOT} />
-      </Box>
-      {dynamic}
-    </Paper>
+    <Card role="region" aria-labelledby="limits-heading">
+      <CardHeader>
+        <CardTitle id="limits-heading" role="heading" aria-level={2}>Limits to keep in mind</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+          <Bullets title="What this tool does" items={DOES} />
+          <Bullets title="What it does not do" items={DOES_NOT} />
+        </div>
+        {dynamic}
+      </CardContent>
+    </Card>
   );
 }

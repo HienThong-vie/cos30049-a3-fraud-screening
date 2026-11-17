@@ -4,39 +4,19 @@
  * model score, label and top factors next to the submitted ones, with the score difference.
  * The what-if copy is scored with record:false and never stored.
  */
-import {
-  ArrowDownwardOutlined, ArrowUpwardOutlined, FlagOutlined, RemoveCircleOutline, TrendingDown, TrendingFlat, TrendingUp,
-} from '@mui/icons-material';
-import { Box, Button, Paper, Skeleton, TextField, Typography } from '@mui/material';
+import { ArrowDown, ArrowUp, MoveRight, TrendingDown, TrendingUp, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 
+import { cn } from '@/lib/utils';
 import useWhatIf, { MAX_EDITS } from '../../hooks/useWhatIf.js';
-import { MONO, T } from '../../theme/tokens.js';
 import FieldControl from '../assess/FieldControl.jsx';
 import ErrorNotice from '../ErrorNotice.jsx';
-
-/**
- * Label with icon and text (never colour alone).
- *
- * @param {{label: string}} props The review label from the API.
- * @returns {JSX.Element} A small badge.
- */
-function LabelBadge({ label }) {
-  const review = label === 'Needs review';
-  const tone = review ? T.review : T.below;
-  const Icon = review ? FlagOutlined : RemoveCircleOutline;
-  return (
-    <Box
-      sx={{
-        display: 'inline-flex', alignItems: 'center', gap: 0.5, px: 1, py: 0.25, borderRadius: 1,
-        bgcolor: tone.bg, color: tone.fg, border: `1px solid ${tone.border}`, fontSize: 13, fontWeight: 600,
-      }}
-    >
-      <Icon sx={{ fontSize: 16 }} aria-hidden />
-      {label}
-    </Box>
-  );
-}
+import LabelBadge from '../LabelBadge.jsx';
+import { Button } from '../ui/button.jsx';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../ui/card.jsx';
+import { Field, FieldDescription, FieldLabel } from '../ui/field.jsx';
+import { NativeSelect, NativeSelectOption } from '../ui/native-select.jsx';
+import { Skeleton } from '../ui/skeleton.jsx';
 
 /**
  * Compact top-three list of factors with a direction arrow and word.
@@ -45,20 +25,20 @@ function LabelBadge({ label }) {
  * @returns {JSX.Element} The list.
  */
 function TopFactors({ factors }) {
-  if (!factors?.length) return <Typography variant="body2" sx={{ color: T.ink3 }}>No single input stood out.</Typography>;
+  if (!factors?.length) return <p className="text-ui text-muted-foreground">No single input stood out.</p>;
   return (
-    <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 0.25 }}>
+    <ul className="flex flex-col gap-0.5">
       {factors.slice(0, 3).map((f) => {
         const up = f.direction === 'increases';
-        const Arrow = up ? ArrowUpwardOutlined : ArrowDownwardOutlined;
+        const Arrow = up ? ArrowUp : ArrowDown;
         return (
-          <Typography key={f.field} component="li" variant="body2" sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}>
-            <Arrow sx={{ fontSize: 16 }} aria-hidden />
+          <li key={f.field} className="flex items-center gap-1 text-ui">
+            <Arrow aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
             {f.label} ({up ? 'raises' : 'lowers'})
-          </Typography>
+          </li>
         );
       })}
-    </Box>
+    </ul>
   );
 }
 
@@ -70,14 +50,14 @@ function TopFactors({ factors }) {
  */
 function Column({ title, result, busy = false }) {
   return (
-    <Box sx={{ opacity: busy ? 0.6 : 1 }}>
-      <Typography variant="body2" sx={{ color: T.ink3 }}>{title}</Typography>
-      <Typography sx={{ fontFamily: MONO, fontSize: '1.5rem', fontWeight: 500 }} data-testid={`${title}-score`}>
+    <div className={cn('flex min-w-0 flex-col gap-2 rounded-md border bg-background p-3 transition-opacity', busy && 'opacity-60')}>
+      <p className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
+      <p className="font-mono text-2xl leading-none font-medium tabular-nums" data-testid={`${title}-score`}>
         {Number(result.score).toFixed(3)}
-      </Typography>
+      </p>
       <LabelBadge label={result.label} />
-      <Box sx={{ mt: 1 }}><TopFactors factors={result.factors} /></Box>
-    </Box>
+      <TopFactors factors={result.factors} />
+    </div>
   );
 }
 
@@ -88,7 +68,7 @@ function Column({ title, result, busy = false }) {
  */
 function deltaInfo(diff, original) {
   const size = Math.abs(diff).toFixed(3);
-  if (size === '0.000') return { text: `No change from the submitted ${Number(original).toFixed(3)}`, Icon: TrendingFlat };
+  if (size === '0.000') return { text: `No change from the submitted ${Number(original).toFixed(3)}`, Icon: MoveRight };
   return diff > 0
     ? { text: `${size} higher than the submitted ${Number(original).toFixed(3)}`, Icon: TrendingUp }
     : { text: `${size} lower than the submitted ${Number(original).toFixed(3)}`, Icon: TrendingDown };
@@ -113,92 +93,106 @@ export default function WhatIfPanel({ result, fields, draft, delayMs }) {
   const delta = next ? deltaInfo(next.score - result.score, result.score) : null;
 
   return (
-    <Paper component="section" aria-label="Try a change" sx={{ p: { xs: 2, sm: 2.5 }, border: `1px solid ${T.line}`, borderRadius: 2 }}>
-      <Typography variant="h2" component="h2">Try a change</Typography>
-      <Typography variant="body2" sx={{ color: T.ink3, mt: 0.5 }}>
-        What would the model score be if one of the entries were different? Pick up to {MAX_EDITS} inputs.
-      </Typography>
+    <Card role="region" aria-labelledby="whatif-heading">
+      <CardHeader>
+        <CardTitle id="whatif-heading" role="heading" aria-level={2}>Try a change</CardTitle>
+        <CardDescription>
+          What would the model score be if one of the entries were different? Pick up to {MAX_EDITS} inputs.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {!draft ? (
+          <p role="status" className="text-ui">
+            The submitted entries are no longer in this tab, so a change cannot be tried. Use Edit and resubmit to enter the application again.
+          </p>
+        ) : (
+          <>
+            <Field data-disabled={full || undefined}>
+              <FieldLabel htmlFor="whatif-pick" className="text-ui">Input to change</FieldLabel>
+              <NativeSelect
+                id="whatif-pick"
+                value=""
+                disabled={full}
+                onChange={(e) => e.target.value && w.addEdit(e.target.value)}
+                aria-describedby={full ? 'whatif-full' : undefined}
+              >
+                <NativeSelectOption value="">{w.edits.length ? 'Add another input…' : 'Choose an input…'}</NativeSelectOption>
+                {options.map((f) => <NativeSelectOption key={f.name} value={f.name}>{f.label}</NativeSelectOption>)}
+              </NativeSelect>
+              {full && (
+                <FieldDescription id="whatif-full">
+                  You can change up to {MAX_EDITS} inputs at once. Remove one to pick another.
+                </FieldDescription>
+              )}
+            </Field>
 
-      {!draft ? (
-        <Typography variant="body2" role="status" sx={{ mt: 1.5 }}>
-          The submitted entries are no longer in this tab, so a change cannot be tried. Use Edit and resubmit to enter the application again.
-        </Typography>
-      ) : (
-        <>
-          <TextField
-            select
-            fullWidth
-            size="small"
-            label="Input to change"
-            value=""
-            disabled={full}
-            onChange={(e) => e.target.value && w.addEdit(e.target.value)}
-            SelectProps={{ native: true }}
-            InputLabelProps={{ shrink: true }}
-            helperText={full ? `You can change up to ${MAX_EDITS} inputs at once. Remove one to pick another.` : undefined}
-            sx={{ mt: 1.5 }}
-          >
-            <option value="">{w.edits.length ? 'Add another input…' : 'Choose an input…'}</option>
-            {options.map((f) => <option key={f.name} value={f.name}>{f.label}</option>)}
-          </TextField>
+            {w.edits.map((e) => {
+              const f = byName[e.name];
+              const submitted = draft.notRecorded?.[e.name] ? 'Not recorded' : draft.values?.[e.name];
+              return (
+                <div key={e.name} className="flex flex-col gap-1.5 border-t pt-3">
+                  <FieldControl
+                    field={f}
+                    value={e.raw}
+                    notRecorded={e.notRecorded}
+                    error={touched[e.name] ? w.errors[e.name] : undefined}
+                    disabled={false}
+                    onChange={w.setRaw}
+                    onBlur={(name) => setTouched((t) => ({ ...t, [name]: true }))}
+                    onNotRecorded={w.setNotRecorded}
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-xs text-muted-foreground">
+                      Submitted value: <span className="font-mono text-foreground">{submitted === '' ? 'blank' : submitted}</span>
+                    </p>
+                    <Button
+                      variant="link"
+                      size="sm"
+                      onClick={() => w.removeEdit(e.name)}
+                      aria-label={`Back to submitted value for ${f.label}`}
+                    >
+                      Back to submitted value
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
 
-          {w.edits.map((e) => {
-            const f = byName[e.name];
-            const submitted = draft.notRecorded?.[e.name] ? 'Not recorded' : draft.values?.[e.name];
-            return (
-              <Box key={e.name} sx={{ mt: 2, pt: 1.5, borderTop: `1px solid ${T.line}` }}>
-                <FieldControl
-                  field={f}
-                  value={e.raw}
-                  notRecorded={e.notRecorded}
-                  error={touched[e.name] ? w.errors[e.name] : undefined}
-                  disabled={false}
-                  onChange={w.setRaw}
-                  onBlur={(name) => setTouched((t) => ({ ...t, [name]: true }))}
-                  onNotRecorded={w.setNotRecorded}
-                />
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5, flexWrap: 'wrap' }}>
-                  <Typography variant="caption" sx={{ color: T.ink3 }}>
-                    Submitted value: <span className="mono">{submitted === '' ? 'blank' : submitted}</span>
-                  </Typography>
-                  <Button size="small" variant="text" onClick={() => w.removeEdit(e.name)} aria-label={`Back to submitted value for ${f.label}`}>
-                    Back to submitted value
-                  </Button>
-                </Box>
-              </Box>
-            );
-          })}
-
-          {w.edits.length > 0 && (
-            <Box sx={{ mt: 2 }}>
-              <Button variant="outlined" size="small" onClick={() => { w.reset(); setTouched({}); }}>Reset what-if</Button>
-            </Box>
-          )}
-
-          <Box aria-live="polite" sx={{ mt: 2 }}>
-            {status === 'pending' && !next && <Skeleton variant="rounded" height={96} aria-label="Re-scoring" />}
-            {status === 'error' && (
-              <ErrorNotice error={error} what="re-score" onRetry={w.retry} note="The submitted result is untouched." />
-            )}
-            {next && status !== 'error' && (
-              <Box>
-                <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
-                  <Column title="Submitted" result={result} />
-                  <Column title="With your change" result={next} busy={status === 'pending'} />
-                </Box>
-                <Typography sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1.5, fontWeight: 600 }} data-testid="delta">
-                  <delta.Icon fontSize="small" aria-hidden />
-                  {delta.text}
-                </Typography>
-                {status === 'pending' && <Typography variant="caption" sx={{ color: T.ink3 }}>Updating…</Typography>}
-              </Box>
-            )}
-          </Box>
-          <Typography variant="caption" component="p" sx={{ color: T.ink3, mt: 1.5 }}>
+            <div aria-live="polite" className="flex flex-col gap-2">
+              {status === 'pending' && !next && <Skeleton aria-label="Re-scoring" className="h-28 rounded-md" />}
+              {status === 'error' && (
+                <ErrorNotice error={error} what="re-score" onRetry={w.retry} note="The submitted result is untouched." />
+              )}
+              {next && status !== 'error' && (
+                <>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Column title="Submitted" result={result} />
+                    <Column title="With your change" result={next} busy={status === 'pending'} />
+                  </div>
+                  <p className="flex items-center gap-1.5 text-sm font-semibold" data-testid="delta">
+                    <delta.Icon aria-hidden className="size-4" />
+                    {delta.text}
+                  </p>
+                  {status === 'pending' && <p className="text-xs text-muted-foreground">Updating…</p>}
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </CardContent>
+      {draft && (
+        <CardFooter className="justify-between border-t">
+          <p className="max-w-prose text-xs text-muted-foreground">
             Re-scores shortly after you stop typing. What-if scores are not added to the history and the entries are not stored.
-          </Typography>
-        </>
+          </p>
+          {w.edits.length > 0 && (
+            <Button variant="outline" size="sm" onClick={() => { w.reset(); setTouched({}); }}>
+              <Undo2 data-icon="inline-start" aria-hidden />
+              Reset what-if
+            </Button>
+          )}
+        </CardFooter>
       )}
-    </Paper>
+    </Card>
   );
 }

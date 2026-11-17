@@ -3,7 +3,6 @@
  * the loading, partial-failure and total-failure states each offer a recovery action, and the
  * decision-support and synthetic-data wording is present.
  */
-import { ThemeProvider } from '@mui/material';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,7 +12,6 @@ import { getModelCard } from '../api/model.js';
 import { getSchema } from '../api/schema.js';
 import { getMonthlyStats } from '../api/stats.js';
 import schemaFixture from '../test/schemaFixture.json';
-import theme from '../theme/theme.js';
 import OverviewPage from './OverviewPage.jsx';
 
 vi.mock('../api/model.js', () => ({ getModelCard: vi.fn() }));
@@ -50,9 +48,7 @@ const networkError = { kind: 'network', status: null, message: 'x', issues: [] }
 /** Render the page inside the providers the app uses. */
 function setup() {
   return render(
-    <ThemeProvider theme={theme}>
-      <MemoryRouter><OverviewPage /></MemoryRouter>
-    </ThemeProvider>,
+      <MemoryRouter><OverviewPage /></MemoryRouter>,
   );
 }
 

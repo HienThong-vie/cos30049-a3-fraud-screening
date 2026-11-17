@@ -2,10 +2,10 @@
  * Health indicator for the top bar: a dot or icon plus a text label, never colour alone.
  * Announces changes politely and offers Retry when the service is unreachable (FR010, NFR005).
  */
-import { CloudOffOutlined, ReportProblemOutlined } from '@mui/icons-material';
-import { Box, Button, CircularProgress, Tooltip, Typography } from '@mui/material';
+import { CloudOff, LoaderCircle, TriangleAlert } from 'lucide-react';
 
-import { T } from '../theme/tokens.js';
+import { Button } from './ui/button.jsx';
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip.jsx';
 
 const LABELS = {
   checking: 'Checking service…',
@@ -15,46 +15,44 @@ const LABELS = {
 };
 
 /**
+ * @param {{state: string}} props Current health state.
+ * @returns {JSX.Element} The icon for the state; aria-hidden because the text carries the meaning.
+ */
+function StateIcon({ state }) {
+  if (state === 'checking') return <LoaderCircle aria-hidden className="size-3.5 animate-spin text-muted-foreground" />;
+  if (state === 'ready') return <span aria-hidden className="size-2 rounded-full bg-health-ok" />;
+  if (state === 'model_unavailable') return <TriangleAlert aria-hidden className="size-4 text-review" />;
+  return <CloudOff aria-hidden className="size-4 text-destructive" />;
+}
+
+/**
  * @param {object} props
  * @param {'checking'|'ready'|'model_unavailable'|'unreachable'} props.state Current health.
  * @param {() => void} props.onRetry Called when the user presses Retry.
- * @param {boolean} props.showText Show the text label (hidden on very small screens, but
- *   kept as the accessible name).
- * @returns {JSX.Element} The indicator.
+ * @returns {JSX.Element} The indicator. The text is visible from 600 px and kept for screen readers below.
  */
-export default function HealthIndicator({ state, onRetry, showText }) {
-  const icon = {
-    checking: <CircularProgress size={12} thickness={5} aria-hidden sx={{ color: T.ink3 }} />,
-    ready: <Box aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: T.healthOk }} />,
-    model_unavailable: <ReportProblemOutlined aria-hidden sx={{ fontSize: 16, color: T.review.solid }} />,
-    unreachable: <CloudOffOutlined aria-hidden sx={{ fontSize: 16, color: T.error.solid }} />,
-  }[state];
+export default function HealthIndicator({ state, onRetry }) {
   const hint = state === 'model_unavailable' ? 'Scoring is off. The charts still work.' : '';
-
+  const status = (
+    <span role="status" aria-label={`Service status: ${LABELS[state]}`} className="flex items-center gap-1.5">
+      <StateIcon state={state} />
+      {/* One text node only: visible when there is room, visually hidden otherwise. */}
+      <span className="text-ui text-ink-2 max-sm:sr-only">{LABELS[state]}</span>
+    </span>
+  );
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-      <Tooltip title={hint} disableHoverListener={!hint}>
-        <Box
-          role="status"
-          aria-label={`Service status: ${LABELS[state]}`}
-          sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}
-        >
-          {icon}
-          {/* One text node only: visible when there is room, visually hidden otherwise. */}
-          <Typography
-            variant="body2"
-            component="span"
-            sx={showText ? { color: T.ink2 } : { position: 'absolute', left: -9999 }}
-          >
-            {LABELS[state]}
-          </Typography>
-        </Box>
-      </Tooltip>
+    <div className="flex items-center gap-1">
+      {hint ? (
+        <Tooltip>
+          <TooltipTrigger asChild>{status}</TooltipTrigger>
+          <TooltipContent>{hint}</TooltipContent>
+        </Tooltip>
+      ) : status}
       {state === 'unreachable' && (
-        <Button size="small" onClick={onRetry} aria-label="Retry service check">
+        <Button variant="link" size="sm" onClick={onRetry} aria-label="Retry service check" className="ml-1">
           Retry
         </Button>
       )}
-    </Box>
+    </div>
   );
 }

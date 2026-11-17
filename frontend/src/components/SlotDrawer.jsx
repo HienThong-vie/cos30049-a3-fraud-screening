@@ -1,39 +1,47 @@
 /**
- * Right-hand drawer used as the History panel slot (T06/D1) and the optional Chat panel slot
- * (K09); each caller supplies the body. MUI traps focus and Esc closes it.
+ * Right-hand side panel used for the History panel (T06/D1) and the Chat panel (K09); each
+ * caller supplies the body. Built on the shadcn Sheet (Radix Dialog), which traps focus, closes
+ * on Esc and returns focus to the button that opened it (NFR005).
  */
-import { CloseOutlined } from '@mui/icons-material';
-import { Box, Drawer, IconButton, Typography } from '@mui/material';
+import { X } from 'lucide-react';
 
-import { LAYOUT } from '../theme/tokens.js';
+import { cn } from '@/lib/utils';
+import { Button } from './ui/button.jsx';
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './ui/sheet.jsx';
 
 /**
  * @param {object} props
- * @param {boolean} props.open Whether the drawer is shown.
- * @param {string} props.title Heading text.
+ * @param {boolean} props.open Whether the panel is shown.
+ * @param {string} props.title Heading text (the dialog's accessible name).
+ * @param {string} [props.description] One line under the title.
  * @param {() => void} props.onClose Close handler.
  * @param {import('react').ReactNode} props.children Panel body.
- * @param {boolean} [props.flush] True when the body manages its own padding and height (chat).
- * @returns {JSX.Element} The drawer.
+ * @param {boolean} [props.flush] True when the body manages its own padding and scrolling (chat).
+ * @returns {JSX.Element} The sheet.
  */
-export default function SlotDrawer({ open, title, onClose, children, flush = false }) {
+export default function SlotDrawer({ open, title, description, onClose, children, flush = false }) {
   return (
-    <Drawer
-      anchor="right"
-      open={open}
-      onClose={onClose}
-      PaperProps={{ sx: { width: { xs: '100%', sm: LAYOUT.drawerWidth }, maxWidth: '100%' } }}
-    >
-      {/* Why: a labelled region keeps the drawer content inside a landmark for screen readers. */}
-      <Box component="section" aria-label={title} sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', px: 2, minHeight: 56, borderBottom: 1, borderColor: 'divider' }}>
-        <Typography variant="h2" component="h2" sx={{ flex: 1 }}>{title}</Typography>
-        <IconButton aria-label={`Close ${title}`} onClick={onClose}>
-          <CloseOutlined />
-        </IconButton>
-      </Box>
-      <Box sx={{ p: flush ? 0 : 2, flex: 1, minHeight: 0, overflowY: 'auto' }}>{children}</Box>
-      </Box>
-    </Drawer>
+    <Sheet open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        // Why: without a description Radix expects aria-describedby to be opted out explicitly.
+        {...(description ? {} : { 'aria-describedby': undefined })}
+        className="w-full gap-0 p-0 sm:max-w-[420px]"
+      >
+        <SheetHeader className="flex-row items-start gap-3 border-b px-4 py-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <SheetTitle className="text-body leading-snug">{title}</SheetTitle>
+            {description && <SheetDescription className="text-xs">{description}</SheetDescription>}
+          </div>
+          <SheetClose asChild>
+            <Button variant="ghost" size="icon-sm" aria-label={`Close ${title}`}>
+              <X aria-hidden />
+            </Button>
+          </SheetClose>
+        </SheetHeader>
+        <div className={cn('flex min-h-0 flex-1 flex-col', flush ? '' : 'overflow-y-auto p-4')}>{children}</div>
+      </SheetContent>
+    </Sheet>
   );
 }

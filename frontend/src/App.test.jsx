@@ -1,8 +1,10 @@
 /**
  * Shell tests: routes render, keyboard navigation works, the 404 page, the footer notice,
- * the health indicator and the theme tokens (T13).
+ * the health indicator and the design tokens (T13, T14).
  */
-import { ThemeProvider } from '@mui/material';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -10,7 +12,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import App from './App.jsx';
 import { getHealth } from './api/client.js';
-import theme from './theme/theme.js';
 import { T } from './theme/tokens.js';
 
 vi.mock('./api/client.js', () => ({ getHealth: vi.fn() }));
@@ -18,11 +19,9 @@ vi.mock('./api/client.js', () => ({ getHealth: vi.fn() }));
 /** Render the app at a path inside the providers main.jsx uses. */
 function renderAt(path) {
   render(
-    <ThemeProvider theme={theme}>
       <MemoryRouter initialEntries={[path]}>
         <App />
-      </MemoryRouter>
-    </ThemeProvider>,
+      </MemoryRouter>,
   );
 }
 
@@ -103,12 +102,35 @@ describe('shell', () => {
   });
 });
 
-describe('theme', () => {
-  it('uses the design tokens', () => {
-    expect(theme.palette.primary.main).toBe(T.primary);
-    expect(theme.palette.warning.main).toBe('#A16207');
-    expect(theme.palette.background.default).toBe('#F6F7F9');
-    expect(theme.typography.fontFamily).toContain('IBM Plex Sans');
-    expect(theme.shape.borderRadius).toBe(6);
+describe('design tokens', () => {
+  // Read as text: the test runner does not process CSS (css: false in vite.config.js).
+  const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+  /** Read one custom property from the :root block of index.css. */
+  const cssVar = (name) => css.match(new RegExp(`--${name}:\\s*([^;]+);`))?.[1].trim().toLowerCase();
+
+  it('keeps the CSS variables and the JavaScript tokens identical', () => {
+    expect(cssVar('primary')).toBe(T.primary.toLowerCase());
+    expect(cssVar('background')).toBe(T.canvas.toLowerCase());
+    expect(cssVar('foreground')).toBe(T.ink.toLowerCase());
+    expect(cssVar('muted-foreground')).toBe(T.ink3.toLowerCase());
+    expect(cssVar('ink-2')).toBe(T.ink2.toLowerCase());
+    expect(cssVar('input')).toBe(T.fieldBorder.toLowerCase());
+    expect(cssVar('review')).toBe(T.review.solid.toLowerCase());
+    expect(cssVar('review-fg')).toBe(T.review.fg.toLowerCase());
+    expect(cssVar('below-fg')).toBe(T.below.fg.toLowerCase());
+    expect(cssVar('error-fg')).toBe(T.error.fg.toLowerCase());
+    expect(cssVar('chart-grid')).toBe(T.chartGrid.toLowerCase());
+  });
+
+  it('uses the ochre review colour, IBM Plex and 6 px controls', () => {
+    expect(T.review.solid).toBe('#A16207');
+    expect(css).toMatch(/--font-sans: "IBM Plex Sans"/);
+    expect(css).toMatch(/--font-mono: "IBM Plex Mono"/);
+    expect(cssVar('radius')).toBe('0.375rem');
+  });
+
+  it('has no gradients and no purple or indigo accents', () => {
+    expect(css).not.toMatch(/gradient\(/);
+    expect(css).not.toMatch(/purple|indigo|violet/);
   });
 });

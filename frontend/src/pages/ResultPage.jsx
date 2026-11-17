@@ -4,7 +4,7 @@
  * state: results and form values are never stored. The budget switch re-scores the in-memory
  * draft with record:false (Q2, Q11). The what-if panel (T12) tries changed entries the same way.
  */
-import { Box, Button, Skeleton, Typography } from '@mui/material';
+import { ArrowRight, ClipboardList, FilePlus2, PencilLine } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -18,13 +18,17 @@ import FactorsPanel from '../components/result/FactorsPanel.jsx';
 import OutcomePanel from '../components/result/OutcomePanel.jsx';
 import ResultNotices from '../components/result/ResultNotices.jsx';
 import WhatIfPanel from '../components/result/WhatIfPanel.jsx';
+import { Button } from '../components/ui/button.jsx';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../components/ui/empty.jsx';
+import { Skeleton } from '../components/ui/skeleton.jsx';
 import useSchema from '../hooks/useSchema.js';
 import useSlowFlag from '../hooks/useSlowFlag.js';
-import { T } from '../theme/tokens.js';
 import { setCurrentResult } from '../utils/currentResult.js';
 import { clearDraft, getDraft } from '../utils/draftStore.js';
 import { buildApplication } from '../utils/formModel.js';
 
+/** Header text shared by the empty and the filled page. */
+const TITLE = 'Screening result';
 
 /**
  * Empty state for a direct visit or refresh (S05.7).
@@ -34,14 +38,21 @@ import { buildApplication } from '../utils/formModel.js';
 function NoResult() {
   return (
     <>
-      <PageHeader title="Screening result" description="Model score, review threshold and top factors." />
-      <Box role="status" sx={{ p: 3, border: `1px solid ${T.line}`, borderRadius: 2, bgcolor: T.surface }}>
-        <Typography variant="h2" component="h2">No result yet</Typography>
-        <Typography variant="body2" sx={{ color: T.ink3, my: 1 }}>
-          Assess an application to see its model score here. Results are not stored, so a refresh clears this page.
-        </Typography>
-        <Button component={RouterLink} to="/assess" variant="contained">Assess an application</Button>
-      </Box>
+      <PageHeader eyebrow="Step 3 of 4" title={TITLE} description="Model score, review threshold and top factors." />
+      <Empty role="status" className="rounded-lg border border-dashed bg-card">
+        <EmptyHeader>
+          <EmptyMedia variant="icon"><ClipboardList aria-hidden /></EmptyMedia>
+          <EmptyTitle>No result yet</EmptyTitle>
+          <EmptyDescription>
+            Assess an application to see its model score here. Results are not stored, so a refresh clears this page.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button asChild>
+            <RouterLink to="/assess">Assess an application</RouterLink>
+          </Button>
+        </EmptyContent>
+      </Empty>
     </>
   );
 }
@@ -69,7 +80,7 @@ export default function ResultPage() {
     if (state?.result) navigate(location.pathname, { replace: true, state: null });
   }, [state, navigate, location.pathname]);
 
-  // Share the open result with the chat drawer; cleared when the page is left so a closed result is never sent.
+  // Share the open result with the chat panel; cleared when the page is left so a closed result is never sent.
   useEffect(() => {
     setCurrentResult(result);
     return () => setCurrentResult(null);
@@ -105,46 +116,56 @@ export default function ResultPage() {
   return (
     <>
       <PageHeader
-        title="Screening result"
+        eyebrow="Step 3 of 4"
+        title={TITLE}
         description="The model score ranks how closely this application resembles past fraud cases. It supports your review and does not replace it."
-        action={
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <Button variant="contained" onClick={() => navigate('/assess')}>Edit and resubmit</Button>
-            <Button variant="outlined" onClick={() => { clearDraft(); navigate('/assess'); }}>New application</Button>
-          </Box>
-        }
+        action={(
+          <>
+            <Button onClick={() => navigate('/assess')}>
+              <PencilLine data-icon="inline-start" aria-hidden />
+              Edit and resubmit
+            </Button>
+            <Button variant="outline" onClick={() => { clearDraft(); navigate('/assess'); }}>
+              <FilePlus2 data-icon="inline-start" aria-hidden />
+              New application
+            </Button>
+          </>
+        )}
       />
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: '3fr 2fr' }, alignItems: 'start' }}>
-        <Box sx={{ display: 'grid', gap: 2, minWidth: 0 }}>
-          <Box>
-            <OutcomePanel result={result} updating={busy} />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <OutcomePanel result={result} updating={busy} />
+          <div className="flex flex-col gap-2 rounded-lg border bg-card p-4">
             <BudgetSwitch value={result.fpr_budget} onChange={rescore} busy={busy} unavailable={!canRescore} />
             {busy && slow && (
-              <Typography variant="body2" role="status" sx={{ color: T.ink3 }}>Still working. The service is slower than usual…</Typography>
+              <p role="status" className="text-ui text-muted-foreground">Still working. The service is slower than usual…</p>
             )}
             {error && (
-              <Box sx={{ mt: 1 }}>
-                <ErrorNotice error={error} what="update the budget" onRetry={() => rescore(pendingBudget.current)} note="The previous result is still shown." />
-              </Box>
+              <ErrorNotice error={error} what="update the budget" onRetry={() => rescore(pendingBudget.current)} note="The previous result is still shown." />
             )}
-          </Box>
+          </div>
           <FactorsPanel
             factors={result.factors ?? []}
             chartSlot={(result.factors ?? []).length > 0 && (
               <ChartBoundary what="The factor chart">
-                <Suspense fallback={<Skeleton variant="rounded" height={220} sx={{ mt: 1 }} />}>
+                <Suspense fallback={<Skeleton className="h-56 rounded-md" />}>
                   <FactorChart factors={result.factors} />
                 </Suspense>
               </ChartBoundary>
             )}
           />
           {schema && <WhatIfPanel result={result} fields={schema.fields} draft={getDraft()} />}
-        </Box>
-        <Box sx={{ minWidth: 0 }}>
+        </div>
+        <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-[calc(var(--topbar-h)+1.5rem)]">
           <ResultNotices notice={result.notice} />
-          <Button component={RouterLink} to="/insights" variant="outlined" sx={{ mt: 2 }}>See where this score sits</Button>
-        </Box>
-      </Box>
+          <Button asChild variant="outline" className="self-start">
+            <RouterLink to="/insights">
+              See where this score sits
+              <ArrowRight data-icon="inline-end" aria-hidden />
+            </RouterLink>
+          </Button>
+        </div>
+      </div>
     </>
   );
 }

@@ -1,29 +1,29 @@
 /**
- * KPI tiles of S01 (FR006): applications, confirmed fraud, model inputs and months covered.
- * Every value is derived from the API responses passed in; while they load, skeletons show.
+ * Key-figure strip of S01 (FR006): applications, confirmed fraud, model inputs, months covered,
+ * fraud cases found and PR-AUC. One joined strip with hairline dividers, read left to right like
+ * a ledger row. Every value is derived from the API responses passed in; skeletons show while
+ * they load.
  */
-import { Box, Skeleton, Typography } from '@mui/material';
-
-import { MONO, T } from '../../theme/tokens.js';
+import { Skeleton } from '../ui/skeleton.jsx';
 import { fmtInt, fmtPercent } from '../../utils/overviewStats.js';
 
 /**
- * One tile: label, big figure and a note.
+ * One cell: label, figure and a note.
  *
- * @param {{label: string, value: import('react').ReactNode, note: string, loading: boolean}} props Tile content.
- * @returns {JSX.Element} A tile inside the definition list.
+ * @param {{label: string, value: import('react').ReactNode, note: string, loading: boolean}} props Cell content.
+ * @returns {JSX.Element} A term and its description inside the definition list.
  */
-function Tile({ label, value, note, loading }) {
+function Cell({ label, value, note, loading }) {
   return (
-    <Box sx={{ p: 2, bgcolor: T.surface, border: `1px solid ${T.line}`, borderRadius: 2, minWidth: 0 }}>
-      <Typography component="dt" variant="overline" sx={{ color: T.ink3, display: 'block' }}>{label}</Typography>
-      <Typography component="dd" sx={{ m: 0, fontFamily: MONO, fontSize: { xs: '1.125rem', sm: '1.5rem' }, fontWeight: 500, color: T.ink }}>
-        {loading ? <Skeleton width="60%" aria-label={`Loading ${label}`} /> : value}
-      </Typography>
-      <Typography component="dd" variant="body2" sx={{ m: 0, color: T.ink3 }}>
-        {loading ? <Skeleton width="80%" /> : note}
-      </Typography>
-    </Box>
+    <div className="flex min-w-0 flex-col gap-1 bg-card px-4 py-3">
+      <dt className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">{label}</dt>
+      <dd className="font-mono text-lg leading-tight font-medium text-foreground tabular-nums sm:text-2xl">
+        {loading ? <Skeleton aria-label={`Loading ${label}`} className="h-7 w-3/5" /> : value}
+      </dd>
+      <dd className="text-xs text-muted-foreground">
+        {loading ? <Skeleton className="h-4 w-4/5" /> : note}
+      </dd>
+    </div>
   );
 }
 
@@ -35,54 +35,54 @@ function Tile({ label, value, note, loading }) {
  * @param {boolean} props.loadingSchema True while the schema loads.
  * @param {object|null} [props.model] GET /api/model body, or null while loading or failed.
  * @param {boolean} [props.loadingModel] True while the model card loads.
- * @returns {JSX.Element} The four tiles.
+ * @returns {JSX.Element} The six cells.
  */
 export default function FactStrip({ totals, schema, loadingStats, loadingSchema, model = null, loadingModel = false }) {
   // Headline budget row: its tp and fraud_cases give "found of total"; PR-AUC is the same at every budget.
   const head = model?.budgets.find((b) => b.fpr_budget === model.headline_budget) ?? null;
   const range = (r) => `${r[0]}–${r[1]}`;
   return (
-    <Box
-      component="dl"
+    <dl
       aria-label="Dataset facts"
-      sx={{ display: 'grid', gap: 1.5, m: 0, mb: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))', lg: 'repeat(6, minmax(0, 1fr))' } }}
+      // gap-px over a border-coloured background draws the hairline dividers between cells.
+      className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border md:grid-cols-3 lg:grid-cols-6"
     >
-      <Tile
+      <Cell
         label="Applications"
         loading={loadingStats}
         value={totals ? fmtInt(totals.all.n) : '–'}
         note={totals ? `${fmtInt(totals.dev.n)} development, ${fmtInt(totals.test.n)} test` : 'Not available'}
       />
-      <Tile
+      <Cell
         label="Confirmed fraud"
         loading={loadingStats}
         value={totals ? fmtInt(totals.all.frauds) : '–'}
         note={totals ? `${fmtPercent(totals.all.ratePct)} of applications` : 'Not available'}
       />
-      <Tile
+      <Cell
         label="Model inputs"
         loading={loadingSchema}
         value={schema ? fmtInt(schema.fields.length) : '–'}
         note={schema ? `in ${schema.sections.length} groups` : 'Not available'}
       />
-      <Tile
+      <Cell
         label="Months covered"
         loading={loadingStats}
         value={totals ? range([totals.devRange[0], totals.testRange[1]]) : '–'}
         note={totals ? `Development ${range(totals.devRange)}, test ${range(totals.testRange)}` : 'Not available'}
       />
-      <Tile
+      <Cell
         label="Fraud cases found"
         loading={loadingModel}
         value={head ? `${fmtInt(head.tp)} of ${fmtInt(head.fraud_cases)}` : '–'}
         note={head ? `at the ${head.label}, test months 6–7` : 'Not available'}
       />
-      <Tile
+      <Cell
         label="PR-AUC"
         loading={loadingModel}
         value={head ? head.pr_auc.toFixed(4) : '–'}
         note={head ? 'test months 6–7, exploratory' : 'Not available'}
       />
-    </Box>
+    </dl>
   );
 }

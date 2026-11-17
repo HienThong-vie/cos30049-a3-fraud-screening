@@ -2,49 +2,34 @@
  * Bottom navigation for screens under 900 px: four workflow items, fixed to the bottom.
  * Serves NFR005 and NFR006 (360 and 768 px layouts).
  */
-import { Box } from '@mui/material';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 
-import { LAYOUT, T } from '../theme/tokens.js';
+import { cn } from '@/lib/utils';
 import { WORKFLOW_ITEMS } from './navItems.js';
 
 /**
- * Plain links (not BottomNavigation buttons) so Tab and Enter work as for any link and the
- * active page is exposed with aria-current.
+ * Plain links so Tab and Enter work as for any link and the active page is exposed with
+ * aria-current. The active item has a top rule and bold text as well as the navy colour.
  *
  * @returns {JSX.Element} The fixed bottom navigation.
  */
 export default function BottomNav() {
-  const { pathname } = useLocation();
   return (
-    <Box
-      component="nav"
-      aria-label="Main"
-      sx={{
-        position: 'fixed', left: 0, right: 0, bottom: 0, height: LAYOUT.bottomNavHeight,
-        display: 'flex', bgcolor: T.surface, borderTop: `1px solid ${T.line}`, zIndex: 1100,
-      }}
-    >
-      {WORKFLOW_ITEMS.map(({ to, label, Icon, end }) => {
-        const active = end ? pathname === to : pathname.startsWith(to);
-        return (
-          <Box
-            key={to}
-            component={NavLink}
-            to={to}
-            end={end}
-            sx={{
-              flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center',
-              justifyContent: 'center', gap: 0.25, textDecoration: 'none', minWidth: 0,
-              color: active ? T.primary : T.ink3, fontSize: 12, fontWeight: active ? 600 : 400,
-              '&:focus-visible': { outline: `2px solid ${T.primary}`, outlineOffset: -4 },
-            }}
-          >
-            <Icon aria-hidden sx={{ fontSize: 22 }} />
-            {label}
-          </Box>
-        );
-      })}
-    </Box>
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex h-(--bottomnav-h) border-t bg-card">
+      {WORKFLOW_ITEMS.map(({ to, label, Icon, end }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          className={({ isActive }) => cn(
+            'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-t-2 border-transparent text-xs text-muted-foreground no-underline focus-visible:-outline-offset-4',
+            isActive && 'border-t-primary font-semibold text-primary',
+          )}
+        >
+          <Icon aria-hidden className="size-5" />
+          {label}
+        </NavLink>
+      ))}
+    </nav>
   );
 }

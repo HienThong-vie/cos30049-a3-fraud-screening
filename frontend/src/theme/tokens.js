@@ -1,7 +1,8 @@
 /**
- * Design tokens for the fraud-screening UI (colours, fonts, layout sizes). Values come from
- * the T01 style guide, section 2. Charts and components import from here so the palette
- * lives in one place. Serves NFR005 (contrast of at least 4.5:1 for text pairs).
+ * Design tokens as JavaScript values (colours, fonts, layout sizes) for code that cannot read CSS
+ * variables, mainly the Plotly charts. They mirror the custom properties in src/index.css, which
+ * the components use; a test checks that the two stay identical. Values come from the T01 style
+ * guide, section 2. Serves NFR005 (contrast of at least 4.5:1 for text pairs).
  */
 
 /** Colour tokens. `review` is the ochre "Needs review" family; `below` is the neutral one. */

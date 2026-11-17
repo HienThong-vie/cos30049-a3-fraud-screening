@@ -12,16 +12,16 @@
  * legend toggles, PNG export, table view. Markers refresh when this tab records a prediction and
  * every 3 s while the page is visible (polling stops when hidden); capped at 50 markers.
  */
-import { Box, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useMemo } from 'react';
 
 import { getScoreDistribution } from '../api/stats.js';
-import { T } from '../theme/tokens.js';
+import LabelBadge from '../components/LabelBadge.jsx';
 import ChartPanel from './ChartPanel.jsx';
 import { budgetLabel, fmtCount, summariseScores } from './chartData.js';
 import { plotConfig } from './chartTheme.js';
 import { buildScoreFigure } from './figures.js';
 import ChartPlot from './ChartPlot.jsx';
+import DataTable from './DataTable.jsx';
 import useNarrow from './useNarrow.js';
 import usePredictionFeed from './usePredictionFeed.js';
 import useStatsQuery from './useStatsQuery.js';
@@ -42,48 +42,41 @@ export default function ScoreChart() {
   const summary = useMemo(() => (data ? summariseScores(data, items) : ''), [data, items]);
 
   const table = data && (
-    <Box>
-      <TableContainer sx={{ maxHeight: 320 }}>
-        <Table size="small" stickyHeader aria-label="Model score distribution">
-          <TableHead>
-            <TableRow>
-              {['Score range', 'Fraud cases', 'Legitimate cases'].map((h) => <TableCell key={h}>{h}</TableCell>)}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {data.classes.fraud.map((f, i) => (
-              <TableRow key={data.bin_edges[i]}>
-                <TableCell>{data.bin_edges[i].toFixed(3)} to {data.bin_edges[i + 1].toFixed(3)}</TableCell>
-                <TableCell>{fmtCount(f)}</TableCell>
-                <TableCell>{fmtCount(data.classes.legit[i])}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
-      <Typography variant="subtitle2" component="h3" sx={{ mt: 2 }}>Your scored cases</Typography>
+    <div className="flex flex-col gap-3">
+      <DataTable
+        label="Model score distribution"
+        heads={['Score range', 'Fraud cases', 'Legitimate cases']}
+        figuresFrom={1}
+        maxHeight="max-h-80"
+        rows={data.classes.fraud.map((f, i) => ({
+          key: data.bin_edges[i],
+          cells: [
+            <span key="r" className="font-mono">{data.bin_edges[i].toFixed(3)} to {data.bin_edges[i + 1].toFixed(3)}</span>,
+            fmtCount(f),
+            fmtCount(data.classes.legit[i]),
+          ],
+        }))}
+      />
+      <h3 className="text-ui font-semibold">Your scored cases</h3>
       {items.length === 0 ? (
-        <Typography variant="body2" sx={{ color: T.ink3 }}>No cases scored yet in this session.</Typography>
+        <p className="text-ui text-muted-foreground">No cases scored yet in this session.</p>
       ) : (
-        <TableContainer sx={{ maxHeight: 240 }}>
-          <Table size="small" stickyHeader aria-label="Your scored cases">
-            <TableHead>
-              <TableRow>{['Scored at', 'Model score', 'Budget', 'Label'].map((h) => <TableCell key={h}>{h}</TableCell>)}</TableRow>
-            </TableHead>
-            <TableBody>
-              {items.map((i) => (
-                <TableRow key={i.id}>
-                  <TableCell>{new Date(i.scored_at).toLocaleTimeString()}</TableCell>
-                  <TableCell>{i.score.toFixed(3)}</TableCell>
-                  <TableCell>{budgetLabel(i.fpr_budget)}</TableCell>
-                  <TableCell>{i.label}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <DataTable
+          label="Your scored cases"
+          heads={['Scored at', 'Model score', 'Budget', 'Label']}
+          maxHeight="max-h-60"
+          rows={items.map((i) => ({
+            key: i.id,
+            cells: [
+              <span key="t" className="font-mono">{new Date(i.scored_at).toLocaleTimeString()}</span>,
+              <span key="s" className="font-mono">{i.score.toFixed(3)}</span>,
+              budgetLabel(i.fpr_budget),
+              <LabelBadge key="l" label={i.label} />,
+            ],
+          }))}
+        />
       )}
-    </Box>
+    </div>
   );
 
   return (
@@ -99,9 +92,7 @@ export default function ScoreChart() {
       caption="How to read: bars show how model scores spread across fraud and legitimate test cases (each as a share of its own class). Dashed lines mark the review thresholds; triangles are cases you scored, updating live."
       source={data ? `${data.source}; ${fmtCount(data.sample_rows)} test cases (exploratory), synthetic BAF data` : 'BAF Base, synthetic data'}
       chart={figure && (
-        <Box sx={{ width: '100%' }}>
-          <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('score-distribution')} height={300} />
-        </Box>
+        <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('score-distribution')} height={320} />
       )}
       table={table}
     />

@@ -3,12 +3,13 @@
  * yes/no control with a visible label, help text, range text and an optional "Not recorded"
  * checkbox that sends null. Serves D3: nothing about a field is hard-coded here.
  */
+import { Checkbox } from '../ui/checkbox.jsx';
 import {
-  Box, Checkbox, FormControl, FormControlLabel, FormHelperText, FormLabel,
-  Radio, RadioGroup, TextField, Typography,
-} from '@mui/material';
-
-import { T } from '../../theme/tokens.js';
+  Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet,
+} from '../ui/field.jsx';
+import { Input } from '../ui/input.jsx';
+import { NativeSelect, NativeSelectOption } from '../ui/native-select.jsx';
+import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group.jsx';
 import { rangeText } from '../../utils/validation.js';
 
 /**
@@ -46,106 +47,103 @@ export default function FieldControl({
   const help = helperLine(field);
   const describedBy = [help ? helpId : null, error ? errId : null].filter(Boolean).join(' ') || undefined;
   const locked = field.nullable && notRecorded;
+  const invalid = Boolean(error);
 
-  let control;
+  const notes = (
+    <>
+      {field.nullable && (
+        <Field orientation="horizontal" data-disabled={disabled || undefined} className="gap-2">
+          <Checkbox
+            id={`${id}-nr`}
+            checked={!!notRecorded}
+            disabled={disabled}
+            onCheckedChange={(checked) => onNotRecorded(field.name, checked === true)}
+            aria-label={`${field.label}: not recorded`}
+          />
+          <FieldLabel htmlFor={`${id}-nr`} className="text-ui font-normal text-ink-2">Not recorded</FieldLabel>
+        </Field>
+      )}
+      {help && <FieldDescription id={helpId}>{help}</FieldDescription>}
+      {error && (
+        // role off: the error summary is the one alert; inline messages are read through aria-describedby.
+        <FieldError id={errId} role={undefined}>
+          <span aria-hidden="true">Error: </span>{error}
+        </FieldError>
+      )}
+    </>
+  );
+
   if (field.kind === 'binary') {
-    control = (
-      <FormControl component="fieldset" error={!!error} disabled={disabled} fullWidth>
-        <FormLabel component="legend" sx={{ color: T.ink, fontWeight: 500, mb: 0.5 }}>{field.label}</FormLabel>
-        <RadioGroup
-          row
-          name={field.name}
+    return (
+      <FieldSet data-invalid={invalid || undefined} className="min-w-0 gap-1.5">
+        <FieldLegend variant="label" className="mb-0.5 text-ui">{field.label}</FieldLegend>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
           value={value ?? ''}
-          onChange={(e) => onChange(field.name, e.target.value)}
+          // Why ignore "": a single toggle group lets the pressed item be un-pressed; a yes/no
+          // answer behaves like a radio group instead, so a choice can be changed but not cleared.
+          onValueChange={(v) => { if (v) onChange(field.name, v); }}
           onBlur={() => onBlur(field.name)}
+          disabled={disabled}
+          aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
+          aria-label={field.label}
         >
           {field.options.map((o, i) => (
-            <FormControlLabel
-              key={o.value}
+            <ToggleGroupItem
+              key={String(o.value)}
               value={String(o.value)}
-              label={o.label}
-              // The first radio carries the field id so the error summary can focus it.
-              control={<Radio inputProps={i === 0 ? { id } : undefined} />}
-            />
+              // The first option carries the field id so the error summary can focus it.
+              id={i === 0 ? id : undefined}
+              className="min-w-16"
+            >
+              {o.label}
+            </ToggleGroupItem>
           ))}
-        </RadioGroup>
-      </FormControl>
-    );
-  } else if (field.kind === 'category') {
-    control = (
-      <TextField
-        select
-        id={id}
-        label={field.label}
-        value={value ?? ''}
-        onChange={(e) => onChange(field.name, e.target.value)}
-        onBlur={() => onBlur(field.name)}
-        error={!!error}
-        disabled={disabled}
-        fullWidth
-        SelectProps={{ native: true }}
-        InputLabelProps={{ shrink: true }}
-        inputProps={{ 'aria-describedby': describedBy }}
-      >
-        <option value="">Select…</option>
-        {field.options.map((o) => (
-          <option key={String(o.value)} value={String(o.value)}>{o.label}</option>
-        ))}
-      </TextField>
-    );
-  } else {
-    control = (
-      <TextField
-        id={id}
-        label={field.label}
-        value={locked ? '' : value ?? ''}
-        placeholder={locked ? 'Not recorded' : undefined}
-        onChange={(e) => onChange(field.name, e.target.value)}
-        onBlur={() => onBlur(field.name)}
-        error={!!error}
-        disabled={disabled || locked}
-        fullWidth
-        InputLabelProps={{ shrink: true }}
-        // Plain text input (not type=number) so our own rules, not the browser's, decide validity;
-        // decimals off the step grid are valid, matching the server.
-        inputProps={{
-          inputMode: field.kind === 'int' ? 'numeric' : 'decimal',
-          'aria-describedby': describedBy,
-        }}
-      />
+        </ToggleGroup>
+        {notes}
+      </FieldSet>
     );
   }
 
   return (
-    <Box>
-      {control}
-      {field.nullable && (
-        <FormControlLabel
-          sx={{ display: 'flex', mt: 0.25 }}
-          control={(
-            <Checkbox
-              size="small"
-              checked={!!notRecorded}
-              disabled={disabled}
-              onChange={(e) => onNotRecorded(field.name, e.target.checked)}
-              inputProps={{ 'aria-label': `${field.label}: not recorded` }}
-            />
-          )}
-          label="Not recorded"
-          slotProps={{ typography: { variant: 'body2' } }}
+    <Field data-invalid={invalid || undefined} className="min-w-0">
+      <FieldLabel htmlFor={id} className="text-ui">{field.label}</FieldLabel>
+      {field.kind === 'category' ? (
+        <NativeSelect
+          id={id}
+          value={value ?? ''}
+          onChange={(e) => onChange(field.name, e.target.value)}
+          onBlur={() => onBlur(field.name)}
+          disabled={disabled}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+        >
+          <NativeSelectOption value="">Select…</NativeSelectOption>
+          {field.options.map((o) => (
+            <NativeSelectOption key={String(o.value)} value={String(o.value)}>{o.label}</NativeSelectOption>
+          ))}
+        </NativeSelect>
+      ) : (
+        <Input
+          id={id}
+          value={locked ? '' : value ?? ''}
+          placeholder={locked ? 'Not recorded' : undefined}
+          onChange={(e) => onChange(field.name, e.target.value)}
+          onBlur={() => onBlur(field.name)}
+          disabled={disabled || locked}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          // Plain text input (not type=number) so our own rules, not the browser's, decide validity;
+          // decimals off the step grid are valid, matching the server.
+          inputMode={field.kind === 'int' ? 'numeric' : 'decimal'}
+          autoComplete="off"
+          className="font-mono"
         />
       )}
-      {help && (
-        <Typography id={helpId} variant="caption" component="p" sx={{ color: T.ink3 }}>
-          {help}
-        </Typography>
-      )}
-      {error && (
-        <FormHelperText id={errId} error sx={{ mx: 0 }}>
-          <span aria-hidden="true">Error: </span>{error}
-        </FormHelperText>
-      )}
-    </Box>
+      {notes}
+    </Field>
   );
 }

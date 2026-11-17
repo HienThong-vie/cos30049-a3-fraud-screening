@@ -2,7 +2,6 @@
  * Tests for the Assess form (K07): schema-driven fields, validation, "Not recorded", samples,
  * 422 mapping, schema-fetch error with retry, and the request body (FR001-FR003, FR010).
  */
-import { ThemeProvider } from '@mui/material';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -12,7 +11,6 @@ import { predict } from '../api/predict.js';
 import { getSchema } from '../api/schema.js';
 import samples from '../data/sampleApplications.json';
 import schema from '../test/schemaFixture.json';
-import theme from '../theme/theme.js';
 import { clearDraft } from '../utils/draftStore.js';
 import AssessPage from './AssessPage.jsx';
 
@@ -28,14 +26,12 @@ function ResultProbe() {
 /** Render the page with a /result route to observe navigation. */
 function setup() {
   render(
-    <ThemeProvider theme={theme}>
       <MemoryRouter initialEntries={['/assess']}>
         <Routes>
           <Route path="/assess" element={<AssessPage />} />
           <Route path="/result" element={<ResultProbe />} />
         </Routes>
-      </MemoryRouter>
-    </ThemeProvider>,
+      </MemoryRouter>,
   );
 }
 
@@ -65,8 +61,8 @@ describe('Assess form', () => {
       expect(document.getElementById(`field-${f.name}`)).not.toBeNull();
     }
     expect(screen.queryByText(/customer age|income|employment/i)).toBeNull();
-    // Six nullable fields carry the checkbox.
-    expect(document.querySelectorAll('input[type="checkbox"]')).toHaveLength(6);
+    // Six nullable fields carry the checkbox (Radix renders it as a button with role="checkbox").
+    expect(document.querySelectorAll('button[role="checkbox"]')).toHaveLength(6);
   });
 
   it('shows a field-specific range message on blur and clears it when fixed', async () => {

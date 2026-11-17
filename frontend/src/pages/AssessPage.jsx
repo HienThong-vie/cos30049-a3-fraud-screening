@@ -3,7 +3,6 @@
  * from GET /api/schema, validates on blur and on submit with the same rules, loads synthetic
  * samples, and posts to /api/predict. Form values live in component state only.
  */
-import { Box, Skeleton, Stack, Typography } from '@mui/material';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -18,7 +17,7 @@ import samples from '../data/sampleApplications.json';
 import useAssessForm from '../hooks/useAssessForm.js';
 import useSchema from '../hooks/useSchema.js';
 import useToast from '../hooks/useToast.js';
-import { T } from '../theme/tokens.js';
+import { Skeleton } from '../components/ui/skeleton.jsx';
 import { summaryText } from '../utils/validation.js';
 
 /** Milliseconds before the "still working" message replaces the normal busy text. */
@@ -31,9 +30,12 @@ const SLOW_MS = 3000;
  */
 function FormSkeleton() {
   return (
-    <Stack spacing={1.5} aria-busy="true" aria-label="Loading the form">
-      {[0, 1, 2].map((i) => <Skeleton key={i} variant="rounded" height={64} />)}
-    </Stack>
+    <div role="status" aria-busy="true" aria-label="Loading the form" className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <Skeleton className="h-64 rounded-lg max-lg:hidden" />
+      <div className="flex flex-col gap-3">
+        {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-13 rounded-lg" />)}
+      </div>
+    </div>
   );
 }
 
@@ -204,9 +206,7 @@ export default function AssessPage() {
     );
   } else {
     body = (
-      <Box
-        sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: '240px minmax(0, 1fr)' }, alignItems: 'start' }}
-      >
+      <div className="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
         <SamplePanel
           filled={form.filled}
           total={fields.length}
@@ -216,13 +216,14 @@ export default function AssessPage() {
           onSample={onSample}
           disabled={submitting}
         />
-        <Box component="form" noValidate onSubmit={onSubmit} aria-busy={submitting} sx={{ minWidth: 0 }}>
+        <form noValidate onSubmit={onSubmit} aria-busy={submitting} className="flex min-w-0 flex-col gap-3">
           {summary && summaryItems.length > 0 && (
             <ErrorSummary key={summary.tick} ref={summaryRef} title={summary.title} items={summaryItems} onJump={jump} />
           )}
-          {sections.map((s) => (
+          {sections.map((s, i) => (
             <SectionAccordion
               key={s.id}
+              index={i}
               section={s}
               fields={fields.filter((f) => f.section === s.id)}
               expanded={open[s.id] ?? s.id === sections[0].id}
@@ -236,23 +237,22 @@ export default function AssessPage() {
             />
           ))}
           {submitError && (
-            <Box sx={{ mt: 2 }}>
-              <ErrorNotice error={submitError} what="score this application" onRetry={send} note="Your entries are kept." />
-            </Box>
+            <ErrorNotice error={submitError} what="score this application" onRetry={send} note="Your entries are kept." className="mt-1" />
           )}
           <SubmitBar budget={form.budget} onBudget={form.setBudget} submitting={submitting} slow={slow} onClear={onClear} />
-        </Box>
-      </Box>
+        </form>
+      </div>
     );
   }
 
   return (
     <>
       <PageHeader
+        eyebrow="Step 2 of 4"
         title="Assess an application"
         description="Enter the 26 model inputs for one application, or load a sample. Each value is checked when you leave the field and again by the service. Use synthetic values only; nothing you enter is stored."
       />
-      <Typography role="status" aria-live="polite" sx={{ position: 'absolute', left: -9999, color: T.ink }}>{announce}</Typography>
+      <p role="status" aria-live="polite" className="sr-only">{announce}</p>
       {body}
     </>
   );

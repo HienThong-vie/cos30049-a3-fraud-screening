@@ -2,15 +2,17 @@
  * One collapsible form section (FR001, NFR006). Shows the section title, a "done/total" or
  * "n to fix" status in text, and a two-column grid of fields that collapses to one at 360 px.
  */
-import { ExpandMoreOutlined as ExpandMoreIcon } from '@mui/icons-material';
-import { Accordion, AccordionDetails, AccordionSummary, Box, Typography } from '@mui/material';
+import { ChevronDown } from 'lucide-react';
 
-import { T } from '../../theme/tokens.js';
+import { cn } from '@/lib/utils';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible.jsx';
+import { FieldGroup } from '../ui/field.jsx';
 import FieldControl from './FieldControl.jsx';
 
 /**
  * @param {object} props
  * @param {{id: string, title: string, description?: string}} props.section Section from the schema.
+ * @param {number} props.index Position of the section, shown as "01", "02"…
  * @param {object[]} props.fields Fields in this section.
  * @param {boolean} props.expanded Whether the section is open.
  * @param {(open: boolean) => void} props.onToggle Open/close handler.
@@ -23,41 +25,39 @@ import FieldControl from './FieldControl.jsx';
  * @returns {JSX.Element} The section.
  */
 export default function SectionAccordion({
-  section, fields, expanded, onToggle, values, notRecorded, errors, done, disabled, handlers,
+  section, index, fields, expanded, onToggle, values, notRecorded, errors, done, disabled, handlers,
 }) {
   const errorCount = fields.filter((f) => errors[f.name]).length;
   const status = errorCount ? `${errorCount} to fix` : `${done}/${fields.length}`;
+  const complete = !errorCount && done === fields.length;
   return (
-    <Accordion
+    <Collapsible
       id={`section-${section.id}`}
-      expanded={expanded}
-      onChange={(_, open) => onToggle(open)}
-      disableGutters
-      variant="outlined"
-      slotProps={{ transition: { unmountOnExit: false } }}
-      sx={{ '&:before': { display: 'none' }, mb: 1.5 }}
+      open={expanded}
+      onOpenChange={onToggle}
+      className={cn('rounded-lg border bg-card', errorCount > 0 && 'border-error-border')}
     >
-      <AccordionSummary
-        expandIcon={<ExpandMoreIcon />}
-        aria-controls={`section-${section.id}-body`}
+      <CollapsibleTrigger
         id={`section-${section.id}-header`}
+        aria-controls={`section-${section.id}-body`}
+        className="group flex min-h-13 w-full items-center gap-3 rounded-lg px-4 text-left hover:bg-background"
       >
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%', pr: 1, gap: 2 }}>
-          <Typography variant="h3" component="h2" sx={{ fontSize: '1rem' }}>{section.title}</Typography>
-          <Typography
-            variant="body2"
-            className="mono"
-            sx={{ color: errorCount ? T.error.fg : T.ink3, fontWeight: errorCount ? 600 : 400 }}
-          >
-            {status}
-          </Typography>
-        </Box>
-      </AccordionSummary>
-      <AccordionDetails id={`section-${section.id}-body`}>
-        {section.description && (
-          <Typography variant="body2" sx={{ color: T.ink3, mb: 2 }}>{section.description}</Typography>
-        )}
-        <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' } }}>
+        <span aria-hidden className="font-mono text-2xs text-muted-foreground">{String(index + 1).padStart(2, '0')}</span>
+        <h2 className="flex-1 text-sm font-semibold">{section.title}</h2>
+        <span
+          className={cn(
+            'font-mono text-ui tabular-nums',
+            errorCount ? 'font-semibold text-error-fg' : complete ? 'text-foreground' : 'text-muted-foreground',
+          )}
+        >
+          {status}
+        </span>
+        <ChevronDown aria-hidden className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+      </CollapsibleTrigger>
+      {/* forceMount keeps closed sections in the DOM (hidden), so the error summary can find every field. */}
+      <CollapsibleContent forceMount id={`section-${section.id}-body`} className="border-t px-4 pt-3 pb-4">
+        {section.description && <p className="mb-4 max-w-prose text-ui text-muted-foreground">{section.description}</p>}
+        <FieldGroup className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
           {fields.map((f) => (
             <FieldControl
               key={f.name}
@@ -69,8 +69,8 @@ export default function SectionAccordion({
               {...handlers}
             />
           ))}
-        </Box>
-      </AccordionDetails>
-    </Accordion>
+        </FieldGroup>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

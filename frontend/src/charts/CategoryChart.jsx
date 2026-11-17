@@ -9,11 +9,13 @@
  * Interactions: feature select, month-range slider (commits on release or key press, debounced,
  * stale requests cancelled), Reset, hover tooltips, PNG export, table view. No page reload.
  */
-import {
-  Box, Button, MenuItem, Slider, Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
-  TextField, Typography,
-} from '@mui/material';
+import { RotateCcw } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
+
+import { Button } from '../components/ui/button.jsx';
+import { Field, FieldLabel } from '../components/ui/field.jsx';
+import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.jsx';
+import { Slider } from '../components/ui/slider.jsx';
 
 import { getCategoryStats } from '../api/stats.js';
 import { T } from '../theme/tokens.js';
@@ -23,12 +25,11 @@ import {
 } from './chartData.js';
 import { COLORS, plotConfig, axis, baseLayout } from './chartTheme.js';
 import ChartPlot from './ChartPlot.jsx';
+import DataTable from './DataTable.jsx';
 import useStatsQuery from './useStatsQuery.js';
 
-const MONTH_MARKS = [
-  { value: 0, label: '0' }, { value: 1, label: '1' }, { value: 2, label: '2' }, { value: 3, label: '3' },
-  { value: 4, label: '4' }, { value: 5, label: '5' }, { value: 6, label: '6' }, { value: 7, label: '7' },
-];
+/** Month tick labels under the range slider. */
+const MONTH_MARKS = [0, 1, 2, 3, 4, 5, 6, 7];
 
 /**
  * Build the Plotly traces and layout for the category chart (horizontal bars, highest on top).
@@ -101,49 +102,63 @@ export default function CategoryChart() {
   const rows = useMemo(() => (data?.levels ? sortByRate(data.levels) : []), [data]);
 
   const controls = (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-end' }}>
-      <TextField select size="small" label="Group by" value={feature} onChange={(e) => setFeature(e.target.value)}
-        sx={{ minWidth: { xs: '100%', sm: 220 } }} disabled={features.length === 0 && status === 'loading'}>
-        {(features.length ? features : [{ name: DEFAULT_FEATURE, label: DEFAULT_FEATURE }]).map((f) => (
-          <MenuItem key={f.name} value={f.name}>{f.label}</MenuItem>
-        ))}
-      </TextField>
-      <Box sx={{ flex: '1 1 220px', minWidth: 0, px: 1.5 }}>
-        <Typography variant="body2" sx={{ color: T.ink2 }}>
-          Months {draft[0]} to {draft[1]}
-        </Typography>
-        <Slider
-          value={draft} min={0} max={7} step={1} marks={MONTH_MARKS} disableSwap
-          onChange={(_, v) => setDraft(v)} onChangeCommitted={(_, v) => setMonths(v)}
-          getAriaLabel={(i) => (i === 0 ? 'First month' : 'Last month')}
-          getAriaValueText={(v) => `Month ${v}`}
-        />
-      </Box>
-      <Button variant="outlined" size="small" onClick={reset} disabled={isDefault}>Reset</Button>
-    </Box>
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+        <Field className="w-full sm:w-56">
+          <FieldLabel htmlFor="category-feature" className="text-ui">Group by</FieldLabel>
+          <NativeSelect
+            id="category-feature"
+            size="sm"
+            value={feature}
+            onChange={(e) => setFeature(e.target.value)}
+            disabled={features.length === 0 && status === 'loading'}
+          >
+            {(features.length ? features : [{ name: DEFAULT_FEATURE, label: DEFAULT_FEATURE }]).map((f) => (
+              <NativeSelectOption key={f.name} value={f.name}>{f.label}</NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-2">
+          <p className="text-ui font-medium">
+            Months <span className="font-mono">{draft[0]}</span> to <span className="font-mono">{draft[1]}</span>
+          </p>
+          <Slider
+            value={draft}
+            min={0}
+            max={7}
+            step={1}
+            minStepsBetweenThumbs={0}
+            onValueChange={setDraft}
+            // Commit on release or key press, so dragging does not send a request per step.
+            onValueCommit={setMonths}
+            thumbLabels={['First month', 'Last month']}
+            aria-label="Month range"
+          />
+          <div aria-hidden className="flex justify-between font-mono text-2xs text-muted-foreground">
+            {MONTH_MARKS.map((m) => <span key={m}>{m}</span>)}
+          </div>
+        </div>
+        <Button variant="outline" size="sm" onClick={reset} disabled={isDefault}>
+          <RotateCcw data-icon="inline-start" aria-hidden />
+          Reset
+        </Button>
+      </div>
+      <p role="status" className="text-xs text-muted-foreground">
+        {data?.overall ? `Months ${data.months[0]} to ${data.months[1]}: ${fmtCount(data.overall.n)} applications.` : ' '}
+      </p>
+    </div>
   );
 
   const table = data?.levels && (
-    <TableContainer>
-      <Table size="small" aria-label={`Fraud rate by ${featureLabel}`}>
-        <TableHead>
-          <TableRow>
-            {[featureLabel, 'Applications', 'Frauds', 'Fraud rate', '95% interval'].map((h) => <TableCell key={h}>{h}</TableCell>)}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((r) => (
-            <TableRow key={String(r.level)}>
-              <TableCell>{levelLabel(r.level, kind)}</TableCell>
-              <TableCell>{fmtCount(r.n)}</TableCell>
-              <TableCell>{fmtCount(r.frauds)}</TableCell>
-              <TableCell>{fmtPct(r.rate)}</TableCell>
-              <TableCell>{fmtPct(r.ci_low)} to {fmtPct(r.ci_high)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableContainer>
+    <DataTable
+      label={`Fraud rate by ${featureLabel}`}
+      heads={[featureLabel, 'Applications', 'Frauds', 'Fraud rate', '95% interval']}
+      figuresFrom={1}
+      rows={rows.map((r) => ({
+        key: String(r.level),
+        cells: [levelLabel(r.level, kind), fmtCount(r.n), fmtCount(r.frauds), fmtPct(r.rate), `${fmtPct(r.ci_low)} to ${fmtPct(r.ci_high)}`],
+      }))}
+    />
   );
 
   return (
@@ -157,21 +172,12 @@ export default function CategoryChart() {
       onEmptyAction={reset}
       emptyActionLabel="Reset filters"
       onRetry={retry}
-      controls={(
-        <>
-          {controls}
-          <Typography role="status" variant="body2" sx={{ mt: 1, color: T.ink3 }}>
-            {data?.overall ? `Months ${data.months[0]} to ${data.months[1]}: ${fmtCount(data.overall.n)} applications.` : ' '}
-          </Typography>
-        </>
-      )}
+      controls={controls}
       summary={summary}
       caption="How to read: each bar is the share of applications in that group that were fraud; whiskers are the 95% interval; the dashed line is the overall rate for the same months."
       source="BAF Base (Jesus et al., 2022), synthetic data, 95% Wilson interval"
       chart={figure && (
-        <Box sx={{ width: '100%' }}>
-          <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('category-rate')} height={figure.layout.height} />
-        </Box>
+        <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('category-rate')} height={figure.layout.height} />
       )}
       table={table}
     />

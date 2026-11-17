@@ -1,13 +1,13 @@
 /**
- * Sticky top bar: brand, synthetic-data tag, health indicator and the History and Ask
+ * Sticky top bar: product name, synthetic-data tag, health indicator and the History and Ask
  * buttons that open the side panels (NFR004 notice, FR010 health, D1 history).
  */
-import { ChatBubbleOutlineOutlined, HistoryOutlined } from '@mui/icons-material';
-import { AppBar, Box, Button, IconButton, Toolbar, Typography, useMediaQuery } from '@mui/material';
+import { History, MessageSquareText } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-import { LAYOUT, T } from '../theme/tokens.js';
 import HealthIndicator from './HealthIndicator.jsx';
+import { Badge } from './ui/badge.jsx';
+import { Button } from './ui/button.jsx';
 
 /**
  * @param {object} props
@@ -18,56 +18,25 @@ import HealthIndicator from './HealthIndicator.jsx';
  */
 export default function TopBar({ health, onOpenPanel, historyCount = null }) {
   const countText = historyCount === null ? '' : ` (${historyCount})`;
-  const wide = useMediaQuery((t) => t.breakpoints.up('md'));
-  const medium = useMediaQuery((t) => t.breakpoints.up('sm'));
-
   return (
-    <AppBar
-      position="sticky"
-      color="inherit"
-      sx={{ height: LAYOUT.topBarHeight, bgcolor: T.surface, borderBottom: `1px solid ${T.line}`, boxShadow: 'none' }}
-    >
-      <Toolbar sx={{ minHeight: `${LAYOUT.topBarHeight}px !important`, gap: 1.5, px: { xs: 2, md: 3 } }}>
-        <Typography
-          component={Link}
-          to="/"
-          variant="h2"
-          sx={{ color: T.primary, textDecoration: 'none', whiteSpace: 'nowrap' }}
-        >
-          Screening
-        </Typography>
-        {medium && (
-          <Box
-            sx={{
-              border: `1px solid ${T.review.border}`, bgcolor: T.review.bg, color: T.review.fg,
-              borderRadius: '4px', px: 1, py: 0.25, fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap',
-            }}
-          >
-            Synthetic data only
-          </Box>
-        )}
-        <Box sx={{ flex: 1 }} />
-        <HealthIndicator state={health.state} onRetry={health.retry} showText={medium} />
-        {wide ? (
-          <>
-            <Button variant="outlined" size="small" startIcon={<HistoryOutlined />} onClick={() => onOpenPanel('history')}>
-              History{countText}
-            </Button>
-            <Button variant="outlined" size="small" startIcon={<ChatBubbleOutlineOutlined />} onClick={() => onOpenPanel('chat')}>
-              Ask
-            </Button>
-          </>
-        ) : (
-          <>
-            <IconButton aria-label={`History${countText}`} onClick={() => onOpenPanel('history')}>
-              <HistoryOutlined />
-            </IconButton>
-            <IconButton aria-label="Ask about the tool" onClick={() => onOpenPanel('chat')}>
-              <ChatBubbleOutlineOutlined />
-            </IconButton>
-          </>
-        )}
-      </Toolbar>
-    </AppBar>
+    <header className="sticky top-0 z-40 flex h-(--topbar-h) items-center gap-2 border-b bg-card px-4 sm:gap-3 md:px-6">
+      <Link to="/" className="flex min-w-0 items-baseline gap-2 text-foreground no-underline">
+        <span className="font-mono text-ui font-semibold text-primary">BAF/4</span>
+        <span className="truncate text-sm font-semibold max-sm:hidden">Account opening screening</span>
+        <span className="truncate text-sm font-semibold sm:hidden">Screening</span>
+      </Link>
+      <Badge variant="review" className="max-md:hidden">Synthetic data only</Badge>
+      <div className="flex-1" />
+      <HealthIndicator state={health.state} onRetry={health.retry} />
+      {/* One button per panel; below 900 px the text is visually hidden but stays the accessible name. */}
+      <Button variant="outline" size="sm" onClick={() => onOpenPanel('history')} aria-label={`History${countText}`}>
+        <History data-icon="inline-start" aria-hidden />
+        <span className="max-md:sr-only">History{countText}</span>
+      </Button>
+      <Button variant="outline" size="sm" onClick={() => onOpenPanel('chat')} aria-label="Ask about the tool">
+        <MessageSquareText data-icon="inline-start" aria-hidden />
+        <span className="max-md:sr-only">Ask</span>
+      </Button>
+    </header>
   );
 }

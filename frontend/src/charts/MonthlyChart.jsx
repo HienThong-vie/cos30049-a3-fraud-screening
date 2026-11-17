@@ -8,7 +8,6 @@
  * Interactions: drag to zoom, shift-drag to pan, double-click to reset the view, hover tooltips,
  * legend toggles for rate, interval band and volume, PNG export from the modebar, table view.
  */
-import { Box, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import { useMemo } from 'react';
 
 import { getMonthlyStats } from '../api/stats.js';
@@ -17,6 +16,7 @@ import ChartPanel from './ChartPanel.jsx';
 import { fmtCount, fmtPct, summariseMonthly } from './chartData.js';
 import { COLORS, plotConfig, axis, baseLayout } from './chartTheme.js';
 import ChartPlot from './ChartPlot.jsx';
+import DataTable from './DataTable.jsx';
 import useNarrow from './useNarrow.js';
 import useStatsQuery from './useStatsQuery.js';
 
@@ -83,27 +83,19 @@ export default function MonthlyChart() {
   const summary = useMemo(() => (data ? summariseMonthly(data.rows, data.test_months) : ''), [data]);
 
   const table = data && (
-    <TableContainer>
-      <Table size="small" aria-label="Fraud rate by month">
-        <TableHead>
-          <TableRow>
-            {['Month', 'Period', 'Applications', 'Frauds', 'Fraud rate', '95% interval'].map((h) => <TableCell key={h}>{h}</TableCell>)}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {data.rows.map((r) => (
-            <TableRow key={r.month}>
-              <TableCell>{r.month}</TableCell>
-              <TableCell>{r.month >= data.test_months[0] ? 'Test' : 'Development'}</TableCell>
-              <TableCell>{fmtCount(r.n)}</TableCell>
-              <TableCell>{fmtCount(r.frauds)}</TableCell>
-              <TableCell>{fmtPct(r.rate)}</TableCell>
-              <TableCell>{fmtPct(r.ci_low)} to {fmtPct(r.ci_high)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableContainer>
+    <DataTable
+      label="Fraud rate by month"
+      heads={['Month', 'Period', 'Applications', 'Frauds', 'Fraud rate', '95% interval']}
+      figuresFrom={2}
+      rows={data.rows.map((r) => ({
+        key: r.month,
+        cells: [
+          r.month,
+          r.month >= data.test_months[0] ? 'Test' : 'Development',
+          fmtCount(r.n), fmtCount(r.frauds), fmtPct(r.rate), `${fmtPct(r.ci_low)} to ${fmtPct(r.ci_high)}`,
+        ],
+      }))}
+    />
   );
 
   return (
@@ -119,9 +111,7 @@ export default function MonthlyChart() {
       caption="How to read: the line is the share of applications that were fraud each month; the band is its 95% interval; bars show how many applications there were. Drag to zoom, double-click to reset."
       source={data ? `${data.source}, synthetic BAF data, ${data.ci} interval` : 'BAF Base, synthetic data'}
       chart={figure && (
-        <Box sx={{ width: '100%' }}>
-          <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('monthly-rate')} height={300} />
-        </Box>
+        <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('monthly-rate')} height={300} />
       )}
       table={table}
     />

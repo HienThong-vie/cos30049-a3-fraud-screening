@@ -3,12 +3,11 @@
  * so screen-reader users hear "Scored", "Deleted" and "Exported" without losing focus. It
  * hides itself after a few seconds and sits above the bottom navigation on small screens.
  */
-import { CheckCircleOutline } from '@mui/icons-material';
-import { Alert, Snackbar } from '@mui/material';
-import { useCallback, useMemo, useState } from 'react';
+import { CircleCheck, X } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { ToastContext } from '../hooks/useToast.js';
-import { LAYOUT } from '../theme/tokens.js';
+import { Button } from './ui/button.jsx';
 
 /** How long a toast stays, in ms. Long enough to read one short sentence. */
 const SHOW_MS = 4000;
@@ -23,30 +22,36 @@ export default function ToastProvider({ children }) {
     // A new key restarts the timer when two toasts follow each other.
     setToast({ message, severity, key: Date.now() });
   }, []);
-  const value = useMemo(() => show, [show]);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const t = setTimeout(() => setToast(null), SHOW_MS);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   return (
-    <ToastContext.Provider value={value}>
+    <ToastContext.Provider value={show}>
       {children}
-      <Snackbar
-        key={toast?.key}
-        open={Boolean(toast)}
-        autoHideDuration={SHOW_MS}
-        onClose={(_e, reason) => reason !== 'clickaway' && setToast(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        sx={{ bottom: { xs: LAYOUT.bottomNavHeight + 12, md: 24 } }}
-      >
-        <Alert
+      {toast && (
+        <div
+          key={toast.key}
           role="status"
           aria-live="polite"
-          severity={toast?.severity ?? 'success'}
-          icon={toast?.severity === 'success' || !toast ? <CheckCircleOutline fontSize="inherit" /> : undefined}
-          onClose={() => setToast(null)}
-          sx={{ alignItems: 'center' }}
+          className="fixed inset-x-4 bottom-[calc(var(--bottomnav-h)+0.75rem)] z-50 mx-auto flex max-w-sm animate-in items-center gap-2.5 rounded-md bg-foreground py-2 pr-1.5 pl-3 text-ui text-secondary fade-in-0 slide-in-from-bottom-2 md:bottom-6"
         >
-          {toast?.message}
-        </Alert>
-      </Snackbar>
+          <CircleCheck aria-hidden className="size-4 shrink-0" />
+          <span className="flex-1">{toast.message}</span>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close"
+            onClick={() => setToast(null)}
+            className="text-secondary hover:bg-ink-2 hover:text-primary-foreground"
+          >
+            <X aria-hidden />
+          </Button>
+        </div>
+      )}
     </ToastContext.Provider>
   );
 }

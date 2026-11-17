@@ -10,10 +10,11 @@
  * contribution in log-odds units); no extra request.
  * Interactions: hover detail, PNG export from the modebar, "View as table".
  */
-import { Box, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { ChartColumn, Table2 } from 'lucide-react';
 import { useId, useMemo, useRef, useState } from 'react';
 
-import { MONO, T } from '../theme/tokens.js';
+import { Button } from '../components/ui/button.jsx';
+import DataTable from './DataTable.jsx';
 import DownloadPngButton from './DownloadPngButton.jsx';
 import { sortFactors, summariseFactors } from './chartData.js';
 import { plotConfig } from './chartTheme.js';
@@ -37,34 +38,33 @@ export default function FactorChart({ factors }) {
   const summary = useMemo(() => summariseFactors(sorted), [sorted]);
 
   if (sorted.length === 0) {
-    return <Typography variant="body2" role="status" sx={{ color: T.ink3, mt: 1 }}>No factors to chart for this case.</Typography>;
+    return <p role="status" className="text-ui text-muted-foreground">No factors to chart for this case.</p>;
   }
   return (
-    <Box ref={boxRef} sx={{ mt: 1 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, flexWrap: 'wrap' }}>
+    <div ref={boxRef} className="flex flex-col gap-2">
+      <div className="flex flex-wrap justify-end gap-1.5">
         {!showTable && <DownloadPngButton containerRef={boxRef} name="why-this-score" />}
-        <Button size="small" variant="outlined" aria-pressed={showTable} onClick={() => setShowTable((v) => !v)}
-          aria-label={`${showTable ? 'View as chart' : 'View as table'}: Why this score`}>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-pressed={showTable}
+          onClick={() => setShowTable((v) => !v)}
+          aria-label={`${showTable ? 'View as chart' : 'View as table'}: Why this score`}
+        >
+          {showTable ? <ChartColumn data-icon="inline-start" aria-hidden /> : <Table2 data-icon="inline-start" aria-hidden />}
           {showTable ? 'View as chart' : 'View as table'}
         </Button>
-      </Box>
+      </div>
       {showTable ? (
-        <TableContainer sx={{ mt: 1 }}>
-          <Table size="small" aria-label="Factor contributions">
-            <TableHead>
-              <TableRow>{['Factor', 'Direction', 'Contribution (log-odds)'].map((h) => <TableCell key={h}>{h}</TableCell>)}</TableRow>
-            </TableHead>
-            <TableBody>
-              {sorted.map((f) => (
-                <TableRow key={f.field}>
-                  <TableCell>{f.label}</TableCell>
-                  <TableCell>{f.direction === 'increases' ? 'Raises the score' : 'Lowers the score'}</TableCell>
-                  <TableCell sx={{ fontFamily: MONO }}>{f.contribution > 0 ? '+' : ''}{f.contribution.toFixed(3)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <DataTable
+          label="Factor contributions"
+          heads={['Factor', 'Direction', 'Contribution (log-odds)']}
+          figuresFrom={2}
+          rows={sorted.map((f) => ({
+            key: f.field,
+            cells: [f.label, f.direction === 'increases' ? 'Raises the score' : 'Lowers the score', `${f.contribution > 0 ? '+' : ''}${f.contribution.toFixed(3)}`],
+          }))}
+        />
       ) : (
         // role="figure", not "img": the Plotly modebar buttons would be nested interactive
         // content inside an image role (axe nested-interactive). The summary is the description.
@@ -72,10 +72,10 @@ export default function FactorChart({ factors }) {
           <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('why-this-score')} height={figure.layout.height} />
         </div>
       )}
-      <Typography id={summaryId} variant="body2" sx={{ color: T.ink2, mt: 1 }}>{summary}</Typography>
-      <Typography variant="caption" component="p" sx={{ color: T.ink3, mt: 0.5 }}>
-        How to read: bars to the right raise this case&apos;s model score, bars to the left lower it. Values are contributions in log-odds units.
-      </Typography>
-    </Box>
+      <p id={summaryId} className="text-ui text-ink-2">{summary}</p>
+      <p className="text-xs text-muted-foreground">
+        How to read: bars to the right raise this case's model score, bars to the left lower it. Values are contributions in log-odds units.
+      </p>
+    </div>
   );
 }

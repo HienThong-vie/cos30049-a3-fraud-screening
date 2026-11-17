@@ -3,14 +3,12 @@
  * confirm, 404 on delete, empty, error with Retry, refresh on the prediction event, and a CSV
  * download that holds summaries only.
  */
-import { ThemeProvider } from '@mui/material';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deletePrediction, getPredictions } from '../../api/predictions.js';
-import theme from '../../theme/theme.js';
 import { notifyPrediction } from '../../utils/predictionEvents.js';
 import HistoryPanel from './HistoryPanel.jsx';
 
@@ -30,9 +28,7 @@ const items = [
 /** Render the panel inside the providers it needs. */
 function setup() {
   render(
-    <ThemeProvider theme={theme}>
-      <MemoryRouter><HistoryPanel /></MemoryRouter>
-    </ThemeProvider>,
+      <MemoryRouter><HistoryPanel /></MemoryRouter>,
   );
 }
 

@@ -3,7 +3,6 @@
  * record:false, cancel of a stale request, validation without a request, delta text, error
  * with Retry, and Reset.
  */
-import { ThemeProvider } from '@mui/material';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +10,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { predict } from '../../api/predict.js';
 import samples from '../../data/sampleApplications.json';
 import schema from '../../test/schemaFixture.json';
-import theme from '../../theme/theme.js';
 import { applicationToForm } from '../../utils/formModel.js';
 import WhatIfPanel from './WhatIfPanel.jsx';
 
@@ -31,9 +29,7 @@ const draft = { ...applicationToForm(schema.fields, samples[0].application), bud
 /** Render with a short debounce so tests stay fast; the delay logic is the same code path. */
 function setup(delayMs = 30) {
   render(
-    <ThemeProvider theme={theme}>
-      <WhatIfPanel result={original} fields={schema.fields} draft={draft} delayMs={delayMs} />
-    </ThemeProvider>,
+      <WhatIfPanel result={original} fields={schema.fields} draft={draft} delayMs={delayMs} />,
   );
 }
 
@@ -136,9 +132,7 @@ describe('What-if panel', () => {
 
   it('explains when the submitted entries are gone', () => {
     render(
-      <ThemeProvider theme={theme}>
-        <WhatIfPanel result={original} fields={schema.fields} draft={null} />
-      </ThemeProvider>,
+        <WhatIfPanel result={original} fields={schema.fields} draft={null} />,
     );
     expect(screen.getByText(/no longer in this tab/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Input to change')).toBeNull();

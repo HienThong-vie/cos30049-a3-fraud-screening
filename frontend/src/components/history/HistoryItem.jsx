@@ -1,15 +1,14 @@
 /**
  * One row of the History panel (T06, NFR004): label badge with icon and text, model score,
- * time, short id, budget, up to three factor chips and a delete button with an inline confirm
+ * time, short id, budget, up to three factor tags and a delete button with an inline confirm
  * step (no browser dialog). It shows result summaries only, never application values.
  */
-import {
-  ArrowDownwardOutlined, ArrowUpwardOutlined, DeleteOutline, FlagOutlined, RemoveCircleOutline,
-} from '@mui/icons-material';
-import { Box, Button, Chip, IconButton, Typography } from '@mui/material';
+import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
-import { MONO, T } from '../../theme/tokens.js';
+import LabelBadge from '../LabelBadge.jsx';
+import { Badge } from '../ui/badge.jsx';
+import { Button } from '../ui/button.jsx';
 
 /**
  * @param {string} iso ISO timestamp.
@@ -31,10 +30,8 @@ function timeOf(iso) {
 export default function HistoryItem({ item, onDelete }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const review = item.label === 'Needs review';
-  const tone = review ? T.review : T.below;
-  const Icon = review ? FlagOutlined : RemoveCircleOutline;
   const short = String(item.id).slice(0, 8);
+  const score = Number(item.score).toFixed(3);
 
   /** Delete after the user confirmed; the row disappears when the list reloads. */
   const confirm = async () => {
@@ -45,54 +42,45 @@ export default function HistoryItem({ item, onDelete }) {
   };
 
   return (
-    <Box component="li" sx={{ listStyle: 'none', p: 1.5, border: `1px solid ${T.line}`, borderRadius: 1.5, bgcolor: T.surface }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-        <Box
-          sx={{
-            display: 'inline-flex', alignItems: 'center', gap: 0.5, px: 1, py: 0.25, borderRadius: 1,
-            bgcolor: tone.bg, color: tone.fg, border: `1px solid ${tone.border}`, fontSize: 13, fontWeight: 600,
-          }}
-        >
-          <Icon sx={{ fontSize: 16 }} aria-hidden />
-          {item.label}
-        </Box>
-        <Typography sx={{ fontFamily: MONO, fontWeight: 500 }} aria-label={`Model score ${Number(item.score).toFixed(3)}`}>
-          {Number(item.score).toFixed(3)}
-        </Typography>
-        <Box sx={{ flex: 1 }} />
+    <li className="flex flex-col gap-2 border-b py-3 first:pt-0 last:border-b-0">
+      <div className="flex items-center gap-2">
+        <span className="w-14 font-mono text-base font-medium tabular-nums" aria-label={`Model score ${score}`}>{score}</span>
+        <LabelBadge label={item.label} />
+        <div className="flex-1" />
         {!confirming && (
-          <IconButton size="small" aria-label={`Delete prediction ${short}`} onClick={() => setConfirming(true)}>
-            <DeleteOutline fontSize="small" />
-          </IconButton>
+          <Button variant="ghost" size="icon-sm" aria-label={`Delete prediction ${short}`} onClick={() => setConfirming(true)}>
+            <Trash2 aria-hidden />
+          </Button>
         )}
-      </Box>
-      <Typography variant="caption" component="p" sx={{ color: T.ink3, mt: 0.5 }}>
-        {timeOf(item.scored_at)} · <span className="mono">{short}</span> · {Math.round(item.fpr_budget * 100)}% FPR budget
-      </Typography>
+      </div>
+      <p className="font-mono text-xs text-muted-foreground">
+        {timeOf(item.scored_at)} · {short} · <span className="font-sans">{Math.round(item.fpr_budget * 100)}% FPR budget</span>
+      </p>
       {item.factors?.length > 0 && (
-        <Box component="ul" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, p: 0, m: 0, mt: 0.75, listStyle: 'none' }}>
-          {item.factors.slice(0, 3).map((f) => (
-            <Chip
-              key={f.field}
-              component="li"
-              size="small"
-              variant="outlined"
-              icon={f.direction === 'increases' ? <ArrowUpwardOutlined /> : <ArrowDownwardOutlined />}
-              label={`${f.label} (${f.direction === 'increases' ? 'raises' : 'lowers'})`}
-              sx={{ maxWidth: '100%' }}
-            />
-          ))}
-        </Box>
+        <ul className="flex flex-wrap gap-1">
+          {item.factors.slice(0, 3).map((f) => {
+            const up = f.direction === 'increases';
+            const Arrow = up ? ArrowUp : ArrowDown;
+            return (
+              <li key={f.field} className="max-w-full">
+                <Badge variant="outline" className="max-w-full font-normal">
+                  <Arrow aria-hidden />
+                  <span className="truncate">{f.label} ({up ? 'raises' : 'lowers'})</span>
+                </Badge>
+              </li>
+            );
+          })}
+        </ul>
       )}
       {confirming && (
-        <Box role="group" aria-label={`Confirm delete ${short}`} sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-          <Typography variant="body2">Remove this prediction from the history?</Typography>
-          <Button size="small" color="error" variant="contained" disabled={deleting} onClick={confirm}>
+        <div role="group" aria-label={`Confirm delete ${short}`} className="flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2">
+          <p className="flex-1 text-ui">Remove this prediction from the history?</p>
+          <Button size="sm" variant="destructive" disabled={deleting} onClick={confirm}>
             {deleting ? 'Removing…' : 'Remove'}
           </Button>
-          <Button size="small" variant="outlined" disabled={deleting} onClick={() => setConfirming(false)}>Cancel</Button>
-        </Box>
+          <Button size="sm" variant="outline" disabled={deleting} onClick={() => setConfirming(false)}>Cancel</Button>
+        </div>
       )}
-    </Box>
+    </li>
   );
 }
