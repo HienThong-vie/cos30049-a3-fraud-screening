@@ -119,7 +119,7 @@ describe('What-if panel', () => {
     await change(user, 'velocity_6h', 'Application velocity (6 hours)', '3');
     expect(await screen.findByText('The service is slow to answer')).toBeInTheDocument();
     expect(screen.getByText(/The submitted result is untouched/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await user.click(screen.getByRole('button', { name: /^Retry/ }));
     expect(await screen.findByTestId('delta')).toBeInTheDocument();
   });
 

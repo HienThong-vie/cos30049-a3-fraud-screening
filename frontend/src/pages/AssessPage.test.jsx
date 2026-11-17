@@ -166,7 +166,7 @@ describe('Assess form', () => {
     await user.click(screen.getByRole('button', { name: 'Get model score' }));
     expect(await screen.findByText('Service not reachable')).toBeInTheDocument();
     expect(screen.getByText(/Your entries are kept/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await user.click(screen.getByRole('button', { name: /^Retry/ }));
     expect(await screen.findByText(/Result score 0.2/)).toBeInTheDocument();
   });
 
@@ -176,7 +176,7 @@ describe('Assess form', () => {
     setup();
     expect(screen.getByLabelText('Loading the form')).toBeInTheDocument();
     expect(await screen.findByText('Service not reachable')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await user.click(screen.getByRole('button', { name: /^Retry/ }));
     expect(await screen.findByRole('heading', { name: 'Applicant' })).toBeInTheDocument();
     expect(getSchema).toHaveBeenCalledTimes(2);
   });

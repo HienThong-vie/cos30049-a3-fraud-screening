@@ -43,7 +43,7 @@ export default function SamplePanel({ filled, total, nav, onNav, samples, onSamp
           </Button>
         ))}
       </Box>
-      <Typography variant="subtitle2" sx={{ mt: 1.5, mb: 1 }}>Load a sample</Typography>
+      <Typography variant="subtitle2" component="h2" sx={{ mt: 1.5, mb: 1 }}>Load a sample</Typography>
       <Box sx={{ display: 'flex', gap: 1, flexDirection: { xs: 'row', lg: 'column' } }}>
         <Button variant="outlined" size="small" disabled={disabled} onClick={() => onSample('V01')} sx={{ flex: 1 }}>
           Expected below threshold

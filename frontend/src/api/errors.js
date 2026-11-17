@@ -46,6 +46,12 @@ export function normalizeError(err) {
     return { kind: 'network', status: null, message: 'The service could not be reached.', issues: [] };
   }
   const { status, data } = res;
+  // Why: with the API down, the Vite dev proxy (or a reverse proxy) answers 5xx with an empty
+  // or plain-text body. The real service always answers JSON with a `detail`, so a 5xx without
+  // one means nothing behind the proxy replied: treat it as unreachable, not as a server fault.
+  if (status >= 500 && !(data && typeof data === 'object' && 'detail' in data)) {
+    return { kind: 'network', status, message: 'The service could not be reached.', issues: [] };
+  }
   if (status === 422 && Array.isArray(data?.detail)) {
     const issues = data.detail.map((d) => ({
       field: fieldFromLoc(d.loc),

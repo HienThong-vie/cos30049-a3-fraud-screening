@@ -99,7 +99,7 @@ describe('History panel', () => {
     vi.mocked(getPredictions).mockRejectedValueOnce({ code: 'ERR_NETWORK', message: 'Network Error' });
     setup();
     expect(await screen.findByText('Service not reachable')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await user.click(screen.getByRole('button', { name: /^Retry/ }));
     expect(await screen.findByText('Needs review')).toBeInTheDocument();
   });
 

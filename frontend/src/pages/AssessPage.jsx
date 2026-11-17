@@ -17,6 +17,7 @@ import PageHeader from '../components/PageHeader.jsx';
 import samples from '../data/sampleApplications.json';
 import useAssessForm from '../hooks/useAssessForm.js';
 import useSchema from '../hooks/useSchema.js';
+import useToast from '../hooks/useToast.js';
 import { T } from '../theme/tokens.js';
 import { summaryText } from '../utils/validation.js';
 
@@ -41,6 +42,7 @@ function FormSkeleton() {
  */
 export default function AssessPage() {
   const navigate = useNavigate();
+  const toast = useToast();
   const { status, schema, error: schemaError, retry: retrySchema } = useSchema();
   const fields = useMemo(() => schema?.fields ?? [], [schema]);
   const sections = useMemo(() => schema?.sections ?? [], [schema]);
@@ -110,6 +112,7 @@ export default function AssessPage() {
     abortRef.current = controller;
     try {
       const result = await predict(form.buildPayload(), form.budget, { signal: controller.signal });
+      toast('Application scored.');
       navigate('/result', { state: { result, fprBudget: form.budget } });
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -130,7 +133,7 @@ export default function AssessPage() {
     } finally {
       if (abortRef.current === controller) setSubmitting(false);
     }
-  }, [form, byName, navigate, openErrorSections]);
+  }, [form, byName, navigate, openErrorSections, toast]);
 
   /** Validate, then send. */
   const onSubmit = useCallback((e) => {

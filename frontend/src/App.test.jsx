@@ -93,7 +93,7 @@ describe('shell', () => {
     vi.mocked(getHealth).mockRejectedValue(new Error('Network Error'));
     renderAt('/');
     expect(await screen.findByText('Service unreachable')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry service check' })).toBeInTheDocument();
   });
 
   it('flags a missing model', async () => {

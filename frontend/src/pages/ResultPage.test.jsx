@@ -58,7 +58,7 @@ beforeEach(() => {
 });
 
 describe('Result page', () => {
-  it('shows Needs review with text, icon, 3 dp figures and API notice', () => {
+  it('shows Needs review with text, icon, 3 dp figures and API notice', async () => {
     setup({ result: base });
     const label = screen.getByText('Needs review');
     expect(label.parentElement.querySelector('svg')).not.toBeNull();
@@ -67,9 +67,9 @@ describe('Result page', () => {
     expect(screen.getByText('5% FPR budget')).toBeInTheDocument();
     expect(screen.getByText('Decision support only. Notice from the API.')).toBeInTheDocument();
     expect(screen.getByText(/feature_policy_v4/)).toBeInTheDocument();
-    expect(screen.getByText('Applications in last 6 hours')).toBeInTheDocument();
-    expect(screen.getByText('+0.61')).toBeInTheDocument();
-    expect(screen.getByText('-0.12')).toBeInTheDocument();
+    // Factors appear once, in the factor chart block (its summary and table view), not twice.
+    expect(await screen.findByRole('button', { name: 'View why this score as table' })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Top factors' })).toBeNull();
   });
 
   it('shows the API label as returned, even when score and threshold look equal', () => {
@@ -141,7 +141,7 @@ describe('Result page', () => {
     await user.click(screen.getByLabelText('1% FPR'));
     expect(await screen.findByText(title)).toBeInTheDocument();
     expect(screen.getByText('Needs review')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await user.click(screen.getByRole('button', { name: /^Retry/ }));
     await waitFor(() => expect(screen.queryByText(title)).toBeNull());
     expect(vi.mocked(predict)).toHaveBeenCalledTimes(2);
   });
