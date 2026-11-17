@@ -19,7 +19,7 @@ import { getScoreDistribution } from '../api/stats.js';
 import { T } from '../theme/tokens.js';
 import ChartPanel from './ChartPanel.jsx';
 import { budgetLabel, fmtCount, summariseScores } from './chartData.js';
-import { PLOT_CONFIG } from './chartTheme.js';
+import { plotConfig } from './chartTheme.js';
 import { buildScoreFigure } from './figures.js';
 import Plot from './Plot.js';
 import useNarrow from './useNarrow.js';
@@ -88,6 +88,7 @@ export default function ScoreChart() {
 
   return (
     <ChartPanel
+      exportName="score-distribution"
       title="Where a case sits"
       question="Where does a scored case fall against known fraud and legitimate cases?"
       status={status}
@@ -99,7 +100,7 @@ export default function ScoreChart() {
       source={data ? `${data.source}; ${fmtCount(data.sample_rows)} test cases (exploratory), synthetic BAF data` : 'BAF Base, synthetic data'}
       chart={figure && (
         <Box sx={{ width: '100%' }}>
-          <Plot data={figure.traces} layout={figure.layout} config={PLOT_CONFIG} useResizeHandler style={{ width: '100%', height: 300 }} />
+          <Plot data={figure.traces} layout={figure.layout} config={plotConfig('score-distribution')} useResizeHandler style={{ width: '100%', height: 300 }} />
         </Box>
       )}
       table={table}

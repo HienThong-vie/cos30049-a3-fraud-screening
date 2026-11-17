@@ -8,6 +8,7 @@ import { Outlet, useLocation, useSearchParams } from 'react-router-dom';
 
 import useHealth from '../hooks/useHealth.js';
 import { LAYOUT, T } from '../theme/tokens.js';
+import HistoryPanel from './history/HistoryPanel.jsx';
 import BottomNav from './BottomNav.jsx';
 import Footer from './Footer.jsx';
 import SideNav from './SideNav.jsx';
@@ -72,9 +73,7 @@ export default function AppShell() {
       </Box>
       {!wide && <BottomNav />}
       <SlotDrawer open={panel === 'history'} title="Session history" onClose={closePanel}>
-        <Typography variant="body2" sx={{ color: T.ink3 }}>
-          History list arrives with task T06. It holds score, label and factors only, never form values.
-        </Typography>
+        <HistoryPanel onNavigate={closePanel} />
       </SlotDrawer>
       <SlotDrawer open={panel === 'chat'} title="Ask about the tool" onClose={closePanel}>
         <Typography variant="body2" sx={{ color: T.ink3 }}>

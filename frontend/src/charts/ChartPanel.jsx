@@ -4,9 +4,10 @@
  * (FR007, FR010, NFR005). Chart components pass in the plot and the table as children.
  */
 import { Alert, Box, Button, Paper, Skeleton, Typography } from '@mui/material';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { T } from '../theme/tokens.js';
+import DownloadPngButton from './DownloadPngButton.jsx';
 
 /**
  * @param {object} props
@@ -24,14 +25,16 @@ import { T } from '../theme/tokens.js';
  * @param {import('react').ReactNode} [props.controls] Filter controls shown above the chart.
  * @param {import('react').ReactNode} props.chart The plot.
  * @param {import('react').ReactNode} props.table The same data as an HTML table.
+ * @param {string} [props.exportName] Short name for the PNG file; adds a "Download PNG" button (T06).
  * @returns {JSX.Element} The chart panel.
  */
 export default function ChartPanel({
   title, question, status, empty = false, emptyText = 'No data for this selection.', onRetry,
-  onEmptyAction, emptyActionLabel, summary, caption, source, controls, chart, table,
+  onEmptyAction, emptyActionLabel, summary, caption, source, controls, chart, table, exportName,
 }) {
   const [showTable, setShowTable] = useState(false);
   const uid = useId();
+  const panelRef = useRef(null);
   const summaryId = `${uid}-summary`;
   const loading = status === 'loading';
   const ready = status === 'success' || status === 'refreshing';
@@ -65,17 +68,20 @@ export default function ChartPanel({
 
   const canToggle = ready && !empty;
   return (
-    <Paper component="section" aria-label={title} sx={{ p: { xs: 2, sm: 2.5 }, border: `1px solid ${T.line}`, borderRadius: 2, minWidth: 0 }}>
+    <Paper ref={panelRef} component="section" aria-label={title} sx={{ p: { xs: 2, sm: 2.5 }, border: `1px solid ${T.line}`, borderRadius: 2, minWidth: 0 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, flexWrap: 'wrap' }}>
         <Box>
           <Typography variant="h2" component="h2">{title}</Typography>
           <Typography variant="body2" sx={{ color: T.ink3, mt: 0.5 }}>{question}</Typography>
         </Box>
         {canToggle && (
-          <Button size="small" variant="outlined" aria-pressed={showTable} onClick={() => setShowTable((v) => !v)}
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+            {exportName && !showTable && <DownloadPngButton containerRef={panelRef} name={exportName} />}
+            <Button size="small" variant="outlined" aria-pressed={showTable} onClick={() => setShowTable((v) => !v)}
             aria-label={showTable ? `View ${title} as chart` : `View ${title} as table`}>
             {showTable ? 'View as chart' : 'View as table'}
           </Button>
+          </Box>
         )}
       </Box>
       {controls && <Box sx={{ mt: 1.5 }}>{controls}</Box>}
