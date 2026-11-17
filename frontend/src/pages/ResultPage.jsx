@@ -21,6 +21,7 @@ import WhatIfPanel from '../components/result/WhatIfPanel.jsx';
 import useSchema from '../hooks/useSchema.js';
 import useSlowFlag from '../hooks/useSlowFlag.js';
 import { T } from '../theme/tokens.js';
+import { setCurrentResult } from '../utils/currentResult.js';
 import { clearDraft, getDraft } from '../utils/draftStore.js';
 import { buildApplication } from '../utils/formModel.js';
 
@@ -67,6 +68,12 @@ export default function ResultPage() {
   useEffect(() => {
     if (state?.result) navigate(location.pathname, { replace: true, state: null });
   }, [state, navigate, location.pathname]);
+
+  // Share the open result with the chat drawer; cleared when the page is left so a closed result is never sent.
+  useEffect(() => {
+    setCurrentResult(result);
+    return () => setCurrentResult(null);
+  }, [result]);
 
   // Cancel a running re-score when the page is left.
   useEffect(() => () => abortRef.current?.abort(), []);

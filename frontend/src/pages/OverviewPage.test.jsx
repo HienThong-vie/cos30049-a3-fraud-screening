@@ -27,8 +27,8 @@ const model = {
   experiment: 'feature_policy_v4',
   headline_budget: 0.05,
   budgets: [
-    { label: '5% FPR budget', fpr_budget: 0.05, threshold: 0.3008, test_recall: 0.5114, test_fpr: 0.03584, test_precision: 0.1689 },
-    { label: '1% FPR budget', fpr_budget: 0.01, threshold: 0.5675, test_recall: 0.2179, test_fpr: 0.00619, test_precision: 0.3341 },
+    { label: '5% FPR budget', fpr_budget: 0.05, threshold: 0.3008, test_recall: 0.5114, test_fpr: 0.03584, test_precision: 0.1689, pr_auc: 0.2127, roc_auc: 0.8821, fraud_cases: 702, tp: 359, fp: 1000, fn: 343, tn: 9000 },
+    { label: '1% FPR budget', fpr_budget: 0.01, threshold: 0.5675, test_recall: 0.2179, test_fpr: 0.00619, test_precision: 0.3341, pr_auc: 0.2127, roc_auc: 0.8821, fraud_cases: 702, tp: 153, fp: 200, fn: 549, tn: 9800 },
   ],
   fairness_note: 'Fairness note text from the API.',
   limitations: ['Limit one from the API.', 'Limit two from the API.'],
@@ -83,6 +83,14 @@ describe('Overview page', () => {
     expect(screen.getByText('Fairness note text from the API.')).toBeInTheDocument();
     expect(screen.getByText('Limit two from the API.')).toBeInTheDocument();
     expect(screen.getByText('Unequal false alarms by age')).toBeInTheDocument();
+  });
+
+  it('shows PR-AUC and the cases found, computed from tp and fraud_cases in the model card', async () => {
+    setup();
+    expect(await screen.findByText('359 of 702')).toBeInTheDocument(); // tile
+    expect(screen.getByText('0.2127')).toBeInTheDocument(); // PR-AUC tile
+    expect(screen.getByText(/PR-AUC 0\.2127, ROC-AUC 0\.8821/)).toBeInTheDocument(); // model panel caption
+    expect(screen.getByText(/359 of\s+702 fraud cases were found/)).toBeInTheDocument();
   });
 
   it('states what the tool does not do, the synthetic-data notice and the input groups', async () => {

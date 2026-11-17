@@ -69,6 +69,8 @@ export default function OverviewPage() {
         schema={schema.data}
         loadingStats={monthly.status === 'loading'}
         loadingSchema={schema.status === 'loading'}
+        model={model.data}
+        loadingModel={model.status === 'loading'}
       />
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1.5fr) minmax(0, 1fr)' }, alignItems: 'start' }}>
         <Box sx={{ minWidth: 0 }}>
