@@ -1,7 +1,8 @@
 /**
- * Hook holding the chat conversation for the P2 panel (K09). Messages live in component state
- * only, so a reload clears them and nothing reaches storage (NFR004). It sends one question at
- * a time, cancels a pending one on unmount, and keeps a failed question so Retry can resend it.
+ * Hook holding the chat conversation for the P2 panel (K09, D4). Messages live in component
+ * state only, so a reload clears them and nothing reaches storage (NFR004). It sends one
+ * question at a time, lets the analyst cancel a slow one, cancels a pending one on unmount, and
+ * keeps a failed or cancelled question so it can be sent again.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -12,15 +13,18 @@ let nextId = 0;
 const newId = () => `m${nextId++}`;
 
 /**
- * @returns {{messages: Array<object>, busy: boolean,
+ * @returns {{messages: Array<object>, busy: boolean, startedAt: number|null,
  *   ask: (message: string, extra?: {context?: object, prediction_id?: string}) => Promise<void>,
- *   retry: (id: string) => Promise<void>}} Conversation state and actions. A message is
- *   `{id, role: 'user'|'assistant'|'error', text, source?, note?, error?, request?}`.
+ *   retry: (id: string) => Promise<void>, cancel: () => void}} Conversation state and actions.
+ *   A message is `{id, role: 'user'|'assistant'|'error'|'cancelled', text, source?, note?,
+ *   disclaimer?, error?, request?}`. `startedAt` is the time the pending request was sent.
  */
 export default function useChat() {
   const [messages, setMessages] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [startedAt, setStartedAt] = useState(null);
   const abortRef = useRef(null);
+  const requestRef = useRef(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -28,15 +32,23 @@ export default function useChat() {
   const run = useCallback(async (request) => {
     const controller = new AbortController();
     abortRef.current = controller;
+    requestRef.current = request;
     setBusy(true);
+    setStartedAt(Date.now());
     try {
       const res = await sendChat(request, { signal: controller.signal });
-      setMessages((m) => [...m, { id: newId(), role: 'assistant', text: res.reply, source: res.source, note: res.note, disclaimer: res.disclaimer }]);
+      setMessages((m) => [...m, {
+        id: newId(), role: 'assistant', text: res.reply, source: res.source, note: res.note, disclaimer: res.disclaimer,
+      }]);
     } catch (error) {
+      // A cancelled request already left its own "cancelled" entry (see cancel).
       if (controller.signal.aborted) return;
       setMessages((m) => [...m, { id: newId(), role: 'error', error, request }]);
     } finally {
-      if (abortRef.current === controller) setBusy(false);
+      if (abortRef.current === controller) {
+        setBusy(false);
+        setStartedAt(null);
+      }
     }
   }, []);
 
@@ -55,5 +67,15 @@ export default function useChat() {
     await run(failed.request);
   }, [busy, messages, run]);
 
-  return { messages, busy, ask, retry };
+  /** Stop waiting for the pending reply; the question stays in the log with "Ask again". */
+  const cancel = useCallback(() => {
+    const controller = abortRef.current;
+    if (!controller || controller.signal.aborted) return;
+    controller.abort();
+    setBusy(false);
+    setStartedAt(null);
+    setMessages((m) => [...m, { id: newId(), role: 'cancelled', request: requestRef.current }]);
+  }, []);
+
+  return { messages, busy, startedAt, ask, retry, cancel };
 }
