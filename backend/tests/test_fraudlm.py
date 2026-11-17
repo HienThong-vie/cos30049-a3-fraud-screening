@@ -493,3 +493,18 @@ def test_comma_cannot_hide_a_swapped_number() -> None:
     backend = FakeBackend("The model score, 0.3008, is above the review threshold.")
     result = answer("How does this case compare with the review threshold?", case_a, fraudlm_enabled=True, backend=backend)
     assert backend.calls == 1 and result.mode == "template" and result.note == service.NOTE_REPLACED
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "The review threshold is 0.3008 and the model score, 0.3008, is above it.",
+        "The review threshold is 0.3008, and the model score, 0.9542 or 0.3008, is above it.",
+    ],
+)
+def test_repeated_number_in_a_keyless_clause_is_checked(reply: str) -> None:
+    """A second copy of a number, hidden between commas, is still tied to its key by position."""
+    case_a = {**CASE, "score": 0.954165515574}
+    backend = FakeBackend(reply)
+    result = answer("How does this case compare with the review threshold?", case_a, fraudlm_enabled=True, backend=backend)
+    assert backend.calls == 1 and result.mode == "template" and result.note == service.NOTE_REPLACED

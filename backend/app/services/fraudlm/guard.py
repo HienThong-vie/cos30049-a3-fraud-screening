@@ -360,6 +360,48 @@ def _key_name(m: re.Match) -> tuple[str, str]:
     return "quantity", "score" if m.group("score") else "threshold"
 
 
+def _segments(text: str, splitter: re.Pattern) -> list[tuple[int, int]]:
+    """Return the (start, end) offsets of the pieces ``splitter`` cuts ``text`` into."""
+    spans, start = [], 0
+    for m in splitter.finditer(text):
+        spans.append((start, m.start()))
+        start = m.end()
+    spans.append((start, len(text)))
+    return spans
+
+
+def _segment_pairs(segment: str, only: set[int] | None = None) -> set[tuple[str, str]]:
+    """Pair the numbers and anchor words of one segment with its keys (see ``_pairs``).
+
+    Args:
+        segment: One clause or sentence.
+        only: When given, only items starting at these offsets are paired.
+    """
+    keys = []
+    for m in _KEY.finditer(segment):
+        kind, name = _key_name(m)
+        keys.append((m.start(), m.end(), kind, name))
+    if not keys:
+        return set()
+    items = [(m.start(), m.end(), _canon(m.group(1))) for m in _NUM.finditer(segment)]
+    items += [(m.start(), m.end(), m.group().lower()) for m in _ANCHOR_WORDS.finditer(segment)]
+    pairs = set()
+    for pos, end, item in items:
+        if only is not None and pos not in only:
+            continue
+        if item is None or item in _SAFE_INTS or any(k[0] <= pos < k[1] for k in keys):
+            continue  # skip 0/1 and numbers that are part of a key ("5" in "5% budget")
+        for kind in {k[2] for k in keys}:
+            same = [k for k in keys if k[2] == kind]
+            following = [k for k in same if k[0] >= end and _CONNECTOR.match(segment[end:k[0]])]
+            if following:
+                owner = following[0]
+            else:
+                owner = min(same, key=lambda k: min(abs(pos - k[0]), abs(pos - k[1])))
+            pairs.add((owner[3], item))
+    return pairs
+
+
 def _pairs(text: str, splitter: re.Pattern = _CLAUSE) -> set[tuple[str, str]]:
     """Return (key, item) pairs: each number or anchor word tied, per kind of key, to its key in the clause.
 
@@ -369,26 +411,29 @@ def _pairs(text: str, splitter: re.Pattern = _CLAUSE) -> set[tuple[str, str]]:
     between ("0.301 at the 5% budget"), else the nearest one. 0 and 1 are skipped ("a score from 0 to 1").
     """
     pairs = set()
-    for clause in splitter.split(text):
-        keys = []
-        for m in _KEY.finditer(clause):
-            kind, name = _key_name(m)
-            keys.append((m.start(), m.end(), kind, name))
-        if not keys:
-            continue
-        items = [(m.start(), m.end(), _canon(m.group(1))) for m in _NUM.finditer(clause)]
-        items += [(m.start(), m.end(), m.group().lower()) for m in _ANCHOR_WORDS.finditer(clause)]
-        for pos, end, item in items:
-            if item is None or item in _SAFE_INTS or any(k[0] <= pos < k[1] for k in keys):
-                continue  # skip 0/1 and numbers that are part of a key ("5" in "5% budget")
-            for kind in {k[2] for k in keys}:
-                same = [k for k in keys if k[2] == kind]
-                following = [k for k in same if k[0] >= end and _CONNECTOR.match(clause[end:k[0]])]
-                if following:
-                    owner = following[0]
-                else:
-                    owner = min(same, key=lambda k: min(abs(pos - k[0]), abs(pos - k[1])))
-                pairs.add((owner[3], item))
+    for start, end in _segments(text, splitter):
+        pairs |= _segment_pairs(text[start:end])
+    return pairs
+
+
+def _keyless_pairs(text: str) -> set[tuple[str, str]]:
+    """Pair, at sentence level, every item that sits in a clause without a key.
+
+    Decided by position, not by value: in "The threshold is 0.3008 and the score, 0.3008, is above it" the
+    second 0.3008 is checked even though the first one was already paired.
+    """
+    pairs = set()
+    for s_start, s_end in _segments(text, _WHOLE_SENTENCE):
+        sentence = text[s_start:s_end]
+        loose: set[int] = set()
+        for c_start, c_end in _segments(sentence, _CLAUSE):
+            clause = sentence[c_start:c_end]
+            if _KEY.search(clause):
+                continue
+            loose |= {c_start + m.start() for m in _NUM.finditer(clause)}
+            loose |= {c_start + m.start() for m in _ANCHOR_WORDS.finditer(clause)}
+        if loose:
+            pairs |= _segment_pairs(sentence, only=loose)
     return pairs
 
 
@@ -397,11 +442,9 @@ def mismatched_pairs(reply: str, grounding_text: str) -> set[tuple[str, str]]:
     # The reply is split strictly into clauses; the grounding counts clauses and whole sentences, so
     # "over months 0-5, the rate is highest for level AC (1.58%)" ties 1.58 to both of its keys.
     grounded = _pairs(grounding_text) | _pairs(grounding_text, _WHOLE_SENTENCE)
-    claimed = _pairs(reply)
-    # A reply number whose clause has no key ("The model score, 0.3008, is ...") is paired at sentence
+    # A reply item whose clause has no key ("The model score, 0.3008, is ...") is paired at sentence
     # level instead, so commas cannot hide it from the check.
-    owned = {item for _, item in claimed}
-    claimed |= {(key, item) for key, item in _pairs(reply, _WHOLE_SENTENCE) if item not in owned}
+    claimed = _pairs(reply) | _keyless_pairs(reply)
     return claimed - grounded
 
 
