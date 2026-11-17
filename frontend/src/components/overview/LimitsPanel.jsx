@@ -43,7 +43,13 @@ export default function LimitsPanel({ status, model, error, onRetry }) {
   else {
     dynamic = (
       <>
-        <Alert severity="warning" role="note" icon={<ReportProblemOutlined />}>
+        <Alert
+          severity="warning"
+          role="note"
+          icon={<ReportProblemOutlined />}
+          // Why: the default warning text is pale on the tint; the review ink on the review tint is about 7:1.
+          sx={{ bgcolor: T.review.bg, color: T.review.fg, border: `1px solid ${T.review.border}`, '& .MuiAlert-icon': { color: T.review.fg } }}
+        >
           <AlertTitle>Unequal false alarms by age</AlertTitle>
           {model.fairness_note}
         </Alert>

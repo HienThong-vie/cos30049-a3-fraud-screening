@@ -24,7 +24,6 @@ import { T } from '../theme/tokens.js';
 import { clearDraft, getDraft } from '../utils/draftStore.js';
 import { buildApplication } from '../utils/formModel.js';
 
-/** The factor chart (T11) is lazy-loaded so Plotly is only downloaded once a result is shown. */
 
 /**
  * Empty state for a direct visit or refresh (S05.7).

@@ -4,6 +4,7 @@
  */
 import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 
+import ScrollHint from './ScrollHint.jsx';
 import { MONO } from '../../theme/tokens.js';
 import { fmtInt, fmtPercent } from '../../utils/overviewStats.js';
 
@@ -17,8 +18,9 @@ export default function PeriodTable({ totals }) {
     ['Test', totals.testRange, totals.test],
   ];
   return (
+    <>
     <TableContainer tabIndex={0} role="region" aria-label="Applications and fraud by period, scrollable">
-      <Table size="small" aria-label="Applications and fraud by period">
+      <Table size="small" aria-label="Applications and fraud by period" sx={{ minWidth: 460 }}>
         <TableHead>
           <TableRow>
             {['Period', 'Months', 'Applications', 'Confirmed fraud', 'Fraud rate'].map((h) => (
@@ -39,5 +41,7 @@ export default function PeriodTable({ totals }) {
         </TableBody>
       </Table>
     </TableContainer>
+    <ScrollHint />
+    </>
   );
 }

@@ -20,7 +20,7 @@ vi.mock('../api/model.js', () => ({ getModelCard: vi.fn() }));
 vi.mock('../api/schema.js', () => ({ getSchema: vi.fn() }));
 vi.mock('../api/stats.js', () => ({ getMonthlyStats: vi.fn() }));
 // The chart is covered by its own tests; here it is replaced by a stub so no Plotly loads.
-vi.mock('../charts/MonthlyChart.jsx', () => ({ default: () => <div>monthly chart stub</div> }));
+vi.mock('../charts/lazy.jsx', () => ({ MonthlyChart: () => <div>monthly chart stub</div> }));
 
 const model = {
   name: 'CatBoost champion',

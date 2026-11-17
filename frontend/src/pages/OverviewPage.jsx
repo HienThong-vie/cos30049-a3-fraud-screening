@@ -7,13 +7,14 @@
  */
 import { ArrowForwardOutlined } from '@mui/icons-material';
 import { Box, Button, Link as MuiLink, Skeleton, Typography } from '@mui/material';
-import { Suspense, lazy, useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 
 import { getMonthlyStats } from '../api/stats.js';
 import { getModelCard } from '../api/model.js';
 import { getSchema } from '../api/schema.js';
 import ChartBoundary from '../charts/ChartBoundary.jsx';
+import { MonthlyChart } from '../charts/lazy.jsx';
 import ErrorNotice from '../components/ErrorNotice.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import AboutPanel from '../components/overview/AboutPanel.jsx';
@@ -25,9 +26,6 @@ import PeriodTable from '../components/overview/PeriodTable.jsx';
 import useApiResource from '../hooks/useApiResource.js';
 import { T } from '../theme/tokens.js';
 import { summariseMonthlyTotals } from '../utils/overviewStats.js';
-
-/** Chart 1 is lazy-loaded so Plotly is only fetched when it is needed. */
-const MonthlyChart = lazy(() => import('../charts/MonthlyChart.jsx'));
 
 /**
  * @returns {JSX.Element} The overview page.

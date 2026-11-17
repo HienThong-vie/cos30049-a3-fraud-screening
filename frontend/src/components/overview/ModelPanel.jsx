@@ -6,6 +6,7 @@
 import { Box, Paper, Skeleton, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 
 import { MONO, T } from '../../theme/tokens.js';
+import ScrollHint from './ScrollHint.jsx';
 import ErrorNotice from '../ErrorNotice.jsx';
 
 /** @param {number} v Fraction. @param {number} d Decimals. @returns {string} Percent text. */
@@ -37,7 +38,7 @@ export default function ModelPanel({ status, model, error, onRetry }) {
           applications. An application at or above the review threshold is labelled &quot;Needs review&quot;.
         </Typography>
         <TableContainer tabIndex={0} role="region" aria-label="Thresholds and test-month results, scrollable" sx={{ mt: 1.5 }}>
-          <Table size="small" aria-label="Review threshold and test-month results by budget">
+          <Table size="small" aria-label="Review threshold and test-month results by budget" sx={{ minWidth: 520 }}>
             <caption style={{ captionSide: 'bottom', textAlign: 'left', padding: '8px 0', color: T.ink3, fontSize: 12 }}>
               Test months 6 to 7. These months were inspected during development, so treat the figures as exploratory.
             </caption>
@@ -63,6 +64,7 @@ export default function ModelPanel({ status, model, error, onRetry }) {
             </TableBody>
           </Table>
         </TableContainer>
+        <ScrollHint />
       </>
     );
   }
