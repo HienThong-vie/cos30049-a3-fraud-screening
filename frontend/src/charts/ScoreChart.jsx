@@ -10,7 +10,7 @@
  * exploratory) and GET /api/predictions (in-memory history: score, label, time; no input values).
  * Interactions: hover (bin range and share, or case score, label and time), zoom and pan,
  * legend toggles, PNG export, table view. Markers refresh when this tab records a prediction and
- * every 10 s while the page is visible (polling stops when hidden); capped at 50 markers.
+ * every 3 s while the page is visible (polling stops when hidden); capped at 50 markers.
  */
 import { Box, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useMemo } from 'react';
