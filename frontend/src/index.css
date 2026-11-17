@@ -149,8 +149,10 @@
 }
 
 @layer base {
+  /* Why solid ring colour (not shadcn's ring/50): a half-transparent navy outline is only 2.79:1 on
+     white, under the 3:1 non-text contrast target (WCAG 1.4.11, defect P13-D2). */
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   html {
     -webkit-text-size-adjust: 100%;

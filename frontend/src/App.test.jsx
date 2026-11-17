@@ -88,6 +88,17 @@ describe('shell', () => {
     expect(await screen.findByRole('heading', { name: 'Session history' })).toBeInTheDocument();
   });
 
+  it('returns focus to the opener when a panel closes (P13-D1)', async () => {
+    const user = userEvent.setup();
+    renderAt('/');
+    const opener = screen.getByRole('button', { name: 'History' });
+    await user.click(opener);
+    await screen.findByRole('heading', { name: 'Session history' });
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('heading', { name: 'Session history' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'History' })).toHaveFocus();
+  });
+
   it('shows Retry when the service is unreachable', async () => {
     vi.mocked(getHealth).mockRejectedValue(new Error('Network Error'));
     renderAt('/');
