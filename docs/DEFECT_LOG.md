@@ -17,5 +17,5 @@ No critical, high or medium defect is open.
 
 | ID | Found in | Severity | Note | Owner | Status |
 |---|---|---|---|---|---|
-| P11-O1 | P07 docstring scan | Low | One nested helper, `case` in `backend/scripts/build_reference_cases.py:100`, has no docstring (all other app and script modules and functions have one). Rubric comments criterion. | H02 / any | Open, optional fix |
+| P11-O1 | P07 docstring scan | Low | One nested helper, `case` in `backend/scripts/build_reference_cases.py:100`, has no docstring (all other app and script modules and functions have one). Rubric comments criterion. | H02 / any | Fixed 17/11, optional fix |
 | P04-O1 | P04 observations | Low | Radio focus ring on the Result page slightly overlaps the "5%" text (cosmetic). Plotly chart text inside SVG was not machine-checked for contrast. | T08 | Open, accepted |
