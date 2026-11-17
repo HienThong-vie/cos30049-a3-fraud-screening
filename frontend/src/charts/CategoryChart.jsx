@@ -22,7 +22,7 @@ import {
   DEFAULT_FEATURE, DEFAULT_MONTHS, fmtCount, fmtPct, levelLabel, sortByRate, summariseCategory,
 } from './chartData.js';
 import { COLORS, plotConfig, axis, baseLayout } from './chartTheme.js';
-import Plot from './Plot.js';
+import ChartPlot from './ChartPlot.jsx';
 import useStatsQuery from './useStatsQuery.js';
 
 const MONTH_MARKS = [
@@ -170,7 +170,7 @@ export default function CategoryChart() {
       source="BAF Base (Jesus et al., 2022), synthetic data, 95% Wilson interval"
       chart={figure && (
         <Box sx={{ width: '100%' }}>
-          <Plot data={figure.traces} layout={figure.layout} config={plotConfig('category-rate')} useResizeHandler style={{ width: '100%', height: figure.layout.height }} />
+          <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('category-rate')} height={figure.layout.height} />
         </Box>
       )}
       table={table}

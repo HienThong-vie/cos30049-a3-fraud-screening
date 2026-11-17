@@ -5,11 +5,12 @@
  * draft with record:false (Q2, Q11). The what-if panel (T12) tries changed entries the same way.
  */
 import { Box, Button, Skeleton, Typography } from '@mui/material';
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { predict } from '../api/predict.js';
 import ChartBoundary from '../charts/ChartBoundary.jsx';
+import { FactorChart } from '../charts/lazy.jsx';
 import ErrorNotice from '../components/ErrorNotice.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import BudgetSwitch from '../components/result/BudgetSwitch.jsx';
@@ -24,7 +25,6 @@ import { clearDraft, getDraft } from '../utils/draftStore.js';
 import { buildApplication } from '../utils/formModel.js';
 
 /** The factor chart (T11) is lazy-loaded so Plotly is only downloaded once a result is shown. */
-const FactorChart = lazy(() => import('../charts/FactorChart.jsx'));
 
 /**
  * Empty state for a direct visit or refresh (S05.7).

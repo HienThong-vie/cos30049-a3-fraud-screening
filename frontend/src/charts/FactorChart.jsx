@@ -10,25 +10,25 @@
  * contribution in log-odds units); no extra request.
  * Interactions: hover detail, PNG export from the modebar, "View as table".
  */
-import { Box, Button, Skeleton, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { Suspense, useId, useMemo, useRef, useState } from 'react';
+import { Box, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { useId, useMemo, useRef, useState } from 'react';
 
 import { MONO, T } from '../theme/tokens.js';
-import ChartBoundary from './ChartBoundary.jsx';
 import DownloadPngButton from './DownloadPngButton.jsx';
 import { sortFactors, summariseFactors } from './chartData.js';
 import { plotConfig } from './chartTheme.js';
 import { buildFactorFigure } from './figures.js';
-import Plot from './Plot.js';
+import ChartPlot from './ChartPlot.jsx';
 
 /**
- * Plot plus text summary and table toggle for one case's factors.
+ * Plot plus text summary and table toggle for one case's factors. The caller supplies the error
+ * boundary and Suspense fallback (ResultPage), so none is added here.
  *
  * @param {object} props
  * @param {Array<{field:string,label:string,direction:string,contribution:number}>} props.factors Factors from the predict response.
  * @returns {JSX.Element} The chart block (meant to sit inside the "Why this score" panel).
  */
-function FactorChartBody({ factors }) {
+export default function FactorChart({ factors }) {
   const [showTable, setShowTable] = useState(false);
   const summaryId = useId();
   const boxRef = useRef(null);
@@ -67,7 +67,7 @@ function FactorChartBody({ factors }) {
         </TableContainer>
       ) : (
         <div role="img" aria-label={summary} aria-describedby={summaryId}>
-          <Plot data={figure.traces} layout={figure.layout} config={plotConfig('why-this-score')} useResizeHandler style={{ width: '100%', height: figure.layout.height }} />
+          <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('why-this-score')} height={figure.layout.height} />
         </div>
       )}
       <Typography id={summaryId} variant="body2" sx={{ color: T.ink2, mt: 1 }}>{summary}</Typography>
@@ -75,22 +75,5 @@ function FactorChartBody({ factors }) {
         How to read: bars to the right raise this case&apos;s model score, bars to the left lower it. Values are contributions in log-odds units.
       </Typography>
     </Box>
-  );
-}
-
-/**
- * Default export used inside the lazy chart slot: wraps the body in a boundary and Suspense so a
- * failed or slow chart load shows a message with Retry or a skeleton.
- *
- * @param {{factors: Array}} props Factors from the predict response.
- * @returns {JSX.Element} The chart block.
- */
-export default function FactorChart({ factors }) {
-  return (
-    <ChartBoundary what="The factor chart">
-      <Suspense fallback={<Skeleton variant="rounded" height={220} aria-label="Loading factor chart" />}>
-        <FactorChartBody factors={factors} />
-      </Suspense>
-    </ChartBoundary>
   );
 }
