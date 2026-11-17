@@ -84,6 +84,21 @@ class HistoryStore:
             entries = entries[:limit]
         return [{**entry, "factors": [dict(f) for f in entry["factors"]]} for entry in entries]
 
+    def get(self, prediction_id: str) -> dict[str, Any] | None:
+        """Return a copy of one entry (used by the chat to ground answers on a stored result).
+
+        Args:
+            prediction_id: The entry's ``id``.
+
+        Returns:
+            The entry dict, or None if the id is unknown.
+        """
+        with self._lock:
+            entry = self._items.get(prediction_id)
+            if entry is None:
+                return None
+            return {**entry, "factors": [dict(f) for f in entry["factors"]]}
+
     def delete(self, prediction_id: str) -> bool:
         """Remove one entry.
 

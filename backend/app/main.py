@@ -12,8 +12,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import Settings, get_settings
 from app.core.logging import add_request_logging, configure_logging
 from app.core.errors import register_exception_handlers
-from app.routers import health, model, predict, predictions, stats
+from app.routers import chat, health, model, predict, predictions, stats
 from app.services import history
+from app.services.chat import load_backend
 from app.services.model_service import load_model_into_state
 
 
@@ -34,6 +35,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # The history starts empty on every start (NFR004); it is exposed on app.state for inspection.
     history.store.clear()
     app.state.history = history.store
+    # The optional FraudLM backend is loaded once here too; None keeps the chat in template mode.
+    app.state.chat_backend = load_backend(app.state.settings)
     yield
 
 
@@ -55,6 +58,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         description="Decision support for fraud analysts screening synthetic bank account applications.",
         lifespan=lifespan,
     )
+    # Kept on the app so the lifespan and routes use the settings this app was built with (tests pass overrides).
+    app.state.settings = settings
     # Only the configured front-end origins may call the API from a browser; no wildcard.
     app.add_middleware(
         CORSMiddleware,
@@ -70,6 +75,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(predict.router)
     app.include_router(predictions.router)
     app.include_router(stats.router)
+    app.include_router(chat.router)
     return app
 
 

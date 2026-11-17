@@ -3,7 +3,7 @@
 Fills the gaps left by the per-endpoint modules: each success body is validated against its Pydantic
 response model (the models the OpenAPI document is built from), wrong methods return 405 on every
 path, CORS covers preflight, and no response anywhere (any status) carries a stack trace or file path.
-Chat (``POST /api/chat``) is planned and not built yet, so it is not tested here.
+Chat (``POST /api/chat``) has its own module, ``test_chat.py``.
 """
 
 from __future__ import annotations

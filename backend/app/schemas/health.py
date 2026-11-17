@@ -15,4 +15,7 @@ class HealthResponse(BaseModel):
     model_version: str | None = Field(
         default=None, description="Identifier of the loaded model, or null before it loads."
     )
-    fraudlm_enabled: bool = Field(description="True when the optional chat model is switched on.")
+    fraudlm_enabled: bool = Field(
+        description="True only when FRAUDLM_ENABLED is on and a FraudLM backend is loaded; "
+        "while false, chat answers are templates."
+    )
