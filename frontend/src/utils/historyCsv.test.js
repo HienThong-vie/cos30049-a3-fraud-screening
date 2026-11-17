@@ -52,6 +52,14 @@ describe('history CSV', () => {
     expect(csvCell(-0.5)).toBe('-0.5');
   });
 
+  it('neutralises formula-like text that Number() would accept', () => {
+    for (const bad of ['-Infinity', '+1', '-1e5', '-0x10', '-', '@cmd', '\tx', '\rx']) {
+      expect(csvCell(bad).replace(/^"/, '')[0]).toBe("'");
+    }
+    expect(csvCell('-12')).toBe('-12');
+    expect(csvCell('3.25')).toBe('3.25');
+  });
+
   it('names the file with the date and time', () => {
     expect(csvFileName(new Date(2026, 10, 18, 9, 5))).toBe('screening-history-20261118-0905.csv');
   });

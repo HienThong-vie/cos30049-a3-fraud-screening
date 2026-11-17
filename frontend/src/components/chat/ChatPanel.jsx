@@ -74,7 +74,7 @@ export default function ChatPanel({ chat, result }) {
           Answers explain how the tool and the latest result work. They support a review and do not decide
           anything about an application. Age, income and employment status are not model inputs and are never given as reasons.
         </Typography>
-        <Box role="group" aria-label="Suggested questions" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 1.5 }}>
+        <Box role="group" aria-label="Suggested questions" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 1.5, maxHeight: { xs: 104, sm: 'none' }, overflowY: 'auto' }}>
           {SUGGESTIONS.map((q) => (
             <Chip key={q} label={q} variant="outlined" onClick={() => send(q)} disabled={busy} />
           ))}

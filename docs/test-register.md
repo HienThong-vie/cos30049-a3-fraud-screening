@@ -105,7 +105,7 @@ H02 invalid cases live in `backend/tests/fixtures/` (branch `task/H02-reference-
 | TC-API-30 | FR009 | pytest + | Predict, list, then DELETE one | History updated | H04b | Pass 17/11 `test_history.py::test_record_flag_controls_storage_and_order`, `test_delete_then_404`; `test_api_contract_coverage.py::test_predictions_list_body_matches_model`, `test_delete_returns_204_with_empty_body` |
 | TC-API-31 | FR009 | pytest - | DELETE unknown id | 404 `{detail, code}` | H04b | Pass 17/11 `test_api_contract_coverage.py::test_unknown_history_id_is_404`; `test_history.py::test_delete_then_404` |
 | TC-API-40 | FR009, FR010, NFR001, NFR004, OOS03, OOS07 | pytest +/- | POST `/api/chat` with FraudLM off (`tests/test_chat.py`, 67 tests) | Every intent answered from templates; numbers equal `/api/model` and `/api/stats/*`; 422 for empty, over-500-character, unknown-key and protected-factor bodies with no echo; 404 unknown id; FraudLM-on fallback with note; max 4.8 ms over 20 calls | H05 | Passed 17/11 |
-| TC-E2E-01 | C07 | manual browser + | Form to result; compare with API response | Label, score, threshold match | K08 | Planned |
+| TC-E2E-01 | C07 | manual browser + | Form to result; compare with API response | Label, score, threshold match | K08, K10 | Pass 17/11 `.a3/scratch/pw/e2e.mjs` against the real back end: V01, V02, V09 at 5% and 1%, 6 of 6 UI scores, thresholds and labels equal a direct `POST /api/predict`; log in `.a3/evidence/K10/e2e.txt` |
 
 ## 7. Planned front-end and review tests (P03, P04, P11)
 
@@ -139,7 +139,7 @@ H02 invalid cases live in `backend/tests/fixtures/` (branch `task/H02-reference-
 | C04 | Model frozen on months 0-5, scored once on 6-7; fairness by age | TC-MOD-09, model card | Planned (needs Base.csv) |
 | C05 | Packaged model reproduces notebook on reference cases; model card | TC-MOD-05, TC-MOD-09 | Pass 16/11 (reference cases) |
 | C06 | POST /predict and a documented GET; contract tests | TC-API-01..15 | Partly Pass (health, contract); predict Planned |
-| C07 | Form to result matches API | TC-E2E-01 | Planned |
+| C07 | Form to result matches API | TC-E2E-01 | Pass 17/11 (6 of 6 cases, K10) |
 | C08 | Three or more interactive charts; filter without reload; figures reconcile | TC-UI-10..16, TC-API-20 | Planned |
 | C09 | States, 360/768/1440, keyboard/labels/contrast, 19 of 20 under 3 s | sections 4, 5, TC-PERF-01, TC-UI-40..43 | Performance part Pass (TC-PERF-01); rest open |
 | C10 | Every Must tested; no critical/high defect open; safe failures; no stored data | this register, `DEFECT_LOG.md`, TC-PRIV-01..03 | Planned |

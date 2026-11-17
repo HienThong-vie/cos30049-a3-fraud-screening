@@ -17,7 +17,7 @@ import ChatPanel from './ChatPanel.jsx';
 vi.mock('../../api/chat.js', async (orig) => ({ ...(await orig()), sendChat: vi.fn() }));
 vi.mock('../../api/predictions.js', () => ({ getPredictions: vi.fn() }));
 
-const reply = { reply: 'The model score ranks applications.', source: 'template', intent: 'score', sources: [], note: null, disclaimer: 'x' };
+const reply = { reply: 'The model score ranks applications.', source: 'template', intent: 'score', sources: [], note: null, disclaimer: 'Decision support only.' };
 
 const result = {
   id: 'abc',
@@ -132,6 +132,15 @@ describe('Chat panel', () => {
     await user.type(screen.getByLabelText('Your question'), 'Hi{Enter}');
     expect(await screen.findByText(/threshold does not match/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Shorten or reword the question/)).toBeInTheDocument();
+  });
+
+  it('shows the disclaimer under each reply', async () => {
+    vi.mocked(sendChat).mockResolvedValueOnce(reply);
+    const user = userEvent.setup();
+    setup();
+    await user.type(screen.getByLabelText('Your question'), 'Hello{Enter}');
+    expect(await screen.findByText('Decision support only.')).toBeInTheDocument();
   });
 
   it('shows Thinking while waiting and a 503 message with Retry', async () => {

@@ -51,6 +51,11 @@ export default function ChatMessage({ message, onRetry, disabled }) {
         ) : (
           <Typography variant="body2" sx={{ color: T.error.fg }}>{ERROR_COPY[error.kind] ?? ERROR_COPY.unknown}</Typography>
         )}
+        {error.kind === 'validation' && (
+          <Typography variant="body2" sx={{ color: T.error.fg, mt: 0.5 }}>
+            Shorten or reword the question (500 characters at most, plain text) and send it again.
+          </Typography>
+        )}
         {/* Why: a rejected question fails again unchanged, so only transient errors offer Retry. */}
         {error.kind !== 'validation' && (
           <Button size="small" color="inherit" sx={{ mt: 0.5, color: T.error.fg }} disabled={disabled} onClick={() => onRetry(message.id)}>
@@ -68,6 +73,9 @@ export default function ChatMessage({ message, onRetry, disabled }) {
         <Chip size="small" variant="outlined" label={template ? 'Template answer' : 'Language model answer'} />
       </Box>
       <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.text}</Typography>
+      {message.disclaimer && (
+        <Typography variant="caption" sx={{ color: T.ink3, display: 'block', mt: 0.5 }}>{message.disclaimer}</Typography>
+      )}
       {message.note && (
         <Typography variant="caption" sx={{ color: T.ink3, display: 'block', mt: 0.5 }}>{message.note}</Typography>
       )}
