@@ -72,11 +72,11 @@ Each state has a visible recovery action and no stack trace.
 
 | Test ID | State | Steps | Expected | Owner | Status | Evidence |
 |---|---|---|---|---|---|---|
-| TC-UI-20 | Loading | Throttle API, submit | Spinner or skeleton, submit disabled | K08 | Planned | `docs/testing/evidence/` |
-| TC-UI-21 | Success | Submit a valid case | Score, threshold, label, factors, notice | K08 | Planned | same |
-| TC-UI-22 | Invalid | Enter out-of-range value | Field-level message, focus on field, no request sent | K07 | Planned | same |
-| TC-UI-23 | Empty | Open History or a filtered chart with no data | Empty message with an action | T08 | Planned | same |
-| TC-UI-24 | Service error | Stop the API, submit | Safe message with Retry; no stack trace | K08 | Planned | same |
+| TC-UI-20 | Loading | Throttle API, submit | Spinner or skeleton, submit disabled | K08 | Pass 17/11 (S02 loading and slow, 1440 and 360) | `.a3/evidence/P03/S02-loading-*.png`, `S02-slow-*.png` |
+| TC-UI-21 | Success | Submit a valid case | Score, threshold, label, factors, notice | K08 | Pass 17/11 (S03) | `.a3/evidence/P03/S03-success-*.png` |
+| TC-UI-22 | Invalid | Enter out-of-range value | Field-level message, focus on field, no request sent | K07 | Pass 17/11 (0 predict requests sent) | `.a3/evidence/P03/S02-invalid-*.png` |
+| TC-UI-23 | Empty | Open History or a filtered chart with no data | Empty message with an action | T08 | Pass 17/11 (S03 no result, S04 empty chart with Reset filters) | `.a3/evidence/P03/S03-empty-*.png`, `S04-empty-*.png` |
+| TC-UI-24 | Service error | Stop the API, submit | Safe message with Retry; no stack trace | K08 | Pass 17/11 (network, 503, backend stopped) | `.a3/evidence/P03/S02-network-error-*.png`, `S02-503-*.png`, `S04-service-error-*.png` |
 
 ## 5. Responsive (NFR006)
 
@@ -111,18 +111,18 @@ H02 invalid cases live in `backend/tests/fixtures/` (branch `task/H02-reference-
 
 | Test ID | Req | Type | Check | Owner | Status |
 |---|---|---|---|---|---|
-| TC-FE-10 | FR002 | Vitest +/- | Validation rules: range, int, category, binary, nullable | K07 | Planned |
-| TC-FE-11 | FR010 | Vitest - | API error normaliser: 422, 404, 503, 500, timeout, network down | K08 | Planned |
-| TC-FE-20 | FR004 | Vitest + | Result view shows API values unchanged | K08 | Planned |
-| TC-FE-21 | FR004 | Vitest - | Missing fields in response give a safe fallback | K08 | Planned |
-| TC-UI-01 | FR001 | manual browser + | Sample case filled, submitted | K07 | Planned |
+| TC-FE-10 | FR002 | Vitest +/- | Validation rules: range, int, category, binary, nullable | K07 | Pass 17/11 `validation.test.js`, `validation.edge.test.js` |
+| TC-FE-11 | FR010 | Vitest - | API error normaliser: 422, 404, 503, 500, timeout, network down | K08 | Pass 17/11 `errors.test.js`, `errors.edge.test.js`, `ErrorNotice.test.jsx` |
+| TC-FE-20 | FR004 | Vitest + | Result view shows API values unchanged | K08 | Pass 17/11 `ResultPage.test.jsx` |
+| TC-FE-21 | FR004 | Vitest - | Missing fields in response give a safe fallback | K08 | Pass 17/11 `ResultPage.test.jsx` (API label shown as returned; empty state without state) |
+| TC-UI-01 | FR001 | manual browser + | Sample case filled, submitted | K07 | Pass 17/11 .a3/evidence/P03/S03-success-*.png |
 | TC-UI-03 | FR005 | manual browser + | Factor chart and review notice shown | T11 | Planned |
 | TC-UI-04, 05 | FR006 | manual browser +/- | Overview with data; with stats endpoint down | T13 | Planned |
 | TC-UI-10..13 | FR007 | manual browser + | Zoom, hover, legend toggle, PNG export per chart | T03-T05, T11 | Planned |
 | TC-UI-14 | FR007 | manual browser - | Empty chart message | T04 | Planned |
 | TC-UI-15, 16 | FR008 | manual browser +/- | Month range and feature filter; Reset; no page reload | T04 | Planned |
 | TC-UI-17 | Rubric real-time | manual browser + | Score histogram and History update after a new prediction | T05, H04b | Planned |
-| TC-UI-30 | NFR004 | manual browser + | Synthetic-data notice visible | K08 | Planned |
+| TC-UI-30 | NFR004 | manual browser + | Synthetic-data notice visible | K08 | Pass 17/11 (footer and top bar text in every screenshot; `App.test.jsx`) |
 | TC-UI-40..43 | NFR005 | manual browser | Keyboard-only flow; labels; contrast 4.5:1; axe | P04 | Planned |
 | TC-UI-60, 61 | OOS03, OOS07 | manual browser | Labels and wording; no protected-field inputs | K08, K07 | Planned |
 | TC-REV-01 | OOS03 | review | grep for approve, reject, block, "probability" in UI text | P11 | Planned |
@@ -166,3 +166,34 @@ H02 invalid cases live in `backend/tests/fixtures/` (branch `task/H02-reference-
 
 `python -m pytest -p no:cacheprovider -v` in `backend`: 258 passed, 0 failed, 0 skipped. Full output: `.a3/evidence/P02/pytest.txt`.
 New module `backend/tests/test_api_contract_coverage.py` (40 tests): response-model validation for every documented GET, POST and DELETE, 405 on seven path and method pairs, 422 per field type, 503 and 500 paths, CORS preflight (allowed and refused origin), and one test that hits every error path and checks no body holds a stack trace, file path or source file name. The history clear now runs before every test through `tests/conftest.py`. Chat is Planned (TC-API-40). TC-API-14 and TC-API-15 passed on 17/11 with H11.
+
+## 11. Front-end run, 17/11/2026 (P03)
+
+Vitest (`npm run test` in `frontend`, branch `task/P03-frontend-checks`): 11 files, 83 tests passed, 0 failed.
+New files: `src/api/errors.edge.test.js` (404, odd 422 bodies, cancel, no trace leak), `src/utils/validation.edge.test.js`
+(limits, number text, validateAll, summary sentence), `src/components/ErrorNotice.test.jsx` (every error kind, Retry).
+Coverage report: `@vitest/coverage-v8` is not installed, so no coverage run (no dependency added).
+
+Browser walk against the real API (port 8018) through Vite (5191), Chrome at 1440 and 360 px, no horizontal overflow
+in any state. Screenshots: `.a3/evidence/P03/`.
+
+| State | S02 Assess | S03 Result | S04 Insights |
+|---|---|---|---|
+| Loading | Pass: "Scoring..." disabled button, status after 3 s "Still working" | Not run in browser (budget switch covered by `ResultPage.test.jsx`) | Pass: 3 skeletons |
+| Success | Pass: sample scores | Pass: Needs review, 0.953 vs 0.301 | Pass: 3 plots |
+| Invalid | Pass: error summary, 0 predict requests | n/a | n/a |
+| Empty | n/a | Pass: "No result yet" with 2 actions | Pass: "No data for this selection" + Reset filters |
+| Service error (stopped, aborted, 503) | Pass: Retry, entries kept, no trace; Retry after recovery reaches S03 | Gap: not run in browser | Pass: Retry on every chart, no trace |
+
+503 run: the API was started through a scratch launcher that makes the model load fail (no app code changed);
+`/api/health` reported `degraded`, predict showed "Model not available" with Retry. S04 charts still load (stats need no model).
+
+Gaps: FR006 overview page is still a placeholder (T13), so TC-UI-04 and TC-UI-05 stay Planned; no component test of the
+history panel (being changed by another task).
+
+### Defects (P03)
+
+| ID | Severity | Owner | Finding |
+|---|---|---|---|
+| P03-D1 | Low | K08 / T08 | With the API stopped, the Vite dev proxy answers 500, so the screens say "Something went wrong on the service" instead of "Service not reachable". Direct network failures show the right text (aborted-request run). Fix by treating a proxy 500 with no JSON `code` as unreachable, or document the dev-only behaviour. |
+| P03-D2 | Low | T08 | After a 503 the top-bar health Retry and the form Retry both show (2 Retry buttons); harmless but worth a unique accessible name. |
