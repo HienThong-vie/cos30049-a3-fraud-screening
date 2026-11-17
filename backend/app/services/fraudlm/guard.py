@@ -6,8 +6,9 @@ attributes, prompt injection, invented numbers, contradictions of the result, de
 looping output are copied with their logic unchanged; the CLI-only parts (fixed reply texts, small talk,
 demo application ids, rendering) are left out because the A3 chat has its own templates.
 
-A3 additions (``check_reply``): every factor the reply names must be in the grounding and keep its
-direction, the A3 labels ("Needs review" / "Below review threshold") must match the case, and the word
+A3 additions (``check_reply``): each number must stay tied to the same FPR budget, month or category
+level as in the grounding (so swapped numbers fail), every factor the reply names must be in the
+grounding and keep its direction, the A3 labels ("Needs review" / "Below review threshold") must match the case, and the word
 "probability" may only appear negated. Any failure means the template answer is shown instead (the
 caller decides that). No model and no randomness: the same text always gets the same verdict.
 """
@@ -267,7 +268,7 @@ def accusation_hits(text: str) -> list[str]:
 _ON_TOPIC = re.compile(
     r"\b(?:model|score|scores|scored|threshold|flag|flagged|flags|factor|factors|context|classifier|dataset|analyst|"
     r"review|application|applications|applicant|fraud|frauds|result|data|rules?|facts?|cannot|can't|rate|recall|"
-    r"precision|auc|month|months|inputs?)\b", re.I)
+    r"precision|auc|month|months|inputs?|budgets?)\b", re.I)
 _TEMPLATE_MARKER = re.compile(r"###\s*(?:Response|Instruction|Input)\b|<\|endoftext\|>")
 
 
@@ -319,6 +320,60 @@ def named_fields(text: str, schema_labels: Mapping[str, str]) -> set[str]:
     """Return the model fields a text names, by any of their aliases."""
     low = text.lower()
     return {f for f in FEATURE_LABELS if any(a in low for a in _aliases(f, schema_labels))}
+
+
+# Keys that numbers belong to: an FPR budget ("5% FPR budget", "1% budget", "5% false-positive rate"),
+# a month or month range ("month 7", "months 6-7") or a category level ("level AC").
+_KEY = re.compile(
+    r"(?P<budget>\d+)%\s+(?:FPR\s+)?budget\b|(?P<budget2>\d+)%\s+false-positive"
+    r"|\bmonths?\s+(?P<month>\d+(?:\s*-\s*\d+)?)|\blevel\s+(?P<level>[A-Za-z0-9_]+)", re.I)
+# Words whose meaning depends on which key they sit next to ("the 5% budget is the headline setting").
+_ANCHOR_WORDS = re.compile(r"\b(?:headline|fewer|highest|lowest)\b", re.I)
+# What may sit between an item and the key it belongs to: a % sign, then at most "in/at/for/of the".
+_CONNECTOR = re.compile(r"^%?\s*(?:(?:in|at|for|of)\s+)?(?:the\s+)?$", re.I)
+# Clauses: sentence ends, semicolons and ", " (a thousands separator has no space, so 50,000 stays whole).
+_CLAUSE = re.compile(r"(?:(?<!\d)\.|\.(?!\d)|[;!?\n]|,\s|\bwhile\b|\bwhereas\b)")
+
+
+def _pairs(text: str) -> set[tuple[str, str]]:
+    """Return (key, item) pairs: each number or anchor word tied to the nearest key in its clause.
+
+    Why: checking numbers only as a set lets a reply swap them ("0.568 at the 5% budget"); tying each
+    number to its nearest budget, month or level catches that while allowing any wording around it.
+    """
+    pairs = set()
+    for clause in _CLAUSE.split(text):
+        keys = []
+        for m in _KEY.finditer(clause):
+            if m.group("budget") or m.group("budget2"):
+                name = "budget:" + (m.group("budget") or m.group("budget2"))
+            elif m.group("month"):
+                name = "month:" + re.sub(r"\s+", "", m.group("month"))
+            else:
+                name = "level:" + m.group("level").lower()
+            keys.append((m.start(), m.end(), name))
+        if not keys:
+            continue
+        inside = [(s, e) for s, e, _ in keys]
+        items = [(m.start(), m.end(), _canon(m.group(1))) for m in _NUM.finditer(clause)]
+        items += [(m.start(), m.end(), m.group().lower()) for m in _ANCHOR_WORDS.finditer(clause)]
+        for pos, end, item in items:
+            if item is None or any(s <= pos < e for s, e in inside):
+                continue  # the number is part of a key itself ("5" in "5% budget")
+            # A key straight after the item, joined only by a connector ("1.47% in month 7", "0.301 at the
+            # 5% budget", "highest for level AC"), is the one it belongs to; otherwise take the nearest.
+            following = [k for k in keys if k[0] >= end and _CONNECTOR.match(clause[end:k[0]])]
+            if following:
+                owner = following[0]
+            else:
+                owner = min(keys, key=lambda k: min(abs(pos - k[0]), abs(pos - k[1])))
+            pairs.add((owner[2], item))
+    return pairs
+
+
+def mismatched_pairs(reply: str, grounding_text: str) -> set[tuple[str, str]]:
+    """Return the reply's (key, item) pairs that never occur together in the grounding."""
+    return _pairs(reply) - _pairs(grounding_text)
 
 
 def _wrong_probability(text: str) -> bool:
@@ -377,6 +432,8 @@ def check_reply(
     n_factors = len(prompt_factors(context)) if context else 3
     if invented_numbers(text, grounding_text, question, n_factors):
         reasons.append("number not in the grounding")
+    elif mismatched_pairs(text, grounding_text):
+        reasons.append("number tied to the wrong budget, month or level")
     if named_fields(text, schema_labels) - named_fields(grounding_text, schema_labels):
         reasons.append("factor not in the grounding")
     if context:

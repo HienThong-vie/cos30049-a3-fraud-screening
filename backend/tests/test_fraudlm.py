@@ -371,3 +371,41 @@ def test_real_model_answers_a_scored_case(real_client: TestClient) -> None:
     assert body["source"] in {"fraudlm", "template"}
     if body["source"] == "template":
         assert body["note"] in {service.NOTE_REPLACED, service.NOTE_BACKEND_FAILED}
+
+
+# ------------------------------------------------------------------ number pairing
+
+
+PAIRING_FACTS = (
+    "The review threshold is 0.301 at the 5% FPR budget and 0.568 at the 1% FPR budget. The 5% FPR budget "
+    "is the headline setting; the 1% budget flags fewer cases. The monthly fraud rate ranges from 0.87% in "
+    "month 2 to 1.47% in month 7."
+)
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "The review threshold is 0.568 at the 5% FPR budget and 0.301 at the 1% FPR budget.",
+        "The 1% FPR budget is the headline setting; the 5% FPR budget flags fewer cases.",
+        "The fraud rate is 1.47% in month 2.",
+    ],
+)
+def test_swapped_numbers_are_caught(reply: str) -> None:
+    """A number moved to the wrong budget or month fails, although every number is in the grounding."""
+    facts = prompt.facts_input(prompt.MODEL_HEADER, PAIRING_FACTS)
+    assert "number tied to the wrong budget, month or level" in guard.check_reply(reply, "Q?", facts, None, LABELS)
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "At the 1% FPR budget the threshold is 0.568.",
+        "The 5% FPR budget is the headline setting.",
+        "The monthly fraud rate is 1.47% in month 7.",
+    ],
+)
+def test_correct_pairs_pass(reply: str) -> None:
+    """The same numbers with their own budget or month pass, in any wording."""
+    facts = prompt.facts_input(prompt.MODEL_HEADER, PAIRING_FACTS)
+    assert guard.check_reply(reply, "Q?", facts, None, LABELS) == []
