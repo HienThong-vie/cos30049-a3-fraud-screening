@@ -368,13 +368,19 @@ class FakeBackend:
         return self.reply or ""
 
 
-def test_fraudlm_enabled_without_backend_falls_back_to_template() -> None:
-    """FRAUDLM_ENABLED=true with no backend: 200, template answer and a note; health stays false."""
+def test_fraudlm_enabled_without_backend_falls_back_to_template(monkeypatch: pytest.MonkeyPatch) -> None:
+    """FRAUDLM_ENABLED=true but loading fails: 200, template answer and a note; health says "failed"."""
+    def fail(_settings: Settings) -> None:
+        raise FileNotFoundError("weights missing")
+
+    monkeypatch.setattr("app.services.chat.backend._load_engine", fail)
     with TestClient(create_app(Settings(fraudlm_enabled=True))) as test_client:
-        assert test_client.get("/api/health").json()["fraudlm_enabled"] is False
+        test_client.app.state.fraudlm.wait(5)
+        health = test_client.get("/api/health").json()
+        assert health["fraudlm_enabled"] is False and health["fraudlm_status"] == "failed"
         body = ask(test_client, "What is the threshold?")
         assert body["source"] == "template"
-        assert body["note"] == service.NOTE_NO_BACKEND
+        assert body["note"] == service.NOTE_LOAD_FAILED
 
 
 def test_fraudlm_backend_reply_used_only_when_safe() -> None:
@@ -415,10 +421,18 @@ def test_answer_function_shape() -> None:
     assert result.sources == ["/api/model"] and "0.301" in result.answer
 
 
+#: The only modules allowed to import PyTorch: the optional model-mode engine, imported lazily (H06).
+MODEL_MODE_MODULES = {"gpt.py", "engine.py"}
+
+
 def test_no_deep_learning_imports_in_the_app() -> None:
-    """Template mode must not need torch or transformers anywhere in the app package."""
+    """Template mode must not need torch: only the lazily imported model-mode modules may import it."""
     pattern = re.compile(r"^\s*(import|from)\s+(torch|transformers|peft)\b", re.M)
-    offenders = [p.name for p in APP_DIR.rglob("*.py") if pattern.search(p.read_text("utf-8"))]
+    offenders = [
+        p.name
+        for p in APP_DIR.rglob("*.py")
+        if pattern.search(p.read_text("utf-8")) and not (p.parent.name == "fraudlm" and p.name in MODEL_MODE_MODULES)
+    ]
     assert offenders == []
 
 

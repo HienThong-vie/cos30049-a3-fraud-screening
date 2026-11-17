@@ -29,7 +29,7 @@ def degraded_client(monkeypatch: pytest.MonkeyPatch):
 def test_health_ok(client: TestClient) -> None:
     """Health reports the loaded model."""
     body = client.get("/api/health").json()
-    assert body == {"status": "ok", "model_loaded": True, "model_version": "feature_policy_v4", "fraudlm_enabled": False}
+    assert body == {"status": "ok", "model_loaded": True, "model_version": "feature_policy_v4", "fraudlm_enabled": False, "fraudlm_status": "off"}
 
 
 def test_model_loaded_once(client: TestClient) -> None:
@@ -68,7 +68,7 @@ def test_degraded_health(degraded_client: TestClient) -> None:
     """A failed load leaves the app up and health degraded."""
     response = degraded_client.get("/api/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "degraded", "model_loaded": False, "model_version": None, "fraudlm_enabled": False}
+    assert response.json() == {"status": "degraded", "model_loaded": False, "model_version": None, "fraudlm_enabled": False, "fraudlm_status": "off"}
 
 
 def test_degraded_model_endpoint_503(degraded_client: TestClient) -> None:
