@@ -5,5 +5,6 @@ library. ``engine``, ``gpt`` and ``fetch`` need PyTorch (``requirements-fraudlm.
 lazily, and only when ``FRAUDLM_ENABLED`` is true, so the API and its tests run without PyTorch.
 
 Technical sources: the team's FraudLM v2 code (``KennyDao1324/fraudlm-v2-5060``, branch ``pc-rtx5060``)
-and Raschka, S. (2024) *Build a Large Language Model (From Scratch)*, Manning (code repo Apache-2.0).
+and Raschka, S. (2024) *Build a Large Language Model (From Scratch)*, Manning (code repo Apache-2.0;
+the licence text is in ``LICENSE-APACHE-2.0.txt`` in this folder).
 """

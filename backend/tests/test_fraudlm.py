@@ -394,7 +394,7 @@ PAIRING_FACTS = (
 def test_swapped_numbers_are_caught(reply: str) -> None:
     """A number moved to the wrong budget or month fails, although every number is in the grounding."""
     facts = prompt.facts_input(prompt.MODEL_HEADER, PAIRING_FACTS)
-    assert "number tied to the wrong budget, month or level" in guard.check_reply(reply, "Q?", facts, None, LABELS)
+    assert "number tied to the wrong budget, month, level or quantity" in guard.check_reply(reply, "Q?", facts, None, LABELS)
 
 
 @pytest.mark.parametrize(
@@ -409,3 +409,42 @@ def test_correct_pairs_pass(reply: str) -> None:
     """The same numbers with their own budget or month pass, in any wording."""
     facts = prompt.facts_input(prompt.MODEL_HEADER, PAIRING_FACTS)
     assert guard.check_reply(reply, "Q?", facts, None, LABELS) == []
+
+
+# ------------------------------------------------------------------ review fixes (H06 review)
+
+
+def test_score_and_threshold_swap_is_caught() -> None:
+    """Swapping the case's model score and review threshold fails although both numbers are grounded."""
+    grounding = prompt.case_input({**CASE, "score": 0.954})
+    reply = "The model score is 0.3008 and the review threshold is 0.954."
+    reasons = guard.check_reply(reply, "Why?", grounding, {**CASE, "score": 0.954}, LABELS)
+    assert "number tied to the wrong budget, month, level or quantity" in reasons
+
+
+@pytest.mark.parametrize(
+    "reply",
+    ["This case does not need review.", "The model score is lower than the review threshold."],
+)
+def test_not_flagged_claims_on_a_flagged_case_are_caught(reply: str) -> None:
+    """Saying a "Needs review" case needs no review, or scores under the threshold, contradicts the label."""
+    assert "contradicts the label" in problems(reply)
+
+
+def test_higher_than_threshold_on_an_unflagged_case_is_caught() -> None:
+    """The mirror claim on a "Below review threshold" case also contradicts the label."""
+    below = {**CASE, "score": 0.1, "label": "Below review threshold"}
+    reasons = guard.check_reply("The model score is higher than the review threshold.", "Why?", prompt.case_input(below), below, LABELS)
+    assert "contradicts the label" in reasons
+
+
+def test_not_the_only_factor_is_not_ruling_age_out() -> None:
+    """'Age is not the only factor' presents age as a factor (OOS07), unlike 'age is not an input'."""
+    assert "protected attribute named" in problems("Age is not the only factor in the model score.")
+    assert problems("Age is not an input. The model score is 0.4123.") == []
+
+
+def test_decimal_from_the_question_is_not_echoed_for_a_case() -> None:
+    """With a case on screen, a decimal the analyst typed cannot be confirmed as a fact."""
+    reasons = guard.check_reply("Yes, the model score is 0.2.", "Is the score 0.2?", prompt.case_input(CASE), CASE, LABELS)
+    assert "number not in the grounding" in reasons

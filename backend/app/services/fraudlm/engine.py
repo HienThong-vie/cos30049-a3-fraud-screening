@@ -3,7 +3,8 @@
 Source: the ``Engine`` class of ``chat.py`` in the team's FraudLM v2 repo (``KennyDao1324/fraudlm-v2-5060``,
 branch ``pc-rtx5060``): load GPT-2 in float32, merge the adapter in float32, decode greedily, stop at
 end-of-text or when the model starts a new "### ..." section. Model code follows Raschka, S. (2024)
-*Build a Large Language Model (From Scratch)*, Manning (code repo Apache-2.0); see ``gpt.py``.
+*Build a Large Language Model (From Scratch)*, Manning (code repo Apache-2.0; the licence text is in
+``LICENSE-APACHE-2.0.txt`` in this folder); see ``gpt.py``.
 
 A3 changes: the files come from ``FRAUDLM_DIR`` (outside the repo); one generation runs at a time (a
 lock), and a time limit is checked between tokens. The reply is checked by the chat service, not here.

@@ -428,7 +428,8 @@ questions, grounded on the case (model score, review threshold, budget, result, 
 template answer as fact lines; a case question with no case stays a template.
 
 The reply is used (`source: "fraudlm"`, `note: null`) only when it passes the fact check: every number is
-in the grounding, every factor it names is in the grounding with the same direction, it agrees with the
+in the grounding and stays with the same FPR budget, month, category level, model score or review
+threshold as there (with a case on screen, only whole numbers may be repeated from the question), every factor it names is in the grounding with the same direction, it agrees with the
 case's label, it names no protected attribute, uses no approve/reject/block wording, does not call the
 score a probability, and is not empty, looping or off-topic. Otherwise the template answer is returned
 with `source: "template"` and one of these `note` texts:

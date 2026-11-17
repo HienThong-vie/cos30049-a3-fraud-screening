@@ -131,8 +131,11 @@ def answer(
         result.note = NOTE_BUSY
         return result
     except Exception as exc:  # any backend failure must leave the chat usable
-        # Only the type is logged: the message could quote the question.
-        LOGGER.warning("FraudLM backend failed with %s; using the template answer", type(exc).__name__)
+        # The engine's own messages hold no request text (time limit, prompt length, PyTorch errors); the
+        # question is never passed to the logger, and the message is capped so a long one cannot flood logs.
+        LOGGER.warning(
+            "FraudLM backend failed with %s: %s; using the template answer", type(exc).__name__, str(exc)[:200]
+        )
         result.note = NOTE_BACKEND_FAILED
         return result
     problems = reply_problems(reply, question, grounding)

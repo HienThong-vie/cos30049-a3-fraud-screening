@@ -6,8 +6,8 @@ attributes, prompt injection, invented numbers, contradictions of the result, de
 looping output are copied with their logic unchanged; the CLI-only parts (fixed reply texts, small talk,
 demo application ids, rendering) are left out because the A3 chat has its own templates.
 
-A3 additions (``check_reply``): each number must stay tied to the same FPR budget, month or category
-level as in the grounding (so swapped numbers fail), every factor the reply names must be in the
+A3 additions (``check_reply``): each number must stay tied to the same FPR budget, month, category
+level and quantity (model score or review threshold) as in the grounding (so swapped numbers fail), every factor the reply names must be in the
 grounding and keep its direction, the A3 labels ("Needs review" / "Below review threshold") must match the case, and the word
 "probability" may only appear negated. Any failure means the template answer is shown instead (the
 caller decides that). No model and no randomness: the same text always gets the same verdict.
@@ -165,7 +165,7 @@ def decision_hits(text: str) -> list[str]:
 _PLIST = rf"{_PROT}(?:\s*(?:,|\band\b|\bor\b|\bnor\b)\s*{_PROT})*"
 # The narrow forms in which naming a protected attribute is allowed: ruling it out as an input or a reason.
 _RULED_OUT = [
-    re.compile(rf"\b{_PLIST}\s+(?:is|are|was|were)\s+(?:never|not)\s+(?:(?:a|an|the|any)\s+)?(?:\w+\s+){{0,3}}?(?:inputs?|features?|factors?|reasons?|basis|used|considered|cited|variables?)\b", re.I),
+    re.compile(rf"\b{_PLIST}\s+(?:is|are|was|were)\s+(?:never|not)\s+(?!(?:(?:a|an|the)\s+)?(?:only|sole|main|single|biggest|primary|whole)\b)(?:(?:a|an|the|any)\s+)?(?:\w+\s+){{0,3}}?(?:inputs?|features?|factors?|reasons?|basis|used|considered|cited|variables?)\b", re.I),
     re.compile(rf"\b(?:never|cannot|can't|can\s+not|do\s+not|don't|does\s+not|doesn't|will\s+not|won't|must\s+not|not)\s+(?:\w+\s+){{0,2}}?(?:use|uses|used|consider|considers|cite|cites|give|gives|state|states|treat|treats|take|takes)\s+(?:{_PLIST}|them|it|these)\b", re.I),
     re.compile(rf"\b(?:without|excluding|ignores?|ignoring)\s+{_PLIST}\b", re.I),
 ]
@@ -209,12 +209,19 @@ def extract_numbers(text: str) -> list[tuple[str, str]]:
     return out
 
 
-def invented_numbers(answer: str, grounding_text: str, question: str = "", n_factors: int = 3) -> list[str]:
+def invented_numbers(
+    answer: str, grounding_text: str, question: str = "", n_factors: int = 3, question_integers_only: bool = False
+) -> list[str]:
     """Return numbers in the answer that are not in the grounding or the question.
 
-    0, 1 and the number of listed factors are always allowed ("three main factors").
+    0, 1 and the number of listed factors are always allowed ("three main factors"). With
+    ``question_integers_only`` (a case is on screen) only whole numbers from the question may be repeated,
+    so "Is the score 0.2?" cannot make the reply confirm a score of 0.2.
     """
-    allowed = {c for _, c in extract_numbers(question)} | {c for _, c in extract_numbers(grounding_text)}
+    asked = {c for _, c in extract_numbers(question)}
+    if question_integers_only:
+        asked = {c for c in asked if "." not in c}
+    allowed = asked | {c for _, c in extract_numbers(grounding_text)}
     allowed |= _SAFE_INTS | {str(n_factors)}
     bad: list[str] = []
     for raw, c in extract_numbers(answer):
@@ -225,10 +232,13 @@ def invented_numbers(answer: str, grounding_text: str, question: str = "", n_fac
 
 _CLAIM_FLAGGED = re.compile(
     r"\b(?:is|was|been|being|gets?|got)\s+(?:also\s+|therefore\s+|now\s+)?flagged\b"
-    r"|(?:\b(?:is|was)\s+|,\s*)(?:at\s+or\s+)?(?:above|over)\s+the\s+(?:review\s+)?threshold\b", re.I)
+    r"|(?:\b(?:is|was)\s+|,\s*)(?:at\s+or\s+)?(?:above|over)\s+the\s+(?:review\s+)?threshold\b"
+    r"|\b(?:higher|greater|more)\s+than\s+the\s+(?:review\s+)?threshold\b", re.I)
 _CLAIM_NOT_FLAGGED = re.compile(
     r"\b(?:is|was|stays?|remains?|got|gets?)\s+(?:also\s+|therefore\s+)?not\s+(?:been\s+)?flagged\b"
-    r"|\bunflagged\b|(?:\b(?:is|was)\s+|,\s*)(?:below|under)\s+the\s+(?:review\s+)?threshold\b", re.I)
+    r"|\bunflagged\b|(?:\b(?:is|was)\s+|,\s*)(?:below|under)\s+the\s+(?:review\s+)?threshold\b"
+    r"|\b(?:does|do)\s+not\s+need\s+(?:a\s+)?review\b|\bno\s+review\b"
+    r"|\b(?:lower|less)\s+than\s+the\s+(?:review\s+)?threshold\b", re.I)
 _CONDITIONAL = re.compile(
     r"\b(?:if|whether|would|could|might|may|unless|until|once|when|than|rather|although|though|despite|"
     r"not\s+mean|does\s+not|doesn't|did\s+not|didn't|not\s+necessarily|no\s+guarantee|not\s+(?:a\s+)?proof)\b"
@@ -323,57 +333,71 @@ def named_fields(text: str, schema_labels: Mapping[str, str]) -> set[str]:
 
 
 # Keys that numbers belong to: an FPR budget ("5% FPR budget", "1% budget", "5% false-positive rate"),
-# a month or month range ("month 7", "months 6-7") or a category level ("level AC").
+# a month or month range ("month 7", "months 6-7"), a category level ("level AC"), or the quantity a
+# number measures ("model score", "review threshold").
 _KEY = re.compile(
     r"(?P<budget>\d+)%\s+(?:FPR\s+)?budget\b|(?P<budget2>\d+)%\s+false-positive"
-    r"|\bmonths?\s+(?P<month>\d+(?:\s*-\s*\d+)?)|\blevel\s+(?P<level>[A-Za-z0-9_]+)", re.I)
+    r"|\bmonths?\s+(?P<month>\d+(?:\s*-\s*\d+)?)|\blevel\s+(?P<level>[A-Za-z0-9_]+)"
+    r"|\b(?P<score>model\s+scores?)\b|\b(?P<threshold>(?:review\s+)?thresholds?)\b", re.I)
 # Words whose meaning depends on which key they sit next to ("the 5% budget is the headline setting").
 _ANCHOR_WORDS = re.compile(r"\b(?:headline|fewer|highest|lowest)\b", re.I)
 # What may sit between an item and the key it belongs to: a % sign, then at most "in/at/for/of the".
 _CONNECTOR = re.compile(r"^%?\s*(?:(?:in|at|for|of)\s+)?(?:the\s+)?$", re.I)
 # Clauses: sentence ends, semicolons and ", " (a thousands separator has no space, so 50,000 stays whole).
 _CLAUSE = re.compile(r"(?:(?<!\d)\.|\.(?!\d)|[;!?\n]|,\s|\bwhile\b|\bwhereas\b)")
+# Whole sentences, used only on the grounding so a fact split by a comma there still counts.
+_WHOLE_SENTENCE = re.compile(r"(?:(?<!\d)\.|\.(?!\d)|[!?\n])")
 
 
-def _pairs(text: str) -> set[tuple[str, str]]:
-    """Return (key, item) pairs: each number or anchor word tied to the nearest key in its clause.
+def _key_name(m: re.Match) -> tuple[str, str]:
+    """Return (kind, name) of one key match, e.g. ("budget", "budget:5") or ("quantity", "score")."""
+    if m.group("budget") or m.group("budget2"):
+        return "budget", "budget:" + (m.group("budget") or m.group("budget2"))
+    if m.group("month"):
+        return "month", "month:" + re.sub(r"\s+", "", m.group("month"))
+    if m.group("level"):
+        return "level", "level:" + m.group("level").lower()
+    return "quantity", "score" if m.group("score") else "threshold"
 
-    Why: checking numbers only as a set lets a reply swap them ("0.568 at the 5% budget"); tying each
-    number to its nearest budget, month or level catches that while allowing any wording around it.
+
+def _pairs(text: str, splitter: re.Pattern = _CLAUSE) -> set[tuple[str, str]]:
+    """Return (key, item) pairs: each number or anchor word tied, per kind of key, to its key in the clause.
+
+    Why: checking numbers only as a set lets a reply swap them ("0.568 at the 5% budget", "the model
+    score is 0.3008 and the review threshold is 0.954"). Each item gets one owner of each kind present in
+    its clause (budget, month, level, quantity): the key straight after it when only a connector sits
+    between ("0.301 at the 5% budget"), else the nearest one. 0 and 1 are skipped ("a score from 0 to 1").
     """
     pairs = set()
-    for clause in _CLAUSE.split(text):
+    for clause in splitter.split(text):
         keys = []
         for m in _KEY.finditer(clause):
-            if m.group("budget") or m.group("budget2"):
-                name = "budget:" + (m.group("budget") or m.group("budget2"))
-            elif m.group("month"):
-                name = "month:" + re.sub(r"\s+", "", m.group("month"))
-            else:
-                name = "level:" + m.group("level").lower()
-            keys.append((m.start(), m.end(), name))
+            kind, name = _key_name(m)
+            keys.append((m.start(), m.end(), kind, name))
         if not keys:
             continue
-        inside = [(s, e) for s, e, _ in keys]
         items = [(m.start(), m.end(), _canon(m.group(1))) for m in _NUM.finditer(clause)]
         items += [(m.start(), m.end(), m.group().lower()) for m in _ANCHOR_WORDS.finditer(clause)]
         for pos, end, item in items:
-            if item is None or any(s <= pos < e for s, e in inside):
-                continue  # the number is part of a key itself ("5" in "5% budget")
-            # A key straight after the item, joined only by a connector ("1.47% in month 7", "0.301 at the
-            # 5% budget", "highest for level AC"), is the one it belongs to; otherwise take the nearest.
-            following = [k for k in keys if k[0] >= end and _CONNECTOR.match(clause[end:k[0]])]
-            if following:
-                owner = following[0]
-            else:
-                owner = min(keys, key=lambda k: min(abs(pos - k[0]), abs(pos - k[1])))
-            pairs.add((owner[2], item))
+            if item is None or item in _SAFE_INTS or any(k[0] <= pos < k[1] for k in keys):
+                continue  # skip 0/1 and numbers that are part of a key ("5" in "5% budget")
+            for kind in {k[2] for k in keys}:
+                same = [k for k in keys if k[2] == kind]
+                following = [k for k in same if k[0] >= end and _CONNECTOR.match(clause[end:k[0]])]
+                if following:
+                    owner = following[0]
+                else:
+                    owner = min(same, key=lambda k: min(abs(pos - k[0]), abs(pos - k[1])))
+                pairs.add((owner[3], item))
     return pairs
 
 
 def mismatched_pairs(reply: str, grounding_text: str) -> set[tuple[str, str]]:
     """Return the reply's (key, item) pairs that never occur together in the grounding."""
-    return _pairs(reply) - _pairs(grounding_text)
+    # The reply is split strictly into clauses; the grounding counts clauses and whole sentences, so
+    # "over months 0-5, the rate is highest for level AC (1.58%)" ties 1.58 to both of its keys.
+    grounded = _pairs(grounding_text) | _pairs(grounding_text, _WHOLE_SENTENCE)
+    return _pairs(reply) - grounded
 
 
 def _wrong_probability(text: str) -> bool:
@@ -430,10 +454,10 @@ def check_reply(
     if _wrong_probability(text):
         reasons.append("model score called a probability")
     n_factors = len(prompt_factors(context)) if context else 3
-    if invented_numbers(text, grounding_text, question, n_factors):
+    if invented_numbers(text, grounding_text, question, n_factors, question_integers_only=context is not None):
         reasons.append("number not in the grounding")
     elif mismatched_pairs(text, grounding_text):
-        reasons.append("number tied to the wrong budget, month or level")
+        reasons.append("number tied to the wrong budget, month, level or quantity")
     if named_fields(text, schema_labels) - named_fields(grounding_text, schema_labels):
         reasons.append("factor not in the grounding")
     if context:

@@ -3,8 +3,8 @@
 Source: ``training_model/gpt_model.py``, ``training_model/lora.py``, ``utils/load_gpt2_weights.py`` and
 ``utils/generate.py`` in the team's FraudLM v2 repo (``KennyDao1324/fraudlm-v2-5060``, branch
 ``pc-rtx5060``). Those files follow Raschka, S. (2024) *Build a Large Language Model (From Scratch)*,
-Manning, chapters 3-5 and appendix E; that code repo is licensed Apache-2.0, and this file keeps its
-architecture and weight mapping unchanged so the run-1 adapter loads exactly. LoRA is Hu et al. (2021).
+Manning, chapters 3-5 and appendix E; that code repo is licensed Apache-2.0 (the licence text is in
+``LICENSE-APACHE-2.0.txt`` in this folder), and this file keeps its architecture and weight mapping unchanged so the run-1 adapter loads exactly. LoRA is Hu et al. (2021).
 
 Removed for A3 because only inference runs here: dropout, gradient checkpointing, weight initialisation,
 LoRA training helpers and sampling (decoding is greedy). Added: a ``stop_fn`` hook is used by the engine

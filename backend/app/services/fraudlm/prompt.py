@@ -3,8 +3,8 @@
 Source: ``utils/prompt.py`` and the fact headers of ``preprocess_data/facts.py`` in the team's FraudLM v2
 repo (``KennyDao1324/fraudlm-v2-5060``, branch ``pc-rtx5060``). The Alpaca layout follows Taori et al.
 (2023) as used in Raschka, S. (2024) *Build a Large Language Model (From Scratch)*, Manning; that code
-repo is licensed Apache-2.0. ``HEADER``, ``SYSTEM_RULES``, ``format_prompt``, the plain-language feature
-names and the direction phrase are copied unchanged, because the adapter only works well when the
+repo is licensed Apache-2.0 (the licence text is in ``LICENSE-APACHE-2.0.txt`` in this folder).
+``HEADER``, ``SYSTEM_RULES``, ``format_prompt``, the plain-language feature names and the direction phrase are copied unchanged, because the adapter only works well when the
 prompt matches its training text byte for byte.
 
 A3 additions: ``case_input`` turns a ``/api/predict`` result summary (no form values, NFR004) into the
