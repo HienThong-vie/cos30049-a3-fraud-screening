@@ -1,6 +1,6 @@
 /**
  * Right-hand drawer used as the History panel slot (T06/D1) and the optional Chat panel slot
- * (K09). Placeholder content only; later tasks fill it. MUI traps focus and Esc closes it.
+ * (K09); each caller supplies the body. MUI traps focus and Esc closes it.
  */
 import { CloseOutlined } from '@mui/icons-material';
 import { Box, Drawer, IconButton, Typography } from '@mui/material';

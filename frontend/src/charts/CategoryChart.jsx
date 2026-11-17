@@ -21,7 +21,7 @@ import ChartPanel from './ChartPanel.jsx';
 import {
   DEFAULT_FEATURE, DEFAULT_MONTHS, fmtCount, fmtPct, levelLabel, sortByRate, summariseCategory,
 } from './chartData.js';
-import { COLORS, PLOT_CONFIG, axis, baseLayout } from './chartTheme.js';
+import { COLORS, plotConfig, axis, baseLayout } from './chartTheme.js';
 import Plot from './Plot.js';
 import useStatsQuery from './useStatsQuery.js';
 
@@ -148,6 +148,7 @@ export default function CategoryChart() {
 
   return (
     <ChartPanel
+      exportName="category-rate"
       title="Fraud rate by group"
       question="Which groups carry more fraud than average?"
       status={status}
@@ -169,7 +170,7 @@ export default function CategoryChart() {
       source="BAF Base (Jesus et al., 2022), synthetic data, 95% Wilson interval"
       chart={figure && (
         <Box sx={{ width: '100%' }}>
-          <Plot data={figure.traces} layout={figure.layout} config={PLOT_CONFIG} useResizeHandler style={{ width: '100%', height: figure.layout.height }} />
+          <Plot data={figure.traces} layout={figure.layout} config={plotConfig('category-rate')} useResizeHandler style={{ width: '100%', height: figure.layout.height }} />
         </Box>
       )}
       table={table}

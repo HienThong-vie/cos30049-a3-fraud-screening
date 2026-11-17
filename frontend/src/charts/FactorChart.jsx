@@ -11,12 +11,13 @@
  * Interactions: hover detail, PNG export from the modebar, "View as table".
  */
 import { Box, Button, Skeleton, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { Suspense, useId, useMemo, useState } from 'react';
+import { Suspense, useId, useMemo, useRef, useState } from 'react';
 
 import { MONO, T } from '../theme/tokens.js';
 import ChartBoundary from './ChartBoundary.jsx';
+import DownloadPngButton from './DownloadPngButton.jsx';
 import { sortFactors, summariseFactors } from './chartData.js';
-import { PLOT_CONFIG } from './chartTheme.js';
+import { plotConfig } from './chartTheme.js';
 import { buildFactorFigure } from './figures.js';
 import Plot from './Plot.js';
 
@@ -30,6 +31,7 @@ import Plot from './Plot.js';
 function FactorChartBody({ factors }) {
   const [showTable, setShowTable] = useState(false);
   const summaryId = useId();
+  const boxRef = useRef(null);
   const sorted = useMemo(() => sortFactors(factors), [factors]);
   const figure = useMemo(() => buildFactorFigure(sorted), [sorted]);
   const summary = useMemo(() => summariseFactors(sorted), [sorted]);
@@ -38,8 +40,9 @@ function FactorChartBody({ factors }) {
     return <Typography variant="body2" role="status" sx={{ color: T.ink3, mt: 1 }}>No factors to chart for this case.</Typography>;
   }
   return (
-    <Box sx={{ mt: 1 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+    <Box ref={boxRef} sx={{ mt: 1 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, flexWrap: 'wrap' }}>
+        {!showTable && <DownloadPngButton containerRef={boxRef} name="why-this-score" />}
         <Button size="small" variant="outlined" aria-pressed={showTable} onClick={() => setShowTable((v) => !v)}
           aria-label={showTable ? 'View why this score as chart' : 'View why this score as table'}>
           {showTable ? 'View as chart' : 'View as table'}
@@ -64,7 +67,7 @@ function FactorChartBody({ factors }) {
         </TableContainer>
       ) : (
         <div role="img" aria-label={summary} aria-describedby={summaryId}>
-          <Plot data={figure.traces} layout={figure.layout} config={PLOT_CONFIG} useResizeHandler style={{ width: '100%', height: figure.layout.height }} />
+          <Plot data={figure.traces} layout={figure.layout} config={plotConfig('why-this-score')} useResizeHandler style={{ width: '100%', height: figure.layout.height }} />
         </div>
       )}
       <Typography id={summaryId} variant="body2" sx={{ color: T.ink2, mt: 1 }}>{summary}</Typography>

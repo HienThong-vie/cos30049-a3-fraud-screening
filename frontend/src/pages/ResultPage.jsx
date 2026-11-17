@@ -2,7 +2,7 @@
  * S03 Screening result (FR004, FR005, FR010, NFR004). Shows the POST /api/predict response
  * handed over in router state. A direct visit or refresh has no state, so it shows an empty
  * state: results and form values are never stored. The budget switch re-scores the in-memory
- * draft with record:false (Q2, Q11).
+ * draft with record:false (Q2, Q11). The what-if panel (T12) tries changed entries the same way.
  */
 import { Box, Button, Skeleton, Typography } from '@mui/material';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
@@ -16,6 +16,7 @@ import BudgetSwitch from '../components/result/BudgetSwitch.jsx';
 import FactorsPanel from '../components/result/FactorsPanel.jsx';
 import OutcomePanel from '../components/result/OutcomePanel.jsx';
 import ResultNotices from '../components/result/ResultNotices.jsx';
+import WhatIfPanel from '../components/result/WhatIfPanel.jsx';
 import useSchema from '../hooks/useSchema.js';
 import useSlowFlag from '../hooks/useSlowFlag.js';
 import { T } from '../theme/tokens.js';
@@ -131,6 +132,7 @@ export default function ResultPage() {
               </ChartBoundary>
             )}
           />
+          {schema && <WhatIfPanel result={result} fields={schema.fields} draft={getDraft()} />}
         </Box>
         <Box sx={{ minWidth: 0 }}>
           <ResultNotices notice={result.notice} />

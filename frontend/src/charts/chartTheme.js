@@ -15,13 +15,41 @@ export const COLORS = {
   shade: 'rgba(91,102,120,0.10)',
 };
 
-/** Plotly config: responsive, no logo, PNG export kept at 2x, selection tools removed. */
+/** Plotly config: responsive, no logo, PNG export kept at 2x, selection tools and the cloud-share button removed. */
 export const PLOT_CONFIG = {
   responsive: true,
   displaylogo: false,
-  modeBarButtonsToRemove: ['lasso2d', 'select2d'],
-  toImageButtonOptions: { format: 'png', scale: 2 },
+  modeBarButtonsToRemove: ['lasso2d', 'select2d', 'sendChartToCloud'],
+  toImageButtonOptions: { format: 'png', scale: 2, filename: 'fraud-screening-chart' },
 };
+
+/**
+ * Plot config whose modebar "Download plot as a png" button saves a named file (T06).
+ *
+ * @param {string} name Short chart name, e.g. "monthly-rate".
+ * @returns {object} Config for the Plot `config` prop.
+ */
+export function plotConfig(name) {
+  // Cached so a chart gets the same object on every render and Plotly does not redraw for a "new" config.
+  if (!configCache.has(name)) {
+    configCache.set(name, {
+      ...PLOT_CONFIG,
+      toImageButtonOptions: { ...PLOT_CONFIG.toImageButtonOptions, filename: pngFileName(name) },
+    });
+  }
+  return configCache.get(name);
+}
+
+/** @type {Map<string, object>} */
+const configCache = new Map();
+
+/**
+ * @param {string} name Short chart name.
+ * @returns {string} File stem such as "fraud-screening-monthly-rate" (Plotly adds ".png").
+ */
+export function pngFileName(name) {
+  return `fraud-screening-${name}`;
+}
 
 /**
  * Build a base layout; callers pass their own axes, shapes and annotations in `extra`.
