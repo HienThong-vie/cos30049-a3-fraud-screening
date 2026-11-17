@@ -1,0 +1,8 @@
+# Optional extras for FraudLM model mode (FRAUDLM_ENABLED=true). Not needed for template mode, the tests or CI.
+# Install on top of requirements.txt, from the backend folder, with the CPU-only PyTorch wheel index:
+#   python -m pip install -r requirements-fraudlm.txt --extra-index-url https://download.pytorch.org/whl/cpu
+# Then download the model files once (about 6.5 GB, outside the repository):
+#   python -m app.services.fraudlm.fetch --dir ../../.models/fraudlm
+torch==2.15.0
+tiktoken==0.14.0
+safetensors==0.8.0
