@@ -1,9 +1,10 @@
 /**
  * Top-level route table. Every screen renders inside AppShell; unknown paths show the 404 page.
  */
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 
 import AppShell from './components/AppShell.jsx';
+import OverviewRedirect from './components/OverviewRedirect.jsx';
 import AssessPage from './pages/AssessPage.jsx';
 import InsightsPage from './pages/InsightsPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
@@ -21,7 +22,7 @@ export default function App() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<OverviewPage />} />
-        <Route path="overview" element={<Navigate to="/" replace />} />
+        <Route path="overview" element={<OverviewRedirect />} />
         <Route path="assess" element={<AssessPage />} />
         <Route path="result" element={<ResultPage />} />
         <Route path="result/:id" element={<ResultPage />} />

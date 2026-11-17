@@ -31,7 +31,7 @@ export default function useChat() {
     setBusy(true);
     try {
       const res = await sendChat(request, { signal: controller.signal });
-      setMessages((m) => [...m, { id: newId(), role: 'assistant', text: res.reply, source: res.source, note: res.note }]);
+      setMessages((m) => [...m, { id: newId(), role: 'assistant', text: res.reply, source: res.source, note: res.note, disclaimer: res.disclaimer }]);
     } catch (error) {
       if (controller.signal.aborted) return;
       setMessages((m) => [...m, { id: newId(), role: 'error', error, request }]);

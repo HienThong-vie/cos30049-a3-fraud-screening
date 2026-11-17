@@ -16,7 +16,8 @@ export const CSV_COLUMNS = ['id', 'scored_at', 'score', 'label', 'fpr_budget', '
  */
 export function csvCell(value) {
   let text = String(value ?? '');
-  if (/^[=+\-@\t\r]/.test(text) && Number.isNaN(Number(text))) text = `'${text}`;
+  // Why: Number() also accepts "-Infinity" and "-1e5", so only a plain decimal skips the guard.
+  if (/^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) text = `'${text}`;
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
