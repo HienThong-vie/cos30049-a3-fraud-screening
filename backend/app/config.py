@@ -23,7 +23,8 @@ class Settings(BaseSettings):
         fraudlm_run: Adapter run folder inside ``fraudlm_dir``; run 1 is the evaluated adapter (D11).
         fraudlm_time_limit_s: Longest a single chat generation may run before the template is used.
         fraudlm_threads: PyTorch CPU threads for generation; 0 keeps PyTorch's default.
-        fraudlm_max_new_tokens: Cap on generated tokens (the trained answers are 40 to 120 tokens).
+        fraudlm_max_new_tokens: Cap on generated tokens (the trained answers are 40 to 120 tokens; at about
+            0.5 s per token on an 8-core CPU, 120 tokens fit in the 60 s limit).
         log_level: Python logging level name for the service logger.
     """
 
@@ -38,7 +39,7 @@ class Settings(BaseSettings):
     fraudlm_run: str = "xl_r16_v1"
     fraudlm_time_limit_s: float = Field(default=60.0, gt=0, le=600)
     fraudlm_threads: int = Field(default=0, ge=0, le=64)
-    fraudlm_max_new_tokens: int = Field(default=150, ge=16, le=400)
+    fraudlm_max_new_tokens: int = Field(default=120, ge=16, le=400)
     log_level: str = "INFO"
 
     @property
