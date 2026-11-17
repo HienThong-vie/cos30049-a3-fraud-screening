@@ -128,7 +128,9 @@ export default function ChatPanel({ chat, result, fraudlm = 'off' }) {
           Answers explain how the tool and the latest result work. They support a review and do not decide
           anything about an application. Age, income and employment status are not model inputs and are never given as reasons.
         </p>
-        <div role="group" aria-label="Suggested questions" className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto sm:max-h-none">
+        {/* tabIndex: on phones this list scrolls, and while a reply is pending every button is
+            disabled, so the region itself must take focus to stay scrollable by keyboard. */}
+        <div role="group" aria-label="Suggested questions" tabIndex={0} className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-sm sm:max-h-none">
           {SUGGESTIONS.map((q) => (
             <Button key={q} variant="outline" size="xs" className="font-normal" onClick={() => send(q)} disabled={busy}>{q}</Button>
           ))}

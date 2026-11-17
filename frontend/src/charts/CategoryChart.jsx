@@ -132,7 +132,6 @@ export default function CategoryChart() {
             // Commit on release or key press, so dragging does not send a request per step.
             onValueCommit={setMonths}
             thumbLabels={['First month', 'Last month']}
-            aria-label="Month range"
           />
           <div aria-hidden className="flex justify-between font-mono text-2xs text-muted-foreground">
             {MONTH_MARKS.map((m) => <span key={m}>{m}</span>)}

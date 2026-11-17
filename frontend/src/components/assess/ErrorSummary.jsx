@@ -30,7 +30,7 @@ const ErrorSummary = forwardRef(function ErrorSummary({ title, items, onJump, ro
               {it.name ? (
                 <a
                   href={`#field-${it.name}`}
-                  className="text-error-fg underline underline-offset-2 hover:decoration-2"
+                  className="inline-block py-0.5 text-error-fg underline underline-offset-2 hover:decoration-2"
                   onClick={(e) => { e.preventDefault(); onJump(it.name); }}
                 >
                   {it.text}

@@ -41,9 +41,12 @@ function GroupLabel({ children }) {
  */
 export default function SideNav() {
   return (
+    // The outer column stretches to the page height so the panel colour runs to the footer;
+    // the nav inside stays pinned under the top bar while the page scrolls.
+    <div className="w-(--sidebar-w) shrink-0 border-r bg-card">
     <nav
       aria-label="Main"
-      className="sticky top-(--topbar-h) flex h-[calc(100vh-var(--topbar-h))] w-(--sidebar-w) shrink-0 flex-col gap-6 self-start border-r bg-card px-3 py-5"
+      className="sticky top-(--topbar-h) flex h-[calc(100vh-var(--topbar-h))] flex-col gap-6 px-3 py-5"
     >
       <div className="flex flex-col gap-0.5">
         <GroupLabel>Workflow</GroupLabel>
@@ -57,5 +60,6 @@ export default function SideNav() {
         Decision support only. A fraud analyst reviews every case and makes the decision.
       </p>
     </nav>
+    </div>
   );
 }

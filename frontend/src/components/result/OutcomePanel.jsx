@@ -44,7 +44,8 @@ function ScoreScale({ score, threshold }) {
     >
       <div className="relative h-3 rounded-sm border border-line-strong bg-muted">
         <div className="absolute inset-y-0 left-0 rounded-l-sm bg-primary" style={{ width: pct(score) }} />
-        <div className="absolute -inset-y-1.5 w-0 border-l-2 border-dashed border-foreground" style={{ left: pct(threshold) }} />
+        {/* A card-coloured halo keeps the ink marker visible where it crosses the navy fill. */}
+        <div className="absolute -inset-y-2 w-[2px] -translate-x-1/2 bg-foreground ring-2 ring-card" style={{ left: pct(threshold) }} />
       </div>
       <div aria-hidden className="relative h-4 font-mono text-2xs text-muted-foreground">
         {TICKS.map((t) => (

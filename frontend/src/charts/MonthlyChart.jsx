@@ -57,6 +57,8 @@ function buildMonthlyFigure(data, narrow = false) {
 
   const first = data.test_months[0];
   const layout = baseLayout({
+    // Wider right margin: the volume axis carries six-digit tick labels and its own title.
+    margin: { l: 56, r: 76, t: 12, b: 52 },
     xaxis: axis('Month (0 to 7)', { dtick: 1, range: [months[0] - 0.5, months[months.length - 1] + 0.5] }),
     yaxis: axis('Fraud rate (%)', { rangemode: 'tozero', ticksuffix: '%' }),
     yaxis2: { title: { text: narrow ? 'Count' : 'Applications (count)', standoff: 8 }, overlaying: 'y', side: 'right', showgrid: false, rangemode: 'tozero', tickformat: narrow ? '.2s' : ',d' },
