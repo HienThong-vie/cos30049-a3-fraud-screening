@@ -97,7 +97,7 @@ describe('ScoreChart', () => {
     getPredictions.mockResolvedValue([rec('p1', 0.41)]);
     render(<ScoreChart />);
     await screen.findByTestId('plot');
-    await userEvent.click(screen.getByRole('button', { name: /view where a case sits as table/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'View as table: Where a case sits' }));
     expect(screen.getByRole('table', { name: 'Model score distribution' })).toBeInTheDocument();
     expect(await screen.findByRole('table', { name: 'Your scored cases' })).toBeInTheDocument();
   });
@@ -114,7 +114,7 @@ describe('FactorChart', () => {
     expect(await screen.findByTestId('plot')).toHaveTextContent('Raises the score:2|Lowers the score:1');
     expect(screen.getByText(/Raises the score: Credit risk score \(\+0.40\), Velocity 6h \(\+0.10\)\./)).toBeInTheDocument();
     expect(screen.getByText(/Lowers the score: Bank months \(-0.90\)\./)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /view why this score as table/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'View as table: Why this score' }));
     expect(screen.getAllByRole('row')[1]).toHaveTextContent('Bank months'); // largest absolute contribution first
   });
 

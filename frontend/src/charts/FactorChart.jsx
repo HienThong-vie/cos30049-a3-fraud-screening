@@ -44,7 +44,7 @@ export default function FactorChart({ factors }) {
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, flexWrap: 'wrap' }}>
         {!showTable && <DownloadPngButton containerRef={boxRef} name="why-this-score" />}
         <Button size="small" variant="outlined" aria-pressed={showTable} onClick={() => setShowTable((v) => !v)}
-          aria-label={showTable ? 'View why this score as chart' : 'View why this score as table'}>
+          aria-label={`${showTable ? 'View as chart' : 'View as table'}: Why this score`}>
           {showTable ? 'View as chart' : 'View as table'}
         </Button>
       </Box>
@@ -66,7 +66,9 @@ export default function FactorChart({ factors }) {
           </Table>
         </TableContainer>
       ) : (
-        <div role="img" aria-label={summary} aria-describedby={summaryId}>
+        // role="figure", not "img": the Plotly modebar buttons would be nested interactive
+        // content inside an image role (axe nested-interactive). The summary is the description.
+        <div role="figure" aria-label="Why this score: factor contributions" aria-describedby={summaryId}>
           <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('why-this-score')} height={figure.layout.height} />
         </div>
       )}

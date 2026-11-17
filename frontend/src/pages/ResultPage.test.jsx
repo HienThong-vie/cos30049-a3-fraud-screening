@@ -68,7 +68,7 @@ describe('Result page', () => {
     expect(screen.getByText('Decision support only. Notice from the API.')).toBeInTheDocument();
     expect(screen.getByText(/feature_policy_v4/)).toBeInTheDocument();
     // Factors appear once, in the factor chart block (its summary and table view), not twice.
-    expect(await screen.findByRole('button', { name: 'View why this score as table' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'View as table: Why this score' })).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Top factors' })).toBeNull();
   });
 
