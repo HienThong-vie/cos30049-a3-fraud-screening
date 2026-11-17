@@ -421,7 +421,9 @@ Illustrative example reply (example numbers):
 **FraudLM (model mode).** With `FRAUDLM_ENABLED=true` the GPT-2 XL model with the run-1 LoRA adapter
 (`backend/app/services/fraudlm/`) loads once, on the CPU, in a background thread. One question is generated
 at a time (greedy, at most `FRAUDLM_MAX_NEW_TOKENS` tokens, `FRAUDLM_TIME_LIMIT_S` seconds, default 60), so
-a model answer can take tens of seconds; clients should allow for that in their request timeout. The
+a model answer can take tens of seconds; clients should allow for that in their request timeout. If the
+client aborts the request (closes the connection), the generation stops at the next token and the model is
+free for the next question at once; the aborted request gets no response (logged as 499). The
 question first passes the A2 question guard (decision, protected-attribute and override phrasings get the
 matching refusal). The model is asked only for `score`, `factors`, `threshold`, `performance` and `trend`
 questions, grounded on the case (model score, review threshold, budget, result, top 3 factors) or on the
@@ -455,4 +457,5 @@ invalid context); 500.
 | 16/11/2026 | First draft (K02) for Meeting 08 |
 | 17/11/2026 | K05: `record` flag on `POST /api/predict`; label uses the full-precision threshold; real 422 messages and types; 422 never echoes input |
 | 17/11/2026 | H05: `POST /api/chat` built in template mode: `context` object, `intent`, `sources` and `note` fields, 404 for an unknown `prediction_id`, template fallback instead of 503; `fraudlm_enabled` means a backend is loaded |
+| 18/11/2026 | H06b: an aborted `POST /api/chat` stops the FraudLM generation at once (P13-O1); response shape unchanged |
 | 17/11/2026 | H06: FraudLM model mode. `GET /api/health` adds `fraudlm_status` (`off`, `loading`, `ready`, `failed`); chat notes for loading, failed, busy and time-out; fairness answers stay templates; response shape of `POST /api/chat` unchanged |

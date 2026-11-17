@@ -3,18 +3,40 @@
 The route validates the question and the optional case context, looks up a history entry when a
 ``prediction_id`` is sent, and passes both to ``app.services.chat.answer``. It never logs the request
 body (NFR004) and never returns 503: when FraudLM is on but unavailable the answer falls back to
-templates with a note.
+templates with a note. While a FraudLM answer is being generated, the route watches the connection; if
+the client goes away (the analyst pressed Cancel), it signals the model to stop at the next token, so
+the model is free for the next question at once.
 """
 
+import asyncio
+import threading
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
+from starlette.concurrency import run_in_threadpool
 
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.schemas.errors import ErrorResponse, ValidationErrorResponse
 from app.services import chat, history
 
 router = APIRouter(prefix="/api", tags=["chat"])
+
+#: Status of the empty response sent after a disconnect. Nobody receives it; it only marks the log line.
+CLIENT_CLOSED_STATUS = 499
+
+
+async def _watch_disconnect(request: Request, cancel: threading.Event) -> None:
+    """Wait for the client's ``http.disconnect`` message and then set ``cancel``.
+
+    Why a blocking wait and not ``request.is_disconnected()``: that check gives ``receive`` no time at all,
+    and behind the request-logging middleware ``receive`` always needs a moment, so the check never sees
+    the disconnect. The body is already read, so the only message still to come is the disconnect.
+    """
+    while True:
+        message = await request.receive()
+        if message["type"] == "http.disconnect":
+            cancel.set()
+            return
 
 
 def _context_from_request(body: ChatRequest) -> dict[str, Any] | None:
@@ -53,28 +75,44 @@ def _context_from_request(body: ChatRequest) -> dict[str, Any] | None:
         500: {"model": ErrorResponse, "description": "Unexpected error (INTERNAL_ERROR)."},
     },
 )
-def post_chat(body: ChatRequest, request: Request) -> ChatResponse:
-    """Answer one question.
+async def post_chat(body: ChatRequest, request: Request) -> ChatResponse | Response:
+    """Answer one question, stopping the language model if the client disconnects.
 
-    A plain ``def`` so FastAPI runs it in a worker thread; a FraudLM generation (up to the time limit)
-    would otherwise block the event loop and every other request.
+    The answer is built in a worker thread (a FraudLM generation can take up to the time limit and would
+    otherwise block the event loop), while a watcher task waits for the client to disconnect. On a
+    disconnect it sets the cancel event, the engine stops at its next token and releases its lock, and an
+    empty 499 response is returned, which the departed client never receives.
 
     Args:
         body: The validated question and optional context.
-        request: Used to read the settings and backend held on ``app.state``.
+        request: Used to read the settings and backend held on ``app.state`` and to watch the connection.
 
     Returns:
-        The reply, how it was produced, its sources and the decision-support disclaimer.
+        The reply, how it was produced, its sources and the decision-support disclaimer; or an empty 499
+        response when the client has gone.
     """
     state = request.app.state
     backend, status = chat.current_backend(state)
-    result = chat.answer(
-        body.message,
-        _context_from_request(body),
-        fraudlm_enabled=state.settings.fraudlm_enabled,
-        backend=backend,
-        backend_status=status,
+    context = _context_from_request(body)  # raises the 404 before any work starts
+    cancel = threading.Event()
+    task = asyncio.ensure_future(
+        run_in_threadpool(
+            chat.answer,
+            body.message,
+            context,
+            fraudlm_enabled=state.settings.fraudlm_enabled,
+            backend=backend,
+            backend_status=status,
+            cancel=cancel,
+        )
     )
+    watcher = asyncio.ensure_future(_watch_disconnect(request, cancel))
+    try:
+        result = await task  # after a cancel this returns within one token, with the lock already released
+    finally:
+        watcher.cancel()
+    if cancel.is_set():
+        return Response(status_code=CLIENT_CLOSED_STATUS)
     return ChatResponse(
         reply=result.answer,
         source=result.mode,
