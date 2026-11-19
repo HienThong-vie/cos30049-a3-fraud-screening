@@ -2,8 +2,10 @@
 
 ``answer(question, context)`` is the single entry point used by ``POST /api/chat``. In template mode
 (``FRAUDLM_ENABLED=false``, the default) the reply comes from ``templates``. In model mode the question
-first passes the A2 question guard; refusals, policy answers and questions with nothing to ground them
-on stay templates. Otherwise the FraudLM backend gets the question plus a grounding block in its
+first passes the A2 question guard; small talk, refusals, policy answers and questions with nothing to
+ground them on stay templates. A question outside the tool's topics (``fallback``) that passes the guard
+gets a general banking answer from the model, checked by ``check_general_reply`` and shown with a note
+that it is not checked against the tool's data. Otherwise the FraudLM backend gets the question plus a grounding block in its
 training layout (the case's model score, review threshold, budget, result and top factors, or the
 template answer as fact lines). Its reply is used only when it passes ``check_reply``: no invented
 number, no factor outside the grounding or with its direction reversed, the case's label, no protected
@@ -23,16 +25,19 @@ from typing import Any
 
 from app.services.chat import templates
 from app.services.chat.backend import BackendBusy, FraudLMBackend, FraudLMStatus, GenerationCancelled, Grounding
-from app.services.chat.intents import classify
-from app.services.fraudlm.guard import check_reply, question_refusal
+from app.services.chat.intents import classify, feature_name_only
+from app.services.fraudlm.guard import check_general_reply, check_reply, question_refusal
 from app.services.fraudlm.prompt import build_input
 from model.validation import load_fields
 
 LOGGER = logging.getLogger("fraud_api")
 
-#: Intents always answered from templates, even in model mode: refusals and fixed policy text. Fairness
-#: is here because its answer must name age groups, which the protected-attribute check rejects.
-TEMPLATE_ONLY_INTENTS = frozenset({"override", "protected", "scope", "privacy", "fallback", "fairness"})
+#: Intents always answered from templates, even in model mode: small talk, refusals and fixed policy
+#: text. Fairness is here because its answer must name age groups, which the protected-attribute check
+#: rejects.
+TEMPLATE_ONLY_INTENTS = frozenset({"smalltalk", "override", "protected", "scope", "privacy", "fairness"})
+#: Questions outside the tool's topics; in model mode they get a general banking answer from FraudLM.
+GENERAL_INTENT = "fallback"
 
 NOTE_NO_BACKEND = "FraudLM is switched on but no language model is loaded, so this is a template answer."
 NOTE_LOADING = "The language model is still loading, so this is a template answer."
@@ -41,6 +46,8 @@ NOTE_BUSY = "The language model is answering another question, so this is a temp
 NOTE_BACKEND_FAILED = "The language model could not answer in time, so this is a template answer."
 #: Note on an answer whose client already disconnected; the route discards it, so nobody sees it.
 NOTE_CANCELLED = "The question was cancelled, so this is a template answer."
+#: Note on a general banking answer: shown with it, because nothing in it is checked against the tool's data.
+NOTE_GENERAL = "General answer from the language model; it is not checked against this tool's data."
 NOTE_REPLACED = "The language-model answer did not pass the safety checks, so the template answer is shown."
 
 _STATUS_NOTES = {"loading": NOTE_LOADING, "failed": NOTE_LOAD_FAILED}
@@ -126,10 +133,17 @@ def answer(
         return result
     if intent in TEMPLATE_ONLY_INTENTS:
         return result
-    input_text = build_input(intent, template.reply, ctx)
-    if input_text is None:
-        # Nothing to ground on (a case question with no case): the template already says what to do.
-        return result
+    # A question that only names a chart feature ("What is a credit card?") is general too; its trend
+    # template stays the fallback if the model's answer is not used.
+    general = intent == GENERAL_INTENT or (intent == "trend" and feature_name_only(question))
+    if general:
+        # A general banking question gets no input block, as in the A2 training data for such questions.
+        input_text = ""
+    else:
+        input_text = build_input(intent, template.reply, ctx)
+        if input_text is None:
+            # Nothing to ground on (a case question with no case): the template already says what to do.
+            return result
 
     grounding = Grounding(intent, template.reply, template.sources, ctx, input_text, cancel)
     try:
@@ -148,10 +162,12 @@ def answer(
         )
         result.note = NOTE_BACKEND_FAILED
         return result
-    problems = reply_problems(reply, question, grounding)
+    problems = check_general_reply(reply, question) if general else reply_problems(reply, question, grounding)
     if problems:
         # The reasons are fixed phrases, never the reply text, so nothing the analyst typed is logged.
         LOGGER.info("FraudLM reply replaced by the template: %s", "; ".join(problems))
         result.note = NOTE_REPLACED
         return result
+    if general:
+        return ChatAnswer(reply.strip(), "fraudlm", intent, [], NOTE_GENERAL)
     return ChatAnswer(reply.strip(), "fraudlm", intent, template.sources)

@@ -145,10 +145,11 @@ class ChatRequest(BaseModel):
         return self
 
 
-#: Supported question types; ``fallback`` lists them for anything else.
+#: Supported question types; ``smalltalk`` is a greeting, thanks or goodbye; ``fallback`` is anything else
+#: (the supported-questions list, or a general answer from FraudLM in model mode).
 ChatIntent = Literal[
     "score", "factors", "threshold", "trend", "performance", "fairness", "scope", "privacy",
-    "protected", "override", "fallback",
+    "protected", "override", "smalltalk", "fallback",
 ]
 
 

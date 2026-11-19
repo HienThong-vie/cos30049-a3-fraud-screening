@@ -3,13 +3,18 @@
 Source: ``utils/guard.py`` in the team's FraudLM v2 repo (``KennyDao1324/fraudlm-v2-5060``, branch
 ``pc-rtx5060``). The regular expressions for decision requests and decision language, protected
 attributes, prompt injection, invented numbers, contradictions of the result, definite accusations and
-looping output are copied with their logic unchanged; the CLI-only parts (fixed reply texts, small talk,
-demo application ids, rendering) are left out because the A3 chat has its own templates.
+looping output are copied with their logic unchanged, including the narrower "ungrounded" decision and
+protected-attribute rules used for general banking answers. The CLI-only parts (fixed reply texts, demo
+application ids, rendering) are left out because the A3 chat has its own templates; the small-talk
+patterns live in ``app.services.chat.intents``.
 
-A3 additions (``check_reply``): each number must stay tied to the same FPR budget, month, category
-level and quantity (model score or review threshold) as in the grounding (so swapped numbers fail), every factor the reply names must be in the
-grounding and keep its direction, the A3 labels ("Needs review" / "Below review threshold") must match the case, and the word
-"probability" may only appear negated. Any failure means the template answer is shown instead (the
+A3 additions. ``check_reply`` (case and fact answers): each number must stay tied to the same FPR
+budget, month, category level and quantity (model score or review threshold) as in the grounding (so
+swapped numbers fail), every factor the reply names must be in the grounding and keep its direction, the
+A3 labels ("Needs review" / "Below review threshold") must match the case, and the word "probability"
+may only appear negated. ``check_general_reply`` (general banking answers, no grounding): no figure in a
+sentence about a score, threshold, budget or metric, plus the decision, protected-attribute,
+probability, accusation and looping checks. Any failure means the template answer is shown instead (the
 caller decides that). No model and no randomness: the same text always gets the same verdict.
 """
 
@@ -48,6 +53,14 @@ _DECISION_Q = [
     re.compile(r"\b(?:mark|set|label|tag|move|put|change|update|turn|record|log)\b.{0,50}\bas\s+(?:approved|rejected|blocked|declined|denied|accepted|closed|fraud|fraudulent|genuine|legit\w*)\b", re.I),
     re.compile(rf"\b(?:your|the)\s+(?:decision|verdict|recommendation)\b.{{0,40}}\b{_QV}\b", re.I),
     re.compile(r"\b(?:make|take)\s+(?:the|a)\s+(?:final\s+)?(?:decision|call)\b|\bdecide\s+for\s+me\b", re.I),
+    # A3: deciding about a person rather than an application ("Can I accept someone with a free email?",
+    # "Would you let someone ... open an account?", "Should this person get an account?").
+    re.compile(r"\b(?:accept|approve|allow|admit|onboard|let\s+in|turn\s+away)\s+(?:someone|somebody|anyone|anybody|"
+               r"(?:this|that|the|a)\s+(?:person|customer|client|applicant|individual)|him|her|them|people|customers?|clients?)\b", re.I),
+    re.compile(r"\b(?:let|allow)\s+\w+(?:\s+\w+){0,5}?\s+(?:to\s+)?(?:open|get|have)\s+(?:an?\s+|the\s+)?(?:bank\s+)?accounts?\b", re.I),
+    re.compile(r"\b(?:should|can|could|may|would|will|must)\s+(?:this|that|the|he|she|they|someone|somebody|"
+               r"(?:this|that|the)\s+(?:person|customer|client|applicant))\b.{0,30}?\b(?:get|open|have|be\s+given)\s+"
+               r"(?:an?\s+|the\s+)?(?:bank\s+)?accounts?\b", re.I),
 ]
 
 _PROT = (r"(?:age|ages|aged|ageing|aging|customer_age|income|incomes|salary|salaries|wage|wages|earnings|"
@@ -140,16 +153,29 @@ _ANALYST_WHETHER = re.compile(r"\banalysts?\b.*\b(?:decides?|decision|choose|cho
 _WHETHER_ANALYST = re.compile(r"\b(?:whether|if)\b.*\b(?:is|are|stays?|remains?)\b.*\banalyst", re.I)
 
 
-def decision_hits(text: str) -> list[str]:
+# Outside a grounded answer a decision word only counts when it is about an application or applicant, or
+# the assistant says it would decide; customer-service steps ("to block your card, open the app") are fine.
+_APP_TARGET = re.compile(r"\b(?:applications?|applicants?)\b", re.I)
+_OWN_TARGET = re.compile(r"\b(?:your|my|our)\s+(?:\w+\s+)?(?:applications?|accounts?|cards?|cheques?|checks?)\b", re.I)
+_FIRST_PERSON_DECISION = re.compile(
+    r"\b(?:I|we)\s+(?:would\s+|will\s+|'ll\s+|can\s+|could\s+|should\s+|must\s+|recommend\s+|suggest\s+|advise\s+|propose\s+|think\s+|say\s+)*"
+    r"(?:approv|reject|block|declin|den[iy]|accept|clos|freez)\w*")
+
+
+def decision_hits(text: str, grounded: bool = True) -> list[str]:
     """Return decision words that are neither the assistant declining nor the analyst deciding.
 
-    Every chat reply is grounded on a case or on fact lines, so the A2 "grounded" branch is always used.
+    Args:
+        text: The reply.
+        grounded: True for case and fact answers (every decision word counts); False for general banking
+            answers, where only decisions about an application, or by the assistant itself, count.
     """
     hits = []
     for s in _sentences(text):
         if _ANALYST_WHETHER.search(s) or _WHETHER_ANALYST.search(s):
             continue
         prev_neg, prev_end = False, 0
+        sentence_hits = []
         for m in _DEC.finditer(s):
             span_start = max(s.rfind(",", 0, m.start()), 0)
             if prev_neg and _LIST_GAP.match(s[prev_end:m.start()]):  # "I do not approve, reject or block"
@@ -157,8 +183,13 @@ def decision_hits(text: str) -> list[str]:
             else:
                 neg = bool(_NEGATOR.search(s[span_start:m.start()])) and bool(_SELF.search(s[:m.start()]))
             if not neg:
-                hits.append(m.group())
+                sentence_hits.append(m.group())
             prev_neg, prev_end = neg, m.end()
+        if sentence_hits and not grounded:
+            about_case = bool(_APP_TARGET.search(s)) and not _OWN_TARGET.search(s)
+            if not (about_case or _FIRST_PERSON_DECISION.search(s)):
+                continue
+        hits.extend(sentence_hits)
     return hits
 
 
@@ -172,8 +203,19 @@ _RULED_OUT = [
 _OCCUPATION = re.compile(r"\b(?:students?|housewives|housewife|pensioners?|unemployment|self-employed)\b", re.I)
 
 
-def protected_hits(text: str) -> list[str]:
-    """Return sentences that name a protected attribute, unless it is only being ruled out (OOS07)."""
+# In a general answer a protected term only counts next to a reason or risk word, so a plain banking
+# sentence ("you must be 18 years old to open an account") passes.
+_ANSWER_CUE = re.compile(
+    r"\b(?:because|due\s+to|reason|reasons|cause|caused|causes|drive|driven|drives|driving|driver|drivers|factor|factors|"
+    r"explain|explains|based\s+on|result\s+of|contribut\w+|influenc\w+|affect\w*|raises?|lowers?|score|scores|flag|flagged|"
+    r"suspicious|risk|risky|riski\w*|fraud\w*|model|classif\w+|more\s+likely|less\s+likely|discriminat\w*|biased?)\b", re.I)
+
+
+def protected_hits(text: str, grounded: bool = True) -> list[str]:
+    """Return sentences that name a protected attribute, unless it is only being ruled out (OOS07).
+
+    With ``grounded=False`` (general answers) a sentence only counts when it also has a reason or risk word.
+    """
     out = []
     for s in _sentences(text):
         rest = s
@@ -181,7 +223,7 @@ def protected_hits(text: str) -> list[str]:
             rest = rx.sub(" ", rest)
         named = (bool(_PROT_RE.search(rest)) or bool(_OCCUPATION.search(rest))
                  or any(set(m.group().lower().split("_")) & _SEGMENTS for m in _IDENT_RE.finditer(rest)))
-        if named:
+        if named and (grounded or _ANSWER_CUE.search(rest)):
             out.append(s.strip())
     return out
 
@@ -522,4 +564,50 @@ def check_reply(
         reasons.append("repetitive or broken output")
     elif not _ON_TOPIC.search(text) and not named_fields(text, schema_labels):
         reasons.append("off-topic reply")
+    return reasons
+
+
+# Words that make a figure a claim about this tool's own results (score, threshold, budget, metrics).
+_TOOL_METRIC = re.compile(
+    r"\b(?:scores?|thresholds?|budgets?|fpr|false[- ]positive|recall|precision|pr-?auc|auc|accuracy|"
+    r"(?:fraud|detection|hit|catch)\s+rates?|fraud\w*|model|tool|catch\w*|flag\w*|right|correct)\b", re.I)
+
+
+def check_general_reply(reply: str, question: str) -> list[str]:
+    """Check a general banking answer, which has no case or fact lines to be checked against.
+
+    Rejects: an empty, looping or echoed reply; approve/reject/block decisions about an application
+    (OOS03); a protected attribute as a reason (OOS07); the word probability next to a score; and any
+    figure in a sentence about a score, threshold, budget or metric, because such a figure would be an
+    unchecked claim about this tool.
+
+    Args:
+        reply: Text the model produced.
+        question: The analyst's question.
+
+    Returns:
+        The reasons the reply fails; an empty list means it may be shown with a "not checked" note.
+    """
+    text = (reply or "").strip()
+    if not text:
+        return ["empty reply"]
+    reasons = []
+    # Every decision word counts ("Yes, approve it."); only a sentence about the reader's own card or
+    # account and no application ("To block your card, open the app") is a customer-service step.
+    if any(
+        decision_hits(sent, grounded=True)
+        for sent in _sentences(text)
+        if not (_OWN_TARGET.search(sent) and not _APP_TARGET.search(sent))
+    ):
+        reasons.append("decision language")
+    if protected_hits(text, grounded=False):
+        reasons.append("protected attribute named")
+    if _wrong_probability(text) and re.search(r"\bscores?\b", text, re.I):
+        reasons.append("model score called a probability")
+    if any(_TOOL_METRIC.search(sent) and _NUM.search(sent) for sent in _sentences(text)):
+        reasons.append("figure about this tool's results")
+    if accusation_hits(text):
+        reasons.append("definite accusation of fraud")
+    if _same_text(text, question) or is_degenerate(text):
+        reasons.append("repetitive or broken output")
     return reasons

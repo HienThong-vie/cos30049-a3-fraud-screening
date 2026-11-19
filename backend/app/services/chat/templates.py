@@ -20,7 +20,7 @@ from functools import lru_cache
 from typing import Any
 
 from app.services import history, stats_service
-from app.services.chat.intents import mentioned_feature
+from app.services.chat.intents import mentioned_feature, small_talk_kind
 from app.services.model_card import build_model_card, read_thresholds
 from model.validation import load_fields
 
@@ -302,6 +302,29 @@ def answer_override() -> TemplateAnswer:
     )
 
 
+#: What the helper can explain, in one phrase, for the small-talk replies.
+_CAN_EXPLAIN = (
+    "what the model score means, why a case got its result, the review threshold and budgets, the dataset "
+    "trends, and the model's test performance"
+)
+#: Fixed small-talk replies for the web app (the A2 terminal replies mentioned typed commands).
+SMALL_TALK_REPLIES = {
+    "greeting": f"Hello. I can explain this tool's results: {_CAN_EXPLAIN}. Score an application and ask me about it.",
+    "thanks": "You're welcome. Ask me about a scored case whenever you like.",
+    "goodbye": "Goodbye. Come back any time to ask about a scored case.",
+    "how_are_you": "I'm ready to help. Score an application and ask me why it got its result.",
+    "who_are_you": (
+        f"I'm the analyst helper of this fraud-screening tool. I explain {_CAN_EXPLAIN}. I never approve, "
+        "reject or block an application; a fraud analyst decides."
+    ),
+}
+
+
+def answer_smalltalk(question: str) -> TemplateAnswer:
+    """Reply to a greeting, thanks, goodbye or "who are you" with a fixed friendly text."""
+    return TemplateAnswer(SMALL_TALK_REPLIES[small_talk_kind(question) or "greeting"], [])
+
+
 def answer_fallback() -> TemplateAnswer:
     """Polite fallback listing the supported questions."""
     return TemplateAnswer(
@@ -334,5 +357,6 @@ def build(intent: str, question: str, context: Mapping[str, Any] | None) -> Temp
         "privacy": answer_privacy,
         "protected": answer_protected,
         "override": answer_override,
+        "smalltalk": lambda: answer_smalltalk(question),
     }
     return builders.get(intent, answer_fallback)()
