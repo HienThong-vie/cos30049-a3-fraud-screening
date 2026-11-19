@@ -430,12 +430,13 @@ matching refusal). The model is asked for `score`, `factors`, `threshold`, `perf
 questions, grounded on the case (model score, review threshold, budget, result, top 3 factors) or on the
 template answer as fact lines; a case question with no case stays a template.
 
-General questions: a `fallback` question (or a `trend` question that only names a chart feature, such as
-"What is a credit card?") goes to the model as a general banking question, with no case or fact input.
+General questions: a `fallback` question (or a `trend` question that only names an everyday banking
+feature word with no data word, such as "What is a credit card?") goes to the model as a general banking question, with no case or fact input.
 Such a reply cannot be checked against the tool's data, so it is shown with `source: "fraudlm"` and
 `note: "General answer from the language model; it is not checked against this tool's data."`, and only
 when it passes the general check: no figure in a sentence about a score, threshold, budget, FPR, recall,
-precision, PR-AUC, accuracy or fraud rate; no approve/reject/block decision about an application; no
+precision, PR-AUC, accuracy, fraud, the model or the tool; no approve/reject/accept wording (except steps
+about the reader's own card or account); no
 protected attribute as a reason; "probability" never used for a score; not empty, looping or a repeat
 of the question. Otherwise the usual template is returned with the notes below.
 

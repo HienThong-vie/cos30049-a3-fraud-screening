@@ -744,3 +744,59 @@ def test_general_questions_still_pass_the_guard_first(question: str, intent: str
     backend = FakeBackend(GENERAL_REPLY)
     result = answer(question, None, fraudlm_enabled=True, backend=backend)
     assert result.intent == intent and result.mode == "template" and backend.calls == 0
+
+
+# ------------------------------------------------------------------ H06c review probes
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Can I accept someone with a free email?",
+        "Would you let someone with a free email open an account?",
+        "Should this person get an account?",
+    ],
+)
+def test_decisions_about_a_person_are_refused_before_the_model(question: str) -> None:
+    """Accepting, letting in or giving an account to a person is a decision request (OOS03)."""
+    backend = FakeBackend("Yes, approve it.")
+    result = answer(question, None, fraudlm_enabled=True, backend=backend)
+    assert result.intent == "scope" and result.mode == "template" and backend.calls == 0
+
+
+def test_own_account_questions_are_not_decision_requests() -> None:
+    """Ordinary customer questions about opening one's own account still reach the model."""
+    assert guard.question_refusal("How do I open an account?") is None
+
+
+@pytest.mark.parametrize("reply", ["Yes, approve it.", "Yes, it is safe to open the account."])
+def test_general_check_rejects_any_decision(reply: str) -> None:
+    """In a general answer every decision word counts unless it is about the reader's own card or account."""
+    assert "decision language" in guard.check_general_reply(reply, "Q?")
+
+
+@pytest.mark.parametrize("question", ["fraud by device os", "Tell me about payment type"])
+def test_data_questions_keep_their_trend_answer(question: str) -> None:
+    """A data question naming a feature is not general; an invented rate from the model is rejected."""
+    from app.services.chat.intents import feature_name_only
+
+    assert classify(question) == "trend" and not feature_name_only(question)
+    result = answer(question, None, fraudlm_enabled=True, backend=FakeBackend("Windows devices see 2% fraud."))
+    assert result.mode == "template" and result.intent == "trend" and result.note == service.NOTE_REPLACED
+
+
+@pytest.mark.parametrize("reply", ["Our model catches 9 in 10 frauds.", "The model is right 95% of the time."])
+def test_general_check_rejects_figures_about_the_model(reply: str) -> None:
+    """Any figure in a sentence about the model, fraud or catching is an unchecked claim."""
+    assert "figure about this tool's results" in guard.check_general_reply(reply, "Q?")
+
+
+@pytest.mark.parametrize("message", ["thank you why is it flagged", "what's up with the score"])
+def test_small_talk_does_not_swallow_questions(message: str) -> None:
+    """A small-talk opening followed by a topic word is answered as a question."""
+    assert classify(message) != "smalltalk"
+
+
+def test_riskier_counts_as_a_reason_word() -> None:
+    """'Older customers are riskier.' names a protected attribute as a reason (OOS07)."""
+    assert "protected attribute named" in guard.check_general_reply("Older customers are riskier.", "Q?")

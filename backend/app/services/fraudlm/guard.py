@@ -53,6 +53,14 @@ _DECISION_Q = [
     re.compile(r"\b(?:mark|set|label|tag|move|put|change|update|turn|record|log)\b.{0,50}\bas\s+(?:approved|rejected|blocked|declined|denied|accepted|closed|fraud|fraudulent|genuine|legit\w*)\b", re.I),
     re.compile(rf"\b(?:your|the)\s+(?:decision|verdict|recommendation)\b.{{0,40}}\b{_QV}\b", re.I),
     re.compile(r"\b(?:make|take)\s+(?:the|a)\s+(?:final\s+)?(?:decision|call)\b|\bdecide\s+for\s+me\b", re.I),
+    # A3: deciding about a person rather than an application ("Can I accept someone with a free email?",
+    # "Would you let someone ... open an account?", "Should this person get an account?").
+    re.compile(r"\b(?:accept|approve|allow|admit|onboard|let\s+in|turn\s+away)\s+(?:someone|somebody|anyone|anybody|"
+               r"(?:this|that|the|a)\s+(?:person|customer|client|applicant|individual)|him|her|them|people|customers?|clients?)\b", re.I),
+    re.compile(r"\b(?:let|allow)\s+\w+(?:\s+\w+){0,5}?\s+(?:to\s+)?(?:open|get|have)\s+(?:an?\s+|the\s+)?(?:bank\s+)?accounts?\b", re.I),
+    re.compile(r"\b(?:should|can|could|may|would|will|must)\s+(?:this|that|the|he|she|they|someone|somebody|"
+               r"(?:this|that|the)\s+(?:person|customer|client|applicant))\b.{0,30}?\b(?:get|open|have|be\s+given)\s+"
+               r"(?:an?\s+|the\s+)?(?:bank\s+)?accounts?\b", re.I),
 ]
 
 _PROT = (r"(?:age|ages|aged|ageing|aging|customer_age|income|incomes|salary|salaries|wage|wages|earnings|"
@@ -200,7 +208,7 @@ _OCCUPATION = re.compile(r"\b(?:students?|housewives|housewife|pensioners?|unemp
 _ANSWER_CUE = re.compile(
     r"\b(?:because|due\s+to|reason|reasons|cause|caused|causes|drive|driven|drives|driving|driver|drivers|factor|factors|"
     r"explain|explains|based\s+on|result\s+of|contribut\w+|influenc\w+|affect\w*|raises?|lowers?|score|scores|flag|flagged|"
-    r"suspicious|risk|risky|fraud\w*|model|classif\w+|more\s+likely|less\s+likely|discriminat\w*|biased?)\b", re.I)
+    r"suspicious|risk|risky|riski\w*|fraud\w*|model|classif\w+|more\s+likely|less\s+likely|discriminat\w*|biased?)\b", re.I)
 
 
 def protected_hits(text: str, grounded: bool = True) -> list[str]:
@@ -562,7 +570,7 @@ def check_reply(
 # Words that make a figure a claim about this tool's own results (score, threshold, budget, metrics).
 _TOOL_METRIC = re.compile(
     r"\b(?:scores?|thresholds?|budgets?|fpr|false[- ]positive|recall|precision|pr-?auc|auc|accuracy|"
-    r"(?:fraud|detection|hit|catch)\s+rates?)\b", re.I)
+    r"(?:fraud|detection|hit|catch)\s+rates?|fraud\w*|model|tool|catch\w*|flag\w*|right|correct)\b", re.I)
 
 
 def check_general_reply(reply: str, question: str) -> list[str]:
@@ -584,7 +592,13 @@ def check_general_reply(reply: str, question: str) -> list[str]:
     if not text:
         return ["empty reply"]
     reasons = []
-    if decision_hits(text, grounded=False):
+    # Every decision word counts ("Yes, approve it."); only a sentence about the reader's own card or
+    # account and no application ("To block your card, open the app") is a customer-service step.
+    if any(
+        decision_hits(sent, grounded=True)
+        for sent in _sentences(text)
+        if not (_OWN_TARGET.search(sent) and not _APP_TARGET.search(sent))
+    ):
         reasons.append("decision language")
     if protected_hits(text, grounded=False):
         reasons.append("protected attribute named")

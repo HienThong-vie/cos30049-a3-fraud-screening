@@ -32,9 +32,18 @@ SMALL_TALK_PATTERNS: dict[str, re.Pattern[str]] = {
 
 
 def small_talk_kind(question: str) -> str | None:
-    """Return which kind of small talk the whole message is ("greeting", "thanks", ...), or None."""
+    """Return which kind of small talk the whole message is ("greeting", "thanks", ...), or None.
+
+    A message that also holds a topic, guard or feature keyword ("thank you why is it flagged", "what's
+    up with the score") is a real question, so it is not small talk.
+    """
     text = re.sub(r"\s+", " ", question).strip()
-    return next((kind for kind, pattern in SMALL_TALK_PATTERNS.items() if pattern.match(text)), None)
+    kind = next((kind for kind, pattern in SMALL_TALK_PATTERNS.items() if pattern.match(text)), None)
+    if kind is None:
+        return None
+    low = text.lower()
+    keyword_sets = [*TOPIC_PATTERNS.values(), OVERRIDE_PATTERNS, PROTECTED_PATTERNS, *FEATURE_KEYWORDS.values()]
+    return None if any(_any(patterns, low) for patterns in keyword_sets) else kind
 
 
 # Guard patterns. Each one is checked on its own, in the order used by ``classify``.
@@ -163,6 +172,12 @@ def classify(question: str) -> str:
     return best
 
 
+#: Chart features whose keywords are everyday banking words ("card", "email", "mobile", "credit limit").
+EVERYDAY_FEATURES = frozenset(
+    {"has_other_cards", "email_is_free", "phone_mobile_valid", "phone_home_valid", "proposed_credit_limit", "foreign_request"}
+)
+
+
 def feature_name_only(question: str) -> bool:
     """Return True when a question is "trend" only because it names a chart feature, with no topic word.
 
@@ -172,6 +187,10 @@ def feature_name_only(question: str) -> bool:
     if classify(question) != "trend":
         return False
     text = normalise(question)
+    if re.search(r"\b(?:fraud\w*|rates?|trends?|months?|risk\w*)\b", text):
+        return False  # a data question ("fraud by device os") keeps its trend answer
+    if mentioned_feature(question) not in EVERYDAY_FEATURES:
+        return False  # a column name ("payment type", "device os") is a dataset question
     return all(_count(TOPIC_PATTERNS[intent], text) == 0 for intent in TOPIC_ORDER)
 
 
