@@ -59,7 +59,7 @@ export default function TopBar({ health, onOpenPanel, historyCount = null, wide 
         <Link to="/" className="mr-3 flex min-w-0 items-center gap-2.5 text-foreground no-underline">
           <BrandMark className="size-7 shrink-0" />
           <span className="truncate text-[0.9375rem] font-semibold tracking-[-0.01em]">Fraud Screening</span>
-          <span className="type-eyebrow mt-0.5 rounded-sm border border-line-strong px-1.5 text-[0.625rem] text-muted-foreground max-lg:hidden">
+          <span className="type-eyebrow mt-0.5 rounded-sm border border-line-strong px-1.5 text-muted-foreground max-lg:hidden">
             Synthetic data
           </span>
         </Link>

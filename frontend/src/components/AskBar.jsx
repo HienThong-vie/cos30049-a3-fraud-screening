@@ -24,7 +24,7 @@ export default function AskBar({ onOpen, modelReady }) {
           <span className="text-foreground">Ask the assistant</span>{' '}
           <span className="max-sm:hidden">about fraud, the model or a result</span>
         </span>
-        {modelReady && <span className="type-eyebrow rounded-sm bg-muted px-1.5 py-0.5 text-[0.625rem] text-ink-2 max-sm:hidden">FraudLM</span>}
+        {modelReady && <span className="type-eyebrow rounded-sm bg-muted px-1.5 py-0.5 text-ink-2 max-sm:hidden">FraudLM</span>}
         <kbd aria-hidden className="rounded-md border border-line-strong bg-background px-2 py-0.5 font-mono text-xs text-ink-2">/</kbd>
       </button>
     </div>
