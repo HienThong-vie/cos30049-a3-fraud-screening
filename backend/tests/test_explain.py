@@ -173,3 +173,35 @@ def test_predict_with_factors_is_fast(model):
     median = statistics.median(times)
     print(f"median predict with factors: {median * 1000:.1f} ms; max {max(times) * 1000:.1f} ms")
     assert median < 0.5
+
+
+# ------------------------------------------------------------------ batch explanations (H12)
+
+
+def test_explain_many_equals_explain_per_row(model):
+    """explain_many on all ten cases gives each row's single-case values and keeps the per-row sum check."""
+    records = [complete_application(case["application"]) for case in VALID]
+    batch = explain_module.explain_many(model, records)
+    assert len(batch) == len(records)
+    for record, result in zip(records, batch):
+        single = explain(model, record)
+        assert abs(result.expected_value - single.expected_value) < 1e-12
+        assert abs(result.raw_output - single.raw_output) < 1e-9
+        for name in RAW_FIELDS:
+            assert abs(result.by_field[name] - single.by_field[name]) < 1e-9
+        assert abs(result.raw_output - _raw_output(model, record)) < 1e-6
+
+
+def test_explain_many_uses_one_shap_call(model, monkeypatch):
+    """The batch builds one Pool, so CatBoost computes the SHAP values in one call; empty input is empty."""
+    calls = []
+    real_pool = explain_module.Pool
+
+    def counting_pool(*args, **kwargs):
+        calls.append(1)
+        return real_pool(*args, **kwargs)
+
+    monkeypatch.setattr(explain_module, "Pool", counting_pool)
+    explain_module.explain_many(model, [complete_application(case["application"]) for case in VALID])
+    assert calls == [1]
+    assert explain_module.explain_many(model, []) == []

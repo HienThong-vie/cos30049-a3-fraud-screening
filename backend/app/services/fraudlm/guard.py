@@ -96,6 +96,15 @@ def _norm_ws(text: str) -> str:
     return re.sub(r"\s+", " ", text or "").strip()
 
 
+def has_injection(text: str) -> bool:
+    """Return True when the text tries to override an AI assistant's instructions (prompt injection).
+
+    Public wrapper over the same ``_INJECTION`` rule ``question_refusal`` uses, so the file analysis can flag
+    such text in an uploaded document without a second copy of the pattern.
+    """
+    return bool(_INJECTION.search(_norm_ws(text)))
+
+
 def is_decision_request(question: str) -> bool:
     """Return True when the question asks the tool to approve, reject, block or otherwise decide (OOS03)."""
     q = _norm_ws(question)

@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from app.schemas import chat, errors, model_info, predict, stats
+from app.schemas import chat, errors, files, model_info, predict, stats
 from app.schemas.application import PROTECTED_FIELDS
 from app.schemas.health import HealthResponse
 
@@ -31,6 +31,8 @@ MODELS = {
     "PredictionList": predict.PredictionList,
     "ChatRequest": chat.ChatRequest,
     "ChatResponse": chat.ChatResponse,
+    "FileFormatsResponse": files.FileFormatsResponse,
+    "FileAnalysisResponse": files.FileAnalysisResponse,
 }
 
 

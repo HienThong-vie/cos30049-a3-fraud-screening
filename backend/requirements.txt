@@ -15,6 +15,17 @@ uvicorn==0.54.0
 pydantic==2.14.3
 pydantic-settings==2.16.3
 
+# File reading (H12): the assistant reads one uploaded file in memory.
+# PyMuPDF is AGPL-3.0 (see README, third-party licences); import it as "pymupdf".
+pymupdf==1.28.2
+openpyxl==3.1.5
+python-docx==1.2.0
+python-pptx==1.0.2
+# FastAPI needs python-multipart to parse multipart/form-data uploads.
+python-multipart==0.0.34
+# openpyxl uses defusedxml when it is installed, which blocks XML entity attacks in workbooks.
+defusedxml==0.7.1
+
 # Tests
 httpx==0.28.1
 pytest==9.2.0

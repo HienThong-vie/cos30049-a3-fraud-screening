@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import Settings, get_settings
 from app.core.logging import add_request_logging, configure_logging
 from app.core.errors import register_exception_handlers
-from app.routers import chat, health, model, predict, predictions, stats
+from app.routers import chat, files, health, model, predict, predictions, stats
 from app.services import history
 from app.services.chat import load_backend
 from app.services.model_service import load_model_into_state
@@ -62,7 +62,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     # Kept on the app so the lifespan and routes use the settings this app was built with (tests pass overrides).
     app.state.settings = settings
-    # Only the configured front-end origins may call the API from a browser; no wildcard.
+    # Only the configured front-end origins may call the API from a browser; no wildcard. Content-Type is the
+    # only request header needed: it also covers the multipart/form-data upload of POST /api/files/analyze.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
@@ -78,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(predictions.router)
     app.include_router(stats.router)
     app.include_router(chat.router)
+    app.include_router(files.router)
     return app
 
 

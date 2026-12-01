@@ -222,9 +222,24 @@ Full contract (parameters, request and response JSON, status codes, examples):
 | GET | `/api/predictions` | In-memory history (no form values) | 200 | 500 |
 | DELETE | `/api/predictions/{id}` | Remove one history item | 204 | 404, 500 |
 | POST | `/api/chat` | Analyst helper (templates by default; FraudLM in model mode) | 200 | 404, 422, 500 |
+| GET | `/api/files/formats` | File formats and limits the assistant can read | 200 | 500 |
+| POST | `/api/files/analyze` | Analyse one uploaded file (`multipart/form-data`: `file`, `fpr_budget`, `question`) | 200 | 413, 415, 422, 503, 500 |
 
-Errors: 422 uses `{detail:[{loc,msg,type}]}`. 404, 503 and 500 use `{detail, code}`. No response
-contains a stack trace or file path.
+Errors: 422 uses `{detail:[{loc,msg,type}]}`. 404, 413, 415, 503 and 500 use `{detail, code}`. No
+response contains a stack trace or file path.
+
+### Files the assistant can read
+
+The fraud analyst can attach one file in the assistant: PDF, CSV, XLSX, DOCX, TXT, JSON or PPTX. The
+back end reads it in memory, scores any application records it holds (tables or `name: value` lines with
+the model fields) in one batch, explains the highest model scores, finds fraud signals in the text with
+fixed English and Vietnamese rules, and returns review steps and a short summary. Limits: 5 MB per file,
+1,000 records scored, 50 PDF pages, 100 slides, 200,000 characters of text, JSON nested at most 20 levels,
+and zip-based files at most 50 MB unpacked and 2,000 parts. Macro-enabled and password-protected files are
+refused. The file is never stored or logged, scored rows are not added to the History, protected columns
+(`customer_age`, `income`, `employment_status`) are ignored, and the language model never sees the file's
+text. Sample files for every format are in [docs/samples/](docs/samples/) (rebuild them with
+`python scripts/make_file_samples.py` from `backend`).
 
 ## 8. Tests
 
@@ -317,7 +332,8 @@ with `FRAUDLM_DIR` set: `python -m pytest -q -m slow`.
 
 Submitted form values are never stored or logged (NFR004). The history keeps only id, time,
 score, label and top factors, in memory, and is empty after a restart. Request bodies are not
-logged. The app shows a synthetic-data notice.
+logged. Uploaded files are read in memory only, never written to disk or logged, and file
+analyses are not added to the history. The app shows a synthetic-data notice.
 
 ## 12. Troubleshooting
 
@@ -340,13 +356,13 @@ backend/
   app/             main.py (app factory and startup), config.py, routers/, schemas/, services/, core/
   model/           champion.joblib, schema.json, thresholds.json, vendored modules, MODEL_CARD.md
   data/            aggregate chart JSON (no individual rows)
-  scripts/         chart-data build, reference-case and timing helpers
+  scripts/         chart-data build, reference-case, timing and sample-file helpers
   tests/           pytest suite and fixtures
   requirements.txt, environment.yml, .env.example
 frontend/
   src/             api/ (Axios client), components/, pages/, charts/, hooks/, theme/, utils/
   .env.example, package.json, vite.config.js
-docs/              api-contract.md, test-register.md, architecture.png
+docs/              api-contract.md, test-register.md, architecture.png, samples/ (one file per format)
 scripts/           setup and dev-server scripts (PowerShell and Bash)
 .github/workflows/ ci.yml
 CONTRIBUTING.md    branch rules and checks
@@ -360,3 +376,18 @@ Gama, J. and Bizarro, P. (2022) 'Turning the tables: biased, imbalanced, dynamic
 datasets for ML evaluation', *Advances in Neural Information Processing Systems 35 (NeurIPS 2022)*.
 This project is coursework for COS30049 (Swinburne Vietnam) for non-commercial use. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for how the team works.
+
+### Third-party licences (file reading)
+
+| Package | Version | Licence | Use |
+|---|---|---|---|
+| PyMuPDF (`pymupdf`) | 1.28.2 | **AGPL-3.0** (Artifex; commercial licences also offered) | Reads PDF text, tables and metadata |
+| openpyxl | 3.1.5 | MIT | Reads XLSX sheets and formulas |
+| python-docx | 1.2.0 | MIT | Reads DOCX paragraphs, headings and tables |
+| python-pptx | 1.0.2 | MIT | Reads PPTX slides, tables and notes |
+| python-multipart | 0.0.34 | Apache-2.0 | Parses the multipart upload for FastAPI |
+| defusedxml | 0.7.1 | PSF-2.0 | Lets openpyxl block XML entity attacks |
+
+PyMuPDF is under the GNU AGPL-3.0: a service built on it that is offered to others over a network must make
+its complete source code available under the same licence. This repository is public, which meets that
+condition for this coursework; a closed deployment would need another PDF library or a commercial licence.

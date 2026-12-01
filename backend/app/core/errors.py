@@ -25,7 +25,16 @@ from model.validation import (
 LOGGER = logging.getLogger("fraud_api")
 
 # Codes and safe messages for errors the framework raises itself (unknown route, wrong method).
-_CODES = {400: "BAD_REQUEST", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 409: "CONFLICT"}
+_CODES = {
+    400: "BAD_REQUEST",
+    404: "NOT_FOUND",
+    405: "METHOD_NOT_ALLOWED",
+    409: "CONFLICT",
+    # File analysis (H12): an upload without a length, over the size limit, or of a type it cannot read.
+    411: "LENGTH_REQUIRED",
+    413: "FILE_TOO_LARGE",
+    415: "UNSUPPORTED_FILE_TYPE",
+}
 _MESSAGES = {404: "Resource not found.", 405: "Method not allowed for this path."}
 
 

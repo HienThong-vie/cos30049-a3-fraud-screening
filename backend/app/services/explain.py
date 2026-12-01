@@ -134,6 +134,64 @@ def sources_for(feature: str, missing_fields: Sequence[str], countable_fields: S
     return FEATURE_SOURCES[feature]
 
 
+def explain_many(model: LoadedModel, applications: Sequence[Mapping[str, Any]]) -> list[Explanation]:
+    """Compute the SHAP contributions of several completed 26-field applications with ONE CatBoost call.
+
+    File analysis (H12) explains up to 50 rows at once; one ``get_feature_importance`` call on the whole
+    frame is much faster than one call per row and gives the same values.
+
+    Args:
+        model: The champion loaded once at start-up.
+        applications: The 26 fields of each application (missing values as ``None``).
+
+    Returns:
+        One ``Explanation`` per application, in the same order.
+
+    Raises:
+        ExplanationError: For an unmapped model column or a per-field total that does not match.
+    """
+    applications = list(applications)
+    if not applications:
+        return []
+    frame = catboost_frame(model, applications)
+    columns = list(frame.columns)
+    check_mapping(columns)
+    classifier = model.pipeline[-1]
+    pool = Pool(frame, cat_features=classifier.get_cat_feature_indices())
+    # Shape (n_rows, n_columns + 1): one value per column, then the expected value, for each row.
+    matrix = np.asarray(classifier.get_feature_importance(data=pool, type="ShapValues"), dtype="float64")
+
+    # The six "<field>_missing" flags kept by FeatureScreen say which fields can be, and are, missing.
+    flags = [name for name in columns if name.endswith("_missing")]
+    countable = [FEATURE_SOURCES[name][0] for name in flags]
+    flag_values = frame[flags].to_numpy() if flags else np.zeros((len(frame), 0))
+
+    explanations = []
+    for row, values in enumerate(matrix):
+        by_feature = {name: float(value) for name, value in zip(columns, values[:-1])}
+        expected_value = float(values[-1])
+        missing = [field for field, flag in zip(countable, flag_values[row]) if int(flag) == 1]
+
+        by_field = {name: 0.0 for name in RAW_FIELDS}
+        for feature, contribution in by_feature.items():
+            sources = sources_for(feature, missing, countable)
+            share = contribution / len(sources)
+            for source in sources:
+                by_field[source] += share
+
+        total = sum(by_feature.values())
+        # The split must keep the total; a mismatch means the mapping lost or doubled a contribution.
+        if not np.isclose(sum(by_field.values()), total, rtol=0.0, atol=1e-9):
+            raise ExplanationError("Per-field contributions do not add up to the model output")
+        explanations.append(Explanation(
+            expected_value=expected_value,
+            raw_output=expected_value + total,
+            by_feature=by_feature,
+            by_field=by_field,
+        ))
+    return explanations
+
+
 def explain(model: LoadedModel, application: Mapping[str, Any]) -> Explanation:
     """Compute the SHAP contributions of one completed 26-field application.
 
@@ -147,38 +205,7 @@ def explain(model: LoadedModel, application: Mapping[str, Any]) -> Explanation:
     Raises:
         ExplanationError: For an unmapped model column or a per-field total that does not match.
     """
-    frame = catboost_frame(model, [application])
-    columns = list(frame.columns)
-    check_mapping(columns)
-    classifier = model.pipeline[-1]
-    pool = Pool(frame, cat_features=classifier.get_cat_feature_indices())
-    # Shape (1, n_columns + 1): one value per column, then the expected value.
-    values = np.asarray(classifier.get_feature_importance(data=pool, type="ShapValues"), dtype="float64")[0]
-    by_feature = {name: float(value) for name, value in zip(columns, values[:-1])}
-    expected_value = float(values[-1])
-
-    # The six "<field>_missing" flags kept by FeatureScreen say which fields can be, and are, missing.
-    flags = [name for name in columns if name.endswith("_missing")]
-    countable = [FEATURE_SOURCES[name][0] for name in flags]
-    missing = [FEATURE_SOURCES[name][0] for name in flags if int(frame.iloc[0][name]) == 1]
-
-    by_field = {name: 0.0 for name in RAW_FIELDS}
-    for feature, contribution in by_feature.items():
-        sources = sources_for(feature, missing, countable)
-        share = contribution / len(sources)
-        for source in sources:
-            by_field[source] += share
-
-    total = sum(by_feature.values())
-    # The split must keep the total; a mismatch means the mapping lost or doubled a contribution.
-    if not np.isclose(sum(by_field.values()), total, rtol=0.0, atol=1e-9):
-        raise ExplanationError("Per-field contributions do not add up to the model output")
-    return Explanation(
-        expected_value=expected_value,
-        raw_output=expected_value + total,
-        by_feature=by_feature,
-        by_field=by_field,
-    )
+    return explain_many(model, [application])[0]
 
 
 def factors_from(explanation: Explanation, top_n: int = TOP_FACTORS) -> list[dict[str, Any]]:
