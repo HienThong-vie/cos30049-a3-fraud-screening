@@ -19,7 +19,12 @@ import pytest
 
 BACKEND = Path(__file__).resolve().parents[1]
 DATA = BACKEND / 'data'
-REFERENCES = BACKEND.parents[2] / 'references'  # assignment-3/references when run in the working folder
+# Why a search: the clone sits at assignment-3/app, but older task worktrees sat one level deeper, so the
+# references folder is the nearest ancestor that has one (absent on CI and in the submitted zip).
+REFERENCES = next(
+    (parent / 'references' for parent in BACKEND.parents if (parent / 'references' / 'a2').is_dir()),
+    BACKEND.parent / 'references',
+)
 A2_CHART_DATA = REFERENCES / 'a2' / 'chart_data.json'
 A2_MONTHLY_CSV = REFERENCES / 'a2' / 'tables' / 'eda_monthly.csv'
 BASE_ZIP = Path(os.environ.get('BASE_CSV_ZIP') or REFERENCES / 'data' / 'Base.csv.zip')
