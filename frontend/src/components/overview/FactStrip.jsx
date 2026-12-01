@@ -2,10 +2,14 @@
  * Key-figure strip of the dataset overview (FR006): applications, confirmed fraud, model inputs,
  * months covered, fraud cases found and PR-AUC. One joined strip with hairline dividers, figures
  * in the display serif (T16). Every value is derived from the API responses passed in; skeletons show while
- * they load.
+ * they load. The counts and PR-AUC count up to their values when the strip comes into view (T17).
  */
+import CountUp from '../CountUp.jsx';
 import { Skeleton } from '../ui/skeleton.jsx';
 import { fmtInt, fmtPercent } from '../../utils/overviewStats.js';
+
+/** Whole numbers while a figure counts, with thousands separators. */
+const fmtCount = (n) => fmtInt(Math.round(n));
 
 /**
  * One cell: label, figure and a note.
@@ -50,19 +54,19 @@ export default function FactStrip({ totals, schema, loadingStats, loadingSchema,
       <Cell
         label="Applications"
         loading={loadingStats}
-        value={totals ? fmtInt(totals.all.n) : '–'}
+        value={totals ? <CountUp value={totals.all.n} format={fmtCount} /> : '–'}
         note={totals ? `${fmtInt(totals.dev.n)} development, ${fmtInt(totals.test.n)} test` : 'Not available'}
       />
       <Cell
         label="Confirmed fraud"
         loading={loadingStats}
-        value={totals ? fmtInt(totals.all.frauds) : '–'}
+        value={totals ? <CountUp value={totals.all.frauds} format={fmtCount} /> : '–'}
         note={totals ? `${fmtPercent(totals.all.ratePct)} of applications` : 'Not available'}
       />
       <Cell
         label="Model inputs"
         loading={loadingSchema}
-        value={schema ? fmtInt(schema.fields.length) : '–'}
+        value={schema ? <CountUp value={schema.fields.length} format={fmtCount} /> : '–'}
         note={schema ? `in ${schema.sections.length} groups` : 'Not available'}
       />
       <Cell
@@ -74,13 +78,13 @@ export default function FactStrip({ totals, schema, loadingStats, loadingSchema,
       <Cell
         label="Fraud cases found"
         loading={loadingModel}
-        value={head ? `${fmtInt(head.tp)} of ${fmtInt(head.fraud_cases)}` : '–'}
+        value={head ? <CountUp value={head.tp} format={(v) => `${fmtCount(v)} of ${fmtInt(head.fraud_cases)}`} /> : '–'}
         note={head ? `at the ${head.label}, test months 6–7` : 'Not available'}
       />
       <Cell
         label="PR-AUC"
         loading={loadingModel}
-        value={head ? head.pr_auc.toFixed(4) : '–'}
+        value={head ? <CountUp value={head.pr_auc} format={(v) => v.toFixed(4)} /> : '–'}
         note={head ? 'test months 6–7, exploratory' : 'Not available'}
       />
     </dl>

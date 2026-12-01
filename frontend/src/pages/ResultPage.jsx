@@ -5,6 +5,7 @@
  * what-if panel and the notices. A direct visit or refresh has no state, so it shows an empty
  * state: results and form values are never stored. The budget switch re-scores the in-memory
  * draft with record:false (Q2, Q11). The what-if panel (T12) tries changed entries the same way.
+ * The blocks rise in one after another under the verdict (T17).
  */
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -181,7 +182,7 @@ export default function ResultPage() {
       {/* Phones read factors, then the assistant, then what-if; wide screens keep the assistant
           in its own column beside the factors and what-if. */}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+        <div className="animate-rise min-w-0 lg:col-start-1 lg:row-start-1" style={{ '--i': 3 }}>
           <FactorsPanel
             factors={result.factors ?? []}
             chartSlot={(result.factors ?? []).length > 0 && (
@@ -193,7 +194,10 @@ export default function ResultPage() {
             )}
           />
         </div>
-        <div className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-[calc(var(--topbar-h)+1.5rem)] lg:col-start-2 lg:row-span-3 lg:row-start-1">
+        <div
+          className="animate-rise flex min-w-0 flex-col gap-6 lg:sticky lg:top-[calc(var(--topbar-h)+1.5rem)] lg:col-start-2 lg:row-span-3 lg:row-start-1"
+          style={{ '--i': 4 }}
+        >
           <AskAboutResult result={result} />
           <ResultNotices notice={result.notice} />
           <Button asChild variant="outline" className="self-start">
@@ -204,7 +208,7 @@ export default function ResultPage() {
           </Button>
         </div>
         {schema && (
-          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+          <div className="animate-rise min-w-0 lg:col-start-1 lg:row-start-2" style={{ '--i': 5 }}>
             <WhatIfPanel result={result} fields={schema.fields} draft={getDraft()} />
           </div>
         )}

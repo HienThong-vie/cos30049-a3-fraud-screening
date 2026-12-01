@@ -4,7 +4,7 @@
  * charts with filters, the model's thresholds and limits, and the input groups. The fourth chart
  * (the factor bar) is on the result page, where a case is scored. Each chart is lazy-loaded so
  * the Plotly bundle is only fetched here. Every number comes from an API response; each request
- * fails on its own with its own Retry.
+ * fails on its own with its own Retry. Sections below the first screen rise into view (T17).
  */
 import { Suspense, useMemo } from 'react';
 
@@ -15,6 +15,7 @@ import ChartBoundary from '../charts/ChartBoundary.jsx';
 import { CategoryChart, MonthlyChart, ScoreChart } from '../charts/lazy.jsx';
 import ErrorNotice from '../components/ErrorNotice.jsx';
 import PageHeader from '../components/PageHeader.jsx';
+import Reveal from '../components/Reveal.jsx';
 import AboutPanel from '../components/overview/AboutPanel.jsx';
 import FactStrip from '../components/overview/FactStrip.jsx';
 import InputGroups from '../components/overview/InputGroups.jsx';
@@ -34,21 +35,22 @@ const SECTIONS = [
 ];
 
 /**
- * A titled page section with an eyebrow number and an optional one-line intro.
+ * A titled page section with an eyebrow number and an optional one-line intro. It rises into
+ * view the first time it is scrolled to.
  *
  * @param {{id: string, index: number, title: string, intro?: string, children: import('react').ReactNode}} props Content.
  * @returns {JSX.Element} The section.
  */
 function Section({ id, index, title, intro, children }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-28">
+    <Reveal as="section" id={id} aria-labelledby={`${id}-title`} className="scroll-mt-28">
       <div className="mb-6 flex flex-col gap-2 border-t pt-8">
         <p className="type-eyebrow text-muted-foreground">{String(index).padStart(2, '0')}</p>
         <h2 id={`${id}-title`} className="type-display text-3xl sm:text-4xl">{title}</h2>
         {intro && <p className="max-w-2xl leading-7 text-ink-2">{intro}</p>}
       </div>
       {children}
-    </section>
+    </Reveal>
   );
 }
 
@@ -72,7 +74,7 @@ export default function InsightsPage() {
         description="BAF Base is a synthetic set of one million bank account applications. Look at how fraud is spread across months and groups, where scores fall, and what the model can and cannot do."
       />
       {/* In-page index: plain anchor links, so each section is one keypress away. */}
-      <nav aria-label="On this page" className="mb-12 flex flex-wrap gap-2">
+      <nav aria-label="On this page" className="animate-rise mb-12 flex flex-wrap gap-2" style={{ '--i': 1 }}>
         {SECTIONS.map(([id, label], i) => (
           <a
             key={id}

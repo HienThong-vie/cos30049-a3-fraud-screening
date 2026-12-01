@@ -34,8 +34,15 @@ function TopNav() {
             )}
           >
             {item.label}
-            {/* The bar marks the current page alongside the bolder weight, never colour alone. */}
-            <span aria-hidden className={cn('absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-foreground transition-opacity', current ? 'opacity-100' : 'opacity-0')} />
+            {/* The bar marks the current page alongside the bolder weight, never colour alone. It grows
+                out from the centre on the new page and shrinks on the old one (T17). */}
+            <span
+              aria-hidden
+              className={cn(
+                'absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-foreground transition duration-300 ease-glide',
+                current ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0',
+              )}
+            />
           </Link>
         );
       })}

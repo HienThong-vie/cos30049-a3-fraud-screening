@@ -243,7 +243,7 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
   }
 
   const pending = busy && (
-    <div className="flex gap-3">
+    <div className="animate-entry-in flex gap-3">
       <AssistantMark />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-1">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui">
@@ -288,7 +288,12 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
           {isInline ? 'Pick a question above or type your own.' : 'No questions yet. Pick one above or type your own.'}
         </p>
       )}
-      {messages.map((m) => <ChatMessage key={m.id} message={m} onRetry={retry} disabled={busy} />)}
+      {/* Each entry rises in once when it is added (T17); re-renders do not replay it. */}
+      {messages.map((m) => (
+        <div key={m.id} className="animate-entry-in">
+          <ChatMessage message={m} onRetry={retry} disabled={busy} />
+        </div>
+      ))}
       {pending}
       <div ref={endRef} aria-hidden />
     </div>

@@ -1,9 +1,10 @@
 /**
- * Home (T16, FR006, FR009, NFR004, OOS03). Answers the first-visit questions in order: what this
- * is, how to try it in one click, how to ask the assistant, how it works, what the words mean
- * and what the model learned from. Scoring an example posts it to /api/predict and opens the
- * result; a question typed here starts the conversation on the Assistant page. Every figure
- * comes from an API response.
+ * Home (T16, T17, FR005, FR006, FR009, NFR004, OOS03). Answers the first-visit questions in
+ * order: what this is, how a result reads, how to try it in one click, how it works, what the
+ * words mean and what the model learned from. Scoring an example posts it to /api/predict and
+ * opens the result. The assistant is reached from the main navigation and the floating Ask bar,
+ * not from a chat box here (T17). Every figure comes from an API response; blocks further down
+ * rise into view and the headline figures count up when reached.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -11,23 +12,23 @@ import { Link, useNavigate } from 'react-router-dom';
 import { getModelCard } from '../api/model.js';
 import { getMonthlyStats } from '../api/stats.js';
 import { predict } from '../api/predict.js';
-import ChatInput from '../components/chat/ChatInput.jsx';
-import { ModeLine } from '../components/chat/ChatPanel.jsx';
+import CountUp from '../components/CountUp.jsx';
 import ErrorNotice from '../components/ErrorNotice.jsx';
-import { ArrowRight, ArrowUpRight, Sparkle } from '../components/icons.js';
+import ReviewLine from '../components/home/ReviewLine.jsx';
+import { ArrowRight } from '../components/icons.js';
+import Reveal from '../components/Reveal.jsx';
 import { Button } from '../components/ui/button.jsx';
 import { Skeleton } from '../components/ui/skeleton.jsx';
 import { Spinner } from '../components/ui/spinner.jsx';
 import { EXAMPLES } from '../data/examples.js';
 import useApiResource from '../hooks/useApiResource.js';
-import useAssistant from '../hooks/useAssistant.js';
 import useSchema from '../hooks/useSchema.js';
 import { setDraft } from '../utils/draftStore.js';
 import { applicationToForm } from '../utils/formModel.js';
 import { fmtInt, fmtPercent, summariseMonthlyTotals } from '../utils/overviewStats.js';
 
-/** Quick questions under the home composer; each matches an intent the service answers. */
-const QUICK_QUESTIONS = ['What does this tool not do?', 'What does my score mean?', 'How well does the model perform?'];
+/** Whole numbers while a figure counts, with thousands separators. */
+const fmtCount = (n) => fmtInt(Math.round(n));
 
 /** The three steps of a check, in plain words. */
 const STEPS = [
@@ -54,19 +55,20 @@ const TERMS = [
 ];
 
 /**
- * One large figure with a caption, used in the "What it learned from" strip.
+ * One large figure with a caption, used in the "What it learned from" strip. It rises into view
+ * with the others, one step apart.
  *
- * @param {{value: string|null, caption: string, loading: boolean}} props Content.
+ * @param {{value: import('react').ReactNode, caption: string, loading: boolean, index: number}} props Content.
  * @returns {JSX.Element} The figure.
  */
-function Fact({ value, caption, loading }) {
+function Fact({ value, caption, loading, index }) {
   return (
-    <div className="flex flex-col gap-2 border-t border-foreground/80 pt-4">
+    <Reveal index={index} className="flex flex-col gap-2 border-t border-foreground/80 pt-4">
       <dd className="type-display text-4xl tabular-nums sm:text-5xl">
         {loading ? <Skeleton className="h-11 w-3/4" /> : (value ?? '–')}
       </dd>
       <dt className="max-w-[16rem] text-ui text-ink-2">{caption}</dt>
-    </div>
+    </Reveal>
   );
 }
 
@@ -75,7 +77,6 @@ function Fact({ value, caption, loading }) {
  */
 export default function HomePage() {
   const navigate = useNavigate();
-  const assistant = useAssistant();
   const { schema } = useSchema();
   const model = useApiResource(getModelCard);
   const monthly = useApiResource(getMonthlyStats);
@@ -111,12 +112,6 @@ export default function HomePage() {
     }
   };
 
-  /** Start a conversation and move to the Assistant page, where the answer appears. */
-  const askFromHome = (text) => {
-    assistant?.chat.ask(text);
-    navigate('/assistant');
-  };
-
   return (
     <div className="flex flex-col gap-24 sm:gap-32">
       {/* 1. What this is, and the two ways in. */}
@@ -124,7 +119,12 @@ export default function HomePage() {
         <div className="flex flex-col gap-7">
           <p className="type-eyebrow animate-rise text-muted-foreground">Bank account opening · Fraud screening</p>
           <h1 id="home-title" tabIndex={-1} className="type-display animate-rise text-[3.25rem] outline-none sm:text-7xl lg:text-[5.25rem]" style={{ '--i': 1 }}>
-            Does this new account need a <em className="text-review">second look?</em>
+            Does this new account need a{' '}
+            <em className="relative inline-block whitespace-nowrap text-review">
+              second look?
+              {/* A hand-drawn feel: the accent line draws in under the words after the title rises. */}
+              <span aria-hidden className="animate-grow-x absolute inset-x-0 bottom-[0.04em] h-[0.05em] rounded-full bg-review/60" style={{ '--motion-delay': '700ms' }} />
+            </em>
           </h1>
           <p className="animate-rise max-w-xl text-lg leading-8 text-ink-2" style={{ '--i': 2 }}>
             Score an account application with a fraud model trained on a million synthetic applications. See the
@@ -146,41 +146,16 @@ export default function HomePage() {
           </p>
         </div>
 
-        {/* The assistant, on the first screen rather than behind a small button. */}
-        <aside aria-labelledby="home-ask" className="animate-rise relative overflow-hidden rounded-2xl border bg-card" style={{ '--i': 2 }}>
-          <div aria-hidden className="bg-dotgrid absolute inset-x-0 top-0 h-28 opacity-70" />
-          <div className="relative flex flex-col gap-5 p-6 sm:p-7">
-            <div className="flex items-center gap-3">
-              <span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-foreground text-background">
-                <Sparkle weight="fill" className="size-5" />
-              </span>
-              <div>
-                <h2 id="home-ask" className="text-lg font-semibold tracking-[-0.01em]">Ask the assistant</h2>
-                <p className="text-ui text-muted-foreground">Questions about fraud, the model or your results.</p>
-              </div>
-            </div>
-            <ModeLine fraudlm={assistant?.fraudlm ?? 'off'} compact />
-            <div role="group" aria-label="Quick questions" className="flex flex-col">
-              {QUICK_QUESTIONS.map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  onClick={() => askFromHome(q)}
-                  className="group flex items-center justify-between gap-3 border-t py-3 text-left text-[0.9375rem] transition-colors hover:text-foreground"
-                >
-                  {q}
-                  <ArrowUpRight aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </button>
-              ))}
-            </div>
-            <ChatInput id="home-question" onSend={askFromHome} disabled={!assistant} autoFocus={false} placeholder="Or type your own question" />
-          </div>
-        </aside>
+        {/* How a result reads: the review threshold on a 0 to 1 line, with the budget switch. On
+            phones it sits below the first screen, so its entrance waits until it is reached. */}
+        <Reveal className="min-w-0">
+          <ReviewLine model={model.data} status={model.status} error={model.error} onRetry={model.retry} />
+        </Reveal>
       </section>
 
       {/* 2. One click to a real result. */}
       <section id="examples" aria-labelledby="examples-title" className="scroll-mt-24">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <Reveal className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div className="flex max-w-2xl flex-col gap-3">
             <p className="type-eyebrow text-muted-foreground">Start here</p>
             <h2 id="examples-title" className="type-display text-4xl sm:text-5xl">Try an example application</h2>
@@ -192,11 +167,18 @@ export default function HomePage() {
           <Link to="/assess" className="text-ui text-ink-2 underline decoration-line-strong underline-offset-4 hover:decoration-foreground">
             Or fill in the form yourself
           </Link>
-        </div>
+        </Reveal>
         <ol className="flex flex-col border-t">
           {EXAMPLES.map((ex, i) => (
-            <li key={ex.id} className="grid gap-4 border-b py-6 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:items-center sm:gap-8">
-              <span aria-hidden className="type-display text-3xl text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
+            <Reveal
+              as="li"
+              key={ex.id}
+              index={i}
+              className="group grid gap-4 border-b py-6 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:items-center sm:gap-8"
+            >
+              <span aria-hidden className="type-display text-3xl text-muted-foreground transition-colors duration-300 group-hover:text-review">
+                {String(i + 1).padStart(2, '0')}
+              </span>
               <div className="flex min-w-0 flex-col gap-1.5">
                 <h3 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-lg font-semibold tracking-[-0.01em]">
                   {ex.title}
@@ -215,7 +197,7 @@ export default function HomePage() {
                 {scoring === ex.id ? 'Scoring…' : 'Score this one'}
                 {scoring !== ex.id && <ArrowRight data-icon="inline-end" aria-hidden />}
               </Button>
-            </li>
+            </Reveal>
           ))}
         </ol>
         {failure && (
@@ -230,24 +212,24 @@ export default function HomePage() {
 
       {/* 3. How a check works, then the words the app uses. */}
       <section aria-labelledby="how-title" className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
-        <div className="flex flex-col gap-3">
+        <Reveal className="flex flex-col gap-3">
           <p className="type-eyebrow text-muted-foreground">How it works</p>
           <h2 id="how-title" className="type-display text-4xl sm:text-5xl">Three steps, one decision that stays yours</h2>
-        </div>
+        </Reveal>
         <ol className="flex flex-col">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-4 border-t py-6 first:border-t-0 first:pt-0">
+            <Reveal as="li" key={s.title} index={i + 1} className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-4 border-t py-6 first:border-t-0 first:pt-0">
               <span aria-hidden className="type-display text-3xl leading-none text-review">{i + 1}</span>
               <div className="flex flex-col gap-1.5">
                 <h3 className="text-lg font-semibold tracking-[-0.01em]">{s.title}</h3>
                 <p className="leading-7 text-ink-2">{s.text}</p>
               </div>
-            </li>
+            </Reveal>
           ))}
         </ol>
       </section>
 
-      <section aria-labelledby="terms-title" className="rounded-2xl border bg-card p-6 sm:p-10">
+      <Reveal as="section" aria-labelledby="terms-title" className="rounded-2xl border bg-card p-6 sm:p-10">
         <div className="mb-8 flex flex-col gap-3">
           <p className="type-eyebrow text-muted-foreground">Words you will see</p>
           <h2 id="terms-title" className="type-display text-3xl sm:text-4xl">Four terms explain every result</h2>
@@ -260,11 +242,11 @@ export default function HomePage() {
             </div>
           ))}
         </dl>
-      </section>
+      </Reveal>
 
       {/* 4. What the model learned from, from the API. */}
       <section aria-labelledby="facts-title">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <Reveal className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div className="flex max-w-2xl flex-col gap-3">
             <p className="type-eyebrow text-muted-foreground">What it learned from</p>
             <h2 id="facts-title" className="type-display text-4xl sm:text-5xl">The data behind every score</h2>
@@ -275,18 +257,30 @@ export default function HomePage() {
               <ArrowRight data-icon="inline-end" aria-hidden />
             </Link>
           </Button>
-        </div>
+        </Reveal>
         <dl className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-          <Fact loading={monthly.status === 'loading'} value={totals ? fmtInt(totals.all.n) : null} caption="synthetic bank account applications, months 0 to 7" />
           <Fact
+            index={0}
             loading={monthly.status === 'loading'}
-            value={totals ? fmtPercent(totals.all.ratePct) : null}
+            value={totals ? <CountUp value={totals.all.n} format={fmtCount} /> : null}
+            caption="synthetic bank account applications, months 0 to 7"
+          />
+          <Fact
+            index={1}
+            loading={monthly.status === 'loading'}
+            value={totals ? <CountUp value={totals.all.ratePct} format={(v) => fmtPercent(v)} /> : null}
             caption={totals ? `confirmed fraud (${fmtInt(totals.all.frauds)} applications)` : 'confirmed fraud'}
           />
-          <Fact loading={!schema} value={schema ? String(schema.fields.length) : null} caption="details the model reads; age, income and job are not among them" />
           <Fact
+            index={2}
+            loading={!schema}
+            value={schema ? <CountUp value={schema.fields.length} format={fmtCount} /> : null}
+            caption="details the model reads; age, income and job are not among them"
+          />
+          <Fact
+            index={3}
             loading={model.status === 'loading'}
-            value={head ? `${fmtInt(head.tp)}/${fmtInt(head.fraud_cases)}` : null}
+            value={head ? <CountUp value={head.tp} format={(v) => `${fmtCount(v)}/${fmtInt(head.fraud_cases)}`} /> : null}
             caption={head ? `fraud cases found in test months 6–7 at the ${head.label} (exploratory)` : 'fraud cases found in the test months'}
           />
         </dl>

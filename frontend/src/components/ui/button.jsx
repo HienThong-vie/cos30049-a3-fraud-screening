@@ -1,6 +1,7 @@
 /**
  * Button: every action in the app, in primary, outline, ghost, destructive and link styles.
- * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
+ * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css. A
+ * trailing arrow (data-icon="inline-end") nudges forward on hover (T17).
  */
 import * as React from "react"
 import { cva } from "class-variance-authority";
@@ -8,7 +9,7 @@ import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,transform] duration-200 outline-none active:scale-[0.98] focus-visible:border-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,transform] duration-200 outline-none active:scale-[0.98] focus-visible:border-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg[data-icon=inline-end]]:transition-transform [&_svg[data-icon=inline-end]]:duration-200 hover:[&_svg[data-icon=inline-end]]:translate-x-0.5",
   {
     variants: {
       variant: {
