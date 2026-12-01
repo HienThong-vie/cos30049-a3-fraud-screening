@@ -1,12 +1,14 @@
 # Continuous integration: runs the back-end tests (Python 3.12) and the front-end lint, tests and
 # build (Node 24) on every push and pull request.
+# Branch flow: each member works on their own branch (kha, khai, thong), opens a pull request into
+# dev for review, and dev goes into main by pull request once the work is complete.
 name: CI
 
 on:
   push:
-    branches: [main, 'task/**']
+    branches: [main, dev, kha, khai, thong, 'task/**']
   pull_request:
-    branches: [main]
+    branches: [main, dev]
 
 # Cancel an older run on the same branch when a newer commit arrives.
 concurrency:
