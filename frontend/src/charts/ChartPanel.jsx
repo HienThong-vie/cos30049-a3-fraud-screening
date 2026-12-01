@@ -3,7 +3,7 @@
  * a text summary, a how-to-read caption, a source note, and the loading, empty and error states
  * (FR007, FR010, NFR005). Chart components pass in the plot and the table as children.
  */
-import { CircleAlert, RotateCw, SearchX, Table2, ChartColumn } from 'lucide-react';
+import { CircleAlert, RotateCw, SearchX, Table2, ChartColumn } from '@/components/icons.js';
 import { useId, useRef, useState } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -92,13 +92,13 @@ export default function ChartPanel({
   return (
     <Card ref={panelRef} role="region" aria-labelledby={headingId} className="min-w-0">
       <CardHeader>
-        <CardTitle id={headingId} role="heading" aria-level={2}>{title}</CardTitle>
+        <CardTitle id={headingId} role="heading" aria-level={3} className="text-lg tracking-[-0.01em]">{title}</CardTitle>
         <CardDescription>{question}</CardDescription>
         {canToggle && (
           <CardAction className="flex flex-wrap justify-end gap-1.5">
             {exportName && !showTable && <DownloadPngButton containerRef={panelRef} name={exportName} />}
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               aria-pressed={showTable}
               onClick={() => setShowTable((v) => !v)}

@@ -1,11 +1,11 @@
 /**
- * Outcome panel of S03 (FR004, FR005): the API label with icon and text, model score,
- * review threshold, score scale and metadata. The label is shown exactly as returned; it is
- * never recomputed from the rounded numbers (decision support only, OOS03).
+ * Verdict panel of the result page (FR004, FR005, T16). It leads with the API label as a plain
+ * sentence, then the model score against the review threshold as two large figures and one
+ * scale, then what the label means. The label is shown exactly as returned; it is never
+ * recomputed from the rounded numbers (decision support only, OOS03).
  */
 import { cn } from '@/lib/utils';
 import LabelBadge from '../LabelBadge.jsx';
-import { Card, CardContent } from '../ui/card.jsx';
 
 /**
  * @param {number} value A model score or threshold.
@@ -28,24 +28,32 @@ function timeOf(iso) {
 const TICKS = [0, 0.25, 0.5, 0.75, 1];
 
 /**
- * Horizontal scale from 0 to 1: a navy fill to the model score and a dashed ink marker at the
- * review threshold, with tick labels under it.
+ * Horizontal scale from 0 to 1: a fill up to the model score ending in a dot, and an ink notch
+ * labelled with the review threshold. Ochre when the label is "Needs review", grey otherwise.
  *
- * @param {{score: number, threshold: number}} props Values to draw.
+ * @param {{score: number, threshold: number, review: boolean}} props Values to draw.
  * @returns {JSX.Element} The scale.
  */
-function ScoreScale({ score, threshold }) {
+function ScoreScale({ score, threshold, review }) {
   const pct = (x) => `${Math.min(1, Math.max(0, x)) * 100}%`;
   return (
     <div
       role="img"
       aria-label={`Score scale from 0 to 1. Model score ${fmt3(score)}. Review threshold ${fmt3(threshold)}.`}
-      className="flex flex-col gap-1"
+      className="flex flex-col gap-2 pt-7"
     >
-      <div className="relative h-3 rounded-sm border border-line-strong bg-muted">
-        <div className="absolute inset-y-0 left-0 rounded-l-sm bg-primary" style={{ width: pct(score) }} />
-        {/* A card-coloured halo keeps the ink marker visible where it crosses the navy fill. */}
-        <div className="absolute -inset-y-2 w-[2px] -translate-x-1/2 bg-foreground ring-2 ring-card" style={{ left: pct(threshold) }} />
+      <div className="relative h-2 rounded-full bg-muted">
+        <div className={cn('absolute inset-y-0 left-0 rounded-full', review ? 'bg-review' : 'bg-below')} style={{ width: pct(score) }} />
+        {/* Threshold notch with its value above it. */}
+        <div className="absolute -top-7 bottom-[-0.5rem] flex -translate-x-1/2 flex-col items-center" style={{ left: pct(threshold) }}>
+          <span className="font-mono text-2xs whitespace-nowrap text-ink-2">threshold {fmt3(threshold)}</span>
+          <span className="mt-1 w-0.5 flex-1 rounded-full bg-foreground" />
+        </div>
+        {/* Score dot; a card-coloured ring keeps it visible where it meets the notch. */}
+        <span
+          className={cn('absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-card', review ? 'bg-review' : 'bg-below')}
+          style={{ left: pct(score) }}
+        />
       </div>
       <div aria-hidden className="relative h-4 font-mono text-2xs text-muted-foreground">
         {TICKS.map((t) => (
@@ -65,14 +73,14 @@ function ScoreScale({ score, threshold }) {
 /**
  * One labelled figure (model score or threshold).
  *
- * @param {{label: string, value: string, testId: string, note?: string}} props Content.
+ * @param {{label: string, value: string, testId: string, note?: string, accent?: boolean}} props Content.
  * @returns {JSX.Element} A term and its value.
  */
-function Figure({ label, value, testId, note }) {
+function Figure({ label, value, testId, note, accent = false }) {
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-1">
       <dt className="text-ui text-muted-foreground">{label}</dt>
-      <dd className="font-mono text-4xl leading-none font-medium tracking-tight tabular-nums" data-testid={testId}>{value}</dd>
+      <dd className={cn('type-display text-6xl tabular-nums sm:text-7xl', accent && 'text-review')} data-testid={testId}>{value}</dd>
       {note && <dd className="text-ui text-ink-2">{note}</dd>}
     </div>
   );
@@ -82,19 +90,23 @@ function Figure({ label, value, testId, note }) {
  * @param {object} props
  * @param {object} props.result PredictResponse from the API.
  * @param {boolean} [props.updating] Dim the figures while a budget switch runs.
+ * @param {import('react').ReactNode} [props.controls] Budget switch and its messages, shown at the foot.
  * @returns {JSX.Element} The panel.
  */
-export default function OutcomePanel({ result, updating = false }) {
+export default function OutcomePanel({ result, updating = false, controls = null }) {
   const review = result.label === 'Needs review';
   const budgetPct = Math.round(result.fpr_budget * 100);
   return (
-    <Card
-      role="region"
+    <section
       aria-label="Outcome"
       aria-busy={updating}
-      className={cn('transition-opacity', review && 'border-t-2 border-t-review', updating && 'opacity-60')}
+      className={cn(
+        'flex flex-col gap-8 rounded-2xl border bg-card p-6 transition-opacity sm:p-9',
+        review && 'border-review-border',
+        updating && 'opacity-60',
+      )}
     >
-      <CardContent className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <LabelBadge label={result.label} size="lg" />
           <p className="text-xs text-muted-foreground">
@@ -102,17 +114,25 @@ export default function OutcomePanel({ result, updating = false }) {
             <span className="font-mono">{String(result.id).slice(0, 8)}</span>
           </p>
         </div>
+        <p className="type-display max-w-3xl text-4xl sm:text-5xl">
+          {review
+            ? 'This application needs a second look.'
+            : 'This application is below the review threshold.'}
+        </p>
+        <p className="max-w-2xl text-base leading-7 text-ink-2">
+          {review
+            ? 'Its model score is at or above the review threshold. Check it by hand before you decide.'
+            : 'Its model score is under the review threshold. That does not confirm it is genuine: the model misses some fraud.'}
+        </p>
+      </div>
+      <div className="grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-end lg:gap-14">
         <dl className="flex flex-wrap gap-x-12 gap-y-4">
-          <Figure label="Model score" value={fmt3(result.score)} testId="score" />
+          <Figure label="Model score" value={fmt3(result.score)} testId="score" accent={review} />
           <Figure label="Review threshold" value={fmt3(result.threshold)} testId="threshold" note={`${budgetPct}% FPR budget`} />
         </dl>
-        <ScoreScale score={result.score} threshold={result.threshold} />
-        <p className="max-w-prose text-body">
-          {review
-            ? 'The model score is at or above the review threshold. Check this application by hand before you decide.'
-            : 'The model score is below the review threshold. That does not confirm the application is genuine: the model misses some fraud.'}
-        </p>
-      </CardContent>
-    </Card>
+        <ScoreScale score={result.score} threshold={result.threshold} review={review} />
+      </div>
+      {controls && <div className="border-t pt-6">{controls}</div>}
+    </section>
   );
 }

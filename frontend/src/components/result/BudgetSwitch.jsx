@@ -18,8 +18,12 @@ export default function BudgetSwitch({ value, onChange, busy, unavailable }) {
   if (busy) note = 'Updating…';
   else if (unavailable) note = 'To change the budget, edit and resubmit the application.';
   return (
-    <FieldSet className="gap-1.5">
-      <FieldLegend variant="label" className="mb-0.5 text-ui">Review budget</FieldLegend>
+    <FieldSet className="gap-2">
+      <FieldLegend variant="label" className="mb-0 text-ui">Review budget</FieldLegend>
+      <p className="max-w-xl text-ui text-muted-foreground">
+        How many genuine applications you accept flagging by mistake. The stricter 1% budget raises the threshold, so
+        fewer cases are marked for review.
+      </p>
       <ToggleGroup
         type="single"
         variant="outline"

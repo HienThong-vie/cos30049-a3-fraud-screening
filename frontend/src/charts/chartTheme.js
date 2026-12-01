@@ -1,19 +1,19 @@
 /**
  * Shared Plotly layout and config for the insight charts (style guide section 8, chart plan
- * section 0): navy primary series, ochre fraud series, slate neutrals, hairline grid, IBM Plex,
- * an ink tooltip and a quiet modebar, matching the console's flat panels.
+ * section 0), restyled for T16: ink primary series, ochre fraud series, warm-grey neutrals, a
+ * hairline grid, Geist type, an ink tooltip and a quiet modebar, matching the flat panels.
  */
 import { MONO, SANS, T } from '../theme/tokens.js';
 
 /** Colour roles for the charts. */
 export const COLORS = {
   line: T.primary,
-  band: 'rgba(30,58,95,0.14)',
+  band: 'rgba(26,25,23,0.10)',
   fraud: T.review.solid,
-  volume: 'rgba(91,102,120,0.28)',
+  volume: 'rgba(106,104,98,0.22)',
   reference: T.ink,
   grid: T.chartGrid,
-  shade: 'rgba(91,102,120,0.10)',
+  shade: 'rgba(106,104,98,0.08)',
 };
 
 /** Plotly config: responsive, no logo, PNG export kept at 2x, selection tools and the cloud-share button removed. */
@@ -66,9 +66,9 @@ export function baseLayout(extra = {}) {
     font: { family: SANS, size: 12, color: T.ink2 },
     paper_bgcolor: 'rgba(0,0,0,0)',
     plot_bgcolor: T.surface,
-    // Ink tooltip with light figures in Plex Mono (14.48:1), like the app's other tooltips.
-    hoverlabel: { bgcolor: T.ink, bordercolor: T.ink, font: { family: MONO, size: 12, color: '#E2E8F0' }, align: 'left' },
-    // The modebar stays visible but quiet: slate icons, navy when active, no background.
+    // Ink tooltip with light figures in Geist Mono (15.6:1), like the app's other tooltips.
+    hoverlabel: { bgcolor: T.ink, bordercolor: T.ink, font: { family: MONO, size: 12, color: '#F2F1ED' }, align: 'left' },
+    // The modebar stays visible but quiet: grey icons, ink when active, no background.
     modebar: { bgcolor: 'rgba(0,0,0,0)', color: T.ink3, activecolor: T.primary },
     legend: { orientation: 'h', y: -0.28, x: 0, font: { size: 12, color: T.ink2 } },
     transition: { duration: 0 },

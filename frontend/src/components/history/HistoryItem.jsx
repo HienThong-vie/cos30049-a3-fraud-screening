@@ -3,7 +3,7 @@
  * time, short id, budget, up to three factor tags and a delete button with an inline confirm
  * step (no browser dialog). It shows result summaries only, never application values.
  */
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Trash2 } from '@/components/icons.js';
 import { useState } from 'react';
 
 import LabelBadge from '../LabelBadge.jsx';

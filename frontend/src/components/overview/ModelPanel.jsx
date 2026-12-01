@@ -70,7 +70,7 @@ export default function ModelPanel({ status, model, error, onRetry }) {
   return (
     <Card role="region" aria-labelledby="model-heading">
       <CardHeader>
-        <CardTitle id="model-heading" role="heading" aria-level={2}>The model</CardTitle>
+        <CardTitle id="model-heading" role="heading" aria-level={3}>The model</CardTitle>
         {model && (
           <CardDescription>
             {model.name}, {model.experiment.replace(/_/g, ' ')} (Assignment 2 champion). The model score ranks

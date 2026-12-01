@@ -4,7 +4,7 @@
  * on Esc and returns focus to the button that opened it (NFR005).
  */
 import { useLayoutEffect, useRef } from 'react';
-import { X } from 'lucide-react';
+import { X } from './icons.js';
 
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button.jsx';
@@ -52,11 +52,11 @@ export default function SlotDrawer({ open, title, description, onClose, children
         onCloseAutoFocus={restoreFocus}
         // Why: without a description Radix expects aria-describedby to be opted out explicitly.
         {...(description ? {} : { 'aria-describedby': undefined })}
-        className="w-full gap-0 p-0 sm:max-w-[420px]"
+        className="w-full gap-0 border-l p-0 sm:max-w-[440px]"
       >
-        <SheetHeader className="flex-row items-start gap-3 border-b px-4 py-3">
+        <SheetHeader className="flex-row items-start gap-3 border-b px-5 py-4">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <SheetTitle className="text-body leading-snug">{title}</SheetTitle>
+            <SheetTitle className="type-display text-2xl">{title}</SheetTitle>
             {description && <SheetDescription className="text-xs">{description}</SheetDescription>}
           </div>
           <SheetClose asChild>

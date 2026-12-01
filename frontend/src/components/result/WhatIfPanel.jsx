@@ -4,7 +4,7 @@
  * model score, label and top factors next to the submitted ones, with the score difference.
  * The what-if copy is scored with record:false and never stored.
  */
-import { ArrowDown, ArrowUp, MoveRight, TrendingDown, TrendingUp, Undo2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, MoveRight, TrendingDown, TrendingUp, Undo2 } from '@/components/icons.js';
 import { useState } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -95,7 +95,7 @@ export default function WhatIfPanel({ result, fields, draft, delayMs }) {
   return (
     <Card role="region" aria-labelledby="whatif-heading">
       <CardHeader>
-        <CardTitle id="whatif-heading" role="heading" aria-level={2}>Try a change</CardTitle>
+        <CardTitle id="whatif-heading" role="heading" aria-level={2} className="text-lg tracking-[-0.01em]">Try a change</CardTitle>
         <CardDescription>
           What would the model score be if one of the entries were different? Pick up to {MAX_EDITS} inputs.
         </CardDescription>

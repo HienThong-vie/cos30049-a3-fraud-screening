@@ -24,7 +24,7 @@ export default function PeriodTable({ totals }) {
         aria-label="Applications and fraud by period"
         className="min-w-[460px]"
         containerProps={{ tabIndex: 0, role: 'region', 'aria-label': 'Applications and fraud by period, scrollable' }}
-        containerClassName="rounded-md border bg-card"
+        containerClassName="rounded-xl border bg-card"
       >
         <TableHeader>
           <TableRow>

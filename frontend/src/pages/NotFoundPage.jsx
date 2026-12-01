@@ -14,10 +14,10 @@ export default function NotFoundPage() {
     <PageHeader
       eyebrow="Error 404"
       title="Page not found"
-      description="This page does not exist."
+      description="This page does not exist. The home page has every way into the tool."
       action={(
         <Button asChild>
-          <Link to="/">Go to overview</Link>
+          <Link to="/">Go to the home page</Link>
         </Button>
       )}
     />

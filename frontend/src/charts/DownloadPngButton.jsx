@@ -3,7 +3,7 @@
  * users the same export as the Plotly modebar camera icon, which is hard to reach by keyboard.
  * It lives only in the lazily loaded chart chunks, so it adds nothing to the first page load.
  */
-import { ImageDown } from 'lucide-react';
+import { ImageDown } from '@/components/icons.js';
 import Plotly from 'plotly.js-basic-dist-min';
 import { useState } from 'react';
 
@@ -36,7 +36,7 @@ export default function DownloadPngButton({ containerRef, name }) {
 
   return (
     <Button
-      variant="outline"
+      variant="ghost"
       size="sm"
       onClick={download}
       className={cn(failed && 'border-destructive text-error-fg')}

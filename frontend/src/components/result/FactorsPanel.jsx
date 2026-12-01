@@ -3,7 +3,7 @@
  * plain list and an empty state otherwise. Only model inputs appear here; age, income and
  * employment are never model inputs (OOS07).
  */
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from '@/components/icons.js';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card.jsx';
 
@@ -42,10 +42,10 @@ export default function FactorsPanel({ factors, chartSlot = null }) {
   return (
     <Card role="region" aria-labelledby="why-heading">
       <CardHeader>
-        <CardTitle id="why-heading" role="heading" aria-level={2}>Why this score</CardTitle>
-        <CardDescription>
-          Contributions to the model output (log-odds), grouped back to the 26 inputs. Age, income and employment
-          status are not model inputs, so they never appear here.
+        <CardTitle id="why-heading" role="heading" aria-level={2} className="text-lg tracking-[-0.01em]">Why this score</CardTitle>
+        <CardDescription className="max-w-xl">
+          The details that moved this score most. Longer bars moved it more (contributions in log-odds, grouped back
+          to the 26 inputs). Age, income and employment status are not model inputs, so they never appear here.
         </CardDescription>
       </CardHeader>
       <CardContent>{body}</CardContent>

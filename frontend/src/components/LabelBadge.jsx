@@ -3,7 +3,7 @@
  * threshold" in slate with a minus sign. Always icon plus text, never colour alone, and never
  * green, because a score below the threshold does not mean an application is genuine.
  */
-import { CircleMinus, Flag } from 'lucide-react';
+import { CircleMinus, Flag } from '@/components/icons.js';
 
 import { cn } from '@/lib/utils';
 import { Badge } from './ui/badge.jsx';

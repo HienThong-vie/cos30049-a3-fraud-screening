@@ -8,18 +8,18 @@ import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils"
 
 const alertVariants = cva(
-  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-md border border-l-[3px] px-3.5 py-3 text-ui has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-2.5 [&>svg]:size-4 [&>svg]:translate-y-0.5",
+  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border px-4 py-3.5 text-ui has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-2.5 [&>svg]:size-4 [&>svg]:translate-y-0.5",
   {
     variants: {
       variant: {
-        // Neutral note on a white panel, navy rule and icon.
-        default: "border-border border-l-primary bg-card text-foreground [&>svg]:text-primary",
-        // Quiet note on the canvas (synthetic-data notice and similar).
-        muted: "border-border border-l-line-strong bg-muted text-ink-2 [&>svg]:text-muted-foreground",
+        // Neutral note on a white panel with an ink icon.
+        default: "border-border bg-card text-foreground [&>svg]:text-foreground",
+        // Quiet note on the warm fill (synthetic-data notice and similar).
+        muted: "border-transparent bg-muted text-ink-2 [&>svg]:text-muted-foreground",
         // Ochre: fairness warning and "check by hand". Text in review-fg (6.70:1 on the tint).
-        warning: "border-review-border border-l-review bg-review-bg text-review-fg [&>svg]:text-review",
+        warning: "border-review-border bg-review-bg text-review-fg [&>svg]:text-review",
         // Red: request failures and validation summaries only.
-        destructive: "border-error-border border-l-destructive bg-error-bg text-error-fg [&>svg]:text-destructive",
+        destructive: "border-error-border bg-error-bg text-error-fg [&>svg]:text-destructive",
       },
     },
     defaultVariants: {
