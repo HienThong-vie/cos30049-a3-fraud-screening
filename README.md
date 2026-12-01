@@ -28,19 +28,24 @@ score. Interactive charts show the dataset the model was built on.
 
 ## 1. Features
 
-- **Overview:** dataset summary and the synthetic-data notice.
-- **Assess:** a sectioned form with the 26 model fields, checked in the browser and again by the API.
-  The form never asks for customer age, income or employment status (they are not model inputs).
-  Sample cases can be loaded from the side panel.
-- **Result:** model score, review threshold, label, the top factors with their direction, a
-  what-if re-score and a review notice. A 5% or 1% false-positive-rate (FPR) budget can be chosen.
-- **Insights:** four interactive charts (monthly fraud rate, category bar, score histogram, factor
-  bar) with a month-range and feature filter, a Reset button, zoom, hover tooltips, legend toggling
-  and PNG export.
+- **Home:** what the tool does in plain words, three example applications that are scored in one
+  click, the assistant with quick questions, how a check works, the four terms every result uses,
+  and the dataset figures from the API.
+- **Check an application:** start from an example or fill in the 26 model fields in five sections,
+  checked in the browser and again by the API, with a progress list and a sticky submit bar. The
+  form never asks for customer age, income or employment status (they are not model inputs).
+- **Result:** the label as a plain sentence, the model score against the review threshold, the
+  5% or 1% false-positive-rate (FPR) budget, the top factors with their direction, a what-if
+  re-score, a review notice, and the assistant beside it for questions about this result.
+- **Assistant:** a page of its own, the panel beside each result and a drawer opened from any page
+  with the floating Ask bar or the `/` key, all sharing one conversation. It answers from prepared
+  text unless FraudLM is enabled (see [Configuration](#6-configuration)).
+- **Data & model:** the dataset overview, four interactive charts (monthly fraud rate, category bar,
+  score histogram, and the factor bar on the result) with a month-range and feature filter, a Reset
+  button, zoom, hover tooltips, legend toggling and PNG export, then the model's thresholds, limits
+  and input groups.
 - **History:** this session's scores (id, time, score, label, top factors; never the form values),
   with delete and CSV export.
-- **Chat panel:** short analyst help. It answers from templates unless FraudLM is enabled (see
-  [Configuration](#6-configuration)).
 - **States:** loading, success, invalid input, empty and service-error states, each with a recovery
   action and no stack traces. Works at 360, 768 and 1440 px, with keyboard use and visible labels.
 
@@ -151,7 +156,8 @@ Then:
 2. Check the back end at <http://127.0.0.1:8000/api/health>. It should return
    `{"status":"ok","model_loaded":true,"model_version":"feature_policy_v4","fraudlm_enabled":false}`.
 3. Interactive API docs: <http://127.0.0.1:8000/docs>.
-4. Open **Assess**, load a sample case, press **Get model score** and read the **Result** screen.
+4. On **Home**, press **Score this one** on an example and read the **Result** screen, or open
+   **Check an application** to fill in the form yourself.
 
 **Other ports.** If 8000 or 5173 is busy, choose others (here 8765 and 5199):
 

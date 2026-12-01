@@ -9,7 +9,7 @@
  * Interactions: feature select, month-range slider (commits on release or key press, debounced,
  * stale requests cancelled), Reset, hover tooltips, PNG export, table view. No page reload.
  */
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw } from '@/components/icons.js';
 import { useCallback, useMemo, useState } from 'react';
 
 import { Button } from '../components/ui/button.jsx';

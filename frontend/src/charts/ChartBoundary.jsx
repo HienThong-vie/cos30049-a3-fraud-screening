@@ -2,7 +2,7 @@
  * Error boundary for lazy-loaded charts: if the chart bundle fails to download or a chart throws
  * while drawing, show a message with Retry instead of a blank page (FR010).
  */
-import { CircleAlert, RotateCw } from 'lucide-react';
+import { CircleAlert, RotateCw } from '@/components/icons.js';
 import { Component } from 'react';
 
 import { Alert, AlertAction, AlertDescription } from '../components/ui/alert.jsx';

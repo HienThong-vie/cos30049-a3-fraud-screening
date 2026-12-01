@@ -2,7 +2,7 @@
  * Health indicator for the top bar: a dot or icon plus a text label, never colour alone.
  * Announces changes politely and offers Retry when the service is unreachable (FR010, NFR005).
  */
-import { CloudOff, LoaderCircle, TriangleAlert } from 'lucide-react';
+import { CloudOff, LoaderCircle, TriangleAlert } from '@/components/icons.js';
 
 import { Button } from './ui/button.jsx';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip.jsx';

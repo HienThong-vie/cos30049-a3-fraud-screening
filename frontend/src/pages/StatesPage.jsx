@@ -3,7 +3,7 @@
  * uses (loading, empty, invalid, service down, model unavailable, timeout), each shown with the
  * same component the screens use and its recovery action. Nothing here calls the service.
  */
-import { ClipboardList } from 'lucide-react';
+import { ClipboardList } from '@/components/icons.js';
 import { Link } from 'react-router-dom';
 
 import ErrorNotice from '../components/ErrorNotice.jsx';
@@ -64,10 +64,10 @@ export default function StatesPage() {
             <EmptyHeader>
               <EmptyMedia variant="icon"><ClipboardList aria-hidden /></EmptyMedia>
               <EmptyTitle>No result yet</EmptyTitle>
-              <EmptyDescription>Assess an application to see its model score here.</EmptyDescription>
+              <EmptyDescription>Check an application to see its model score here.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-              <Button asChild size="sm"><Link to="/assess">Assess an application</Link></Button>
+              <Button asChild size="sm"><Link to="/assess">Check an application</Link></Button>
             </EmptyContent>
           </Empty>
         </Example>

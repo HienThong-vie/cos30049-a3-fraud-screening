@@ -1,84 +1,57 @@
 /**
- * Side panel of the Assess screen: progress, section navigation and the sample loader
- * (FR001). Samples are synthetic reference cases; the buttons say "expected" because the
- * model, not the label, decides the outcome.
+ * Side panel of the form (FR001, T16): overall progress and the five sections with their status,
+ * each a button that opens and scrolls to its section. Sticky on wide screens so the analyst
+ * always sees what is left; hidden on phones, where the sections themselves show their status.
  */
 import { cn } from '@/lib/utils';
-import { Button } from '../ui/button.jsx';
-import { Field, FieldLabel } from '../ui/field.jsx';
-import { NativeSelect, NativeSelectOption } from '../ui/native-select.jsx';
-import { Separator } from '../ui/separator.jsx';
+import { CircleCheck } from '../icons.js';
 
 /**
  * @param {object} props
  * @param {number} props.filled Fields answered.
  * @param {number} props.total Total fields.
- * @param {Array<{id: string, title: string, status: string, bad: boolean}>} props.nav Section links.
+ * @param {Array<{id: string, title: string, status: string, bad: boolean, complete: boolean}>} props.nav Section links.
  * @param {(id: string) => void} props.onNav Open and scroll to a section.
- * @param {Array<{id: string, purpose: string}>} props.samples Reference cases for the select.
- * @param {(id: string) => void} props.onSample Load a sample by id.
- * @param {boolean} props.disabled Disable while a request runs.
  * @returns {JSX.Element} The panel.
  */
-export default function SamplePanel({ filled, total, nav, onNav, samples, onSample, disabled }) {
+export default function SamplePanel({ filled, total, nav, onNav }) {
   const pct = total ? Math.round((filled / total) * 100) : 0;
   return (
     <aside
-      aria-label="Progress and samples"
-      className="flex flex-col gap-4 rounded-lg border bg-card p-4 lg:sticky lg:top-[calc(var(--topbar-h)+1rem)]"
+      aria-label="Progress"
+      className="flex flex-col gap-5 lg:sticky lg:top-[calc(var(--topbar-h)+1.5rem)]"
     >
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <p className="flex items-baseline justify-between text-ui text-ink-2">
           Fields filled <strong className="font-mono font-medium text-foreground">{filled}/{total}</strong>
         </p>
         {/* Decorative bar; the figure above carries the value. */}
         <div aria-hidden className="h-1 overflow-hidden rounded-full bg-muted">
-          <div className="h-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-foreground transition-[width] duration-300" style={{ width: `${pct}%` }} />
         </div>
       </div>
-      <nav aria-label="Form sections" className="hidden flex-col lg:flex">
-        {nav.map((n) => (
-          <Button
+      <nav aria-label="Form sections" className="hidden flex-col border-l lg:flex">
+        {nav.map((n, i) => (
+          <button
             key={n.id}
             type="button"
-            variant="ghost"
-            size="sm"
             onClick={() => onNav(n.id)}
-            className={cn('justify-between font-normal', n.bad && 'text-error-fg')}
+            className={cn(
+              '-ml-px flex items-center gap-2.5 border-l-2 border-transparent py-2 pr-2 pl-4 text-left text-ui transition-colors hover:border-line-strong hover:text-foreground',
+              n.bad ? 'text-error-fg' : 'text-ink-2',
+            )}
           >
-            <span className="truncate">{n.title}</span>
-            <span className="font-mono text-xs">{n.status}</span>
-          </Button>
+            <span aria-hidden className="font-mono text-2xs text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
+            <span className="flex-1 truncate">{n.title}</span>
+            {n.complete ? (
+              <>
+                <CircleCheck aria-hidden weight="fill" className="size-4 text-foreground" />
+                <span className="sr-only">complete</span>
+              </>
+            ) : <span className="font-mono text-xs">{n.status}</span>}
+          </button>
         ))}
       </nav>
-      <Separator />
-      <div className="flex flex-col gap-2">
-        <h2 className="text-ui font-semibold">Load a sample</h2>
-        <div className="flex flex-wrap gap-2 lg:flex-col">
-          <Button variant="outline" size="sm" disabled={disabled} onClick={() => onSample('V01')} className="flex-1">
-            Expected below threshold
-          </Button>
-          <Button variant="outline" size="sm" disabled={disabled} onClick={() => onSample('V02')} className="flex-1">
-            Expected needs review
-          </Button>
-        </div>
-        <Field className="mt-1">
-          <FieldLabel htmlFor="sample-select" className="text-xs text-ink-2">More reference cases</FieldLabel>
-          <NativeSelect
-            id="sample-select"
-            size="sm"
-            value=""
-            disabled={disabled}
-            onChange={(e) => e.target.value && onSample(e.target.value)}
-          >
-            <NativeSelectOption value="">Choose…</NativeSelectOption>
-            {samples.map((s) => (
-              <NativeSelectOption key={s.id} value={s.id}>{s.id}: {s.purpose}</NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </Field>
-        <p className="text-xs text-muted-foreground">Synthetic values for testing. Nothing you enter is stored.</p>
-      </div>
     </aside>
   );
 }

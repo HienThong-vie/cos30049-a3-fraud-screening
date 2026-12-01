@@ -2,7 +2,7 @@
  * Decision-support and synthetic-data notices of S03 (FR005, NFR004, OOS03). The API `notice`
  * text is shown when present.
  */
-import { DatabaseZap, UserRoundCheck } from 'lucide-react';
+import { DatabaseZap, UserRoundCheck } from '@/components/icons.js';
 
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert.jsx';
 

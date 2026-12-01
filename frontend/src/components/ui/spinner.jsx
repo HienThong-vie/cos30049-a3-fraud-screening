@@ -3,7 +3,7 @@
  * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
  */
 import { cn } from "@/lib/utils"
-import { Loader2Icon } from "lucide-react"
+import { Loader2Icon } from '@/components/icons.js'
 
 /** Spinner: styled wrapper; extra props pass through to the element. */
 function Spinner({

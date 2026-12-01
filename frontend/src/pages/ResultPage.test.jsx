@@ -96,7 +96,7 @@ describe('Result page', () => {
   it('shows an empty state on a direct visit and a mismatched id', () => {
     setup(undefined);
     expect(screen.getByText('No result yet')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Assess an application' })).toHaveAttribute('href', '/assess');
+    expect(screen.getByRole('link', { name: 'Check an application' })).toHaveAttribute('href', '/assess');
   });
 
   it('shows the empty state when the id does not match the state', () => {

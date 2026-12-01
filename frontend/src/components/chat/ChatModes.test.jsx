@@ -31,9 +31,9 @@ beforeEach(() => {
 describe('Chat answer mode', () => {
   it.each([
     ['ready', 'FraudLM model', /written by the FraudLM language model/],
-    ['loading', 'Model loading…', /Until it is ready, answers come from prepared templates/],
-    ['failed', 'Template answers', /could not be loaded/],
-    ['off', 'Template answers', /prepared text/],
+    ['loading', 'Model loading…', /Until it is ready, answers come from prepared text/],
+    ['failed', 'Prepared answers', /could not be loaded/],
+    ['off', 'Prepared answers', /built from the model card/],
   ])('shows the %s state as "%s" with an explanation', (state, label, text) => {
     render(<Host fraudlm={state} />);
     expect(screen.getByRole('status', { name: `Answer mode: ${label}` })).toHaveTextContent(label);
@@ -46,15 +46,15 @@ describe('Chat answer mode', () => {
     await user.click(screen.getByRole('button', { name: 'What is the review threshold?' }));
     expect(await screen.findByText('The threshold is 0.301.')).toBeInTheDocument();
     expect(screen.getByText('FraudLM model answer')).toBeInTheDocument();
-    expect(screen.queryByText('Template answer')).toBeNull();
+    expect(screen.queryByText('Prepared answer')).toBeNull();
   });
 
-  it('labels a fallback as a template answer and shows its note', async () => {
+  it('labels a fallback as a prepared answer and shows its note', async () => {
     vi.mocked(sendChat).mockResolvedValue({ ...modelReply, source: 'template', note: 'The language model did not answer in time.' });
     const user = userEvent.setup();
     render(<Host fraudlm="ready" />);
     await user.click(screen.getByRole('button', { name: 'Is the model fair?' }));
-    expect(await screen.findByText('Template answer')).toBeInTheDocument();
+    expect(await screen.findByText('Prepared answer')).toBeInTheDocument();
     expect(screen.getByText('The language model did not answer in time.')).toBeInTheDocument();
   });
 });

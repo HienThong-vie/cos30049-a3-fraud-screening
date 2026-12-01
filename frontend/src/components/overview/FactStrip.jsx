@@ -1,7 +1,7 @@
 /**
- * Key-figure strip of S01 (FR006): applications, confirmed fraud, model inputs, months covered,
- * fraud cases found and PR-AUC. One joined strip with hairline dividers, read left to right like
- * a ledger row. Every value is derived from the API responses passed in; skeletons show while
+ * Key-figure strip of the dataset overview (FR006): applications, confirmed fraud, model inputs,
+ * months covered, fraud cases found and PR-AUC. One joined strip with hairline dividers, figures
+ * in the display serif (T16). Every value is derived from the API responses passed in; skeletons show while
  * they load.
  */
 import { Skeleton } from '../ui/skeleton.jsx';
@@ -15,10 +15,10 @@ import { fmtInt, fmtPercent } from '../../utils/overviewStats.js';
  */
 function Cell({ label, value, note, loading }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 bg-card px-4 py-3">
-      <dt className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">{label}</dt>
-      <dd className="font-mono text-lg leading-tight font-medium text-foreground tabular-nums sm:text-2xl">
-        {loading ? <Skeleton aria-label={`Loading ${label}`} className="h-7 w-3/5" /> : value}
+    <div className="flex min-w-0 flex-col gap-1.5 bg-card px-5 py-5">
+      <dt className="type-eyebrow text-muted-foreground">{label}</dt>
+      <dd className="type-display text-3xl text-foreground tabular-nums sm:text-[2.5rem]">
+        {loading ? <Skeleton aria-label={`Loading ${label}`} className="h-9 w-3/5" /> : value}
       </dd>
       <dd className="text-xs text-muted-foreground">
         {loading ? <Skeleton className="h-4 w-4/5" /> : note}
@@ -45,7 +45,7 @@ export default function FactStrip({ totals, schema, loadingStats, loadingSchema,
     <dl
       aria-label="Dataset facts"
       // gap-px over a border-coloured background draws the hairline dividers between cells.
-      className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border md:grid-cols-3 lg:grid-cols-6"
+      className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-3 lg:grid-cols-6"
     >
       <Cell
         label="Applications"

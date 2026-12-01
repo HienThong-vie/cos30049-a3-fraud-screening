@@ -2,7 +2,7 @@
  * Error summary shown after a failed submit (FR002, FR010, NFR005). Each item links to its
  * field; the box receives focus so keyboard and screen-reader users land on it first.
  */
-import { CircleAlert } from 'lucide-react';
+import { CircleAlert } from '@/components/icons.js';
 import { forwardRef } from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert.jsx';

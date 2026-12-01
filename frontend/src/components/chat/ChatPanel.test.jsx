@@ -44,14 +44,14 @@ beforeEach(() => {
 });
 
 describe('Chat panel', () => {
-  it('sends a typed question with Enter and shows the reply with a Template answer tag', async () => {
+  it('sends a typed question with Enter and shows the reply with a Prepared answer tag', async () => {
     const user = userEvent.setup();
     setup();
     expect(screen.getByRole('log')).toHaveAttribute('aria-live', 'polite');
     await user.type(screen.getByLabelText('Your question'), 'What is the threshold?{Enter}');
     expect(sendChat).toHaveBeenCalledWith({ message: 'What is the threshold?' }, expect.anything());
     expect(await screen.findByText('The model score ranks applications.')).toBeInTheDocument();
-    expect(screen.getByText('Template answer')).toBeInTheDocument();
+    expect(screen.getByText('Prepared answer')).toBeInTheDocument();
     expect(screen.getByLabelText('Your question')).toHaveValue('');
   });
 

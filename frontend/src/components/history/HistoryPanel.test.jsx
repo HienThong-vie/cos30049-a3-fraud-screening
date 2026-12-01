@@ -86,7 +86,7 @@ describe('History panel', () => {
     vi.mocked(getPredictions).mockResolvedValue([]);
     setup();
     expect(await screen.findByText('No predictions yet in this session')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Assess an application' })).toHaveAttribute('href', '/assess');
+    expect(screen.getByRole('link', { name: 'Check an application' })).toHaveAttribute('href', '/assess');
     expect(screen.getByRole('button', { name: /Export CSV/ })).toBeDisabled();
   });
 

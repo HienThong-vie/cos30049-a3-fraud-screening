@@ -3,7 +3,7 @@
  * so screen-reader users hear "Scored", "Deleted" and "Exported" without losing focus. It
  * hides itself after a few seconds and sits above the bottom navigation on small screens.
  */
-import { CircleCheck, X } from 'lucide-react';
+import { CircleCheck, X } from '@/components/icons.js';
 import { useCallback, useEffect, useState } from 'react';
 
 import { ToastContext } from '../hooks/useToast.js';

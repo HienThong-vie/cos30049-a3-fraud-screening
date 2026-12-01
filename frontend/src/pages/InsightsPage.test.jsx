@@ -1,7 +1,8 @@
 /**
- * Overview page tests (FR006, OOS03, NFR004): every figure comes from the mocked API responses,
- * the loading, partial-failure and total-failure states each offer a recovery action, and the
- * decision-support and synthetic-data wording is present.
+ * Data and model page tests (FR006, OOS03, NFR004, T16): the dataset overview now lives here.
+ * Every figure comes from the mocked API responses, the loading, partial-failure and
+ * total-failure states each offer a recovery action, the in-page index links to each section,
+ * and the decision-support and synthetic-data wording is present.
  */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -12,13 +13,17 @@ import { getModelCard } from '../api/model.js';
 import { getSchema } from '../api/schema.js';
 import { getMonthlyStats } from '../api/stats.js';
 import schemaFixture from '../test/schemaFixture.json';
-import OverviewPage from './OverviewPage.jsx';
+import InsightsPage from './InsightsPage.jsx';
 
 vi.mock('../api/model.js', () => ({ getModelCard: vi.fn() }));
 vi.mock('../api/schema.js', () => ({ getSchema: vi.fn() }));
 vi.mock('../api/stats.js', () => ({ getMonthlyStats: vi.fn() }));
-// The chart is covered by its own tests; here it is replaced by a stub so no Plotly loads.
-vi.mock('../charts/lazy.jsx', () => ({ MonthlyChart: () => <div>monthly chart stub</div> }));
+// The charts are covered by their own tests; here they are stubs so no Plotly loads.
+vi.mock('../charts/lazy.jsx', () => ({
+  MonthlyChart: () => <div>monthly chart stub</div>,
+  CategoryChart: () => <div>category chart stub</div>,
+  ScoreChart: () => <div>score chart stub</div>,
+}));
 
 const model = {
   name: 'CatBoost champion',
@@ -48,7 +53,7 @@ const networkError = { kind: 'network', status: null, message: 'x', issues: [] }
 /** Render the page inside the providers the app uses. */
 function setup() {
   return render(
-      <MemoryRouter><OverviewPage /></MemoryRouter>,
+      <MemoryRouter><InsightsPage /></MemoryRouter>,
   );
 }
 
@@ -58,7 +63,7 @@ beforeEach(() => {
   vi.mocked(getSchema).mockReset().mockResolvedValue(schemaFixture);
 });
 
-describe('Overview page', () => {
+describe('Data and model page', () => {
   it('shows skeletons while loading, then figures taken from the API', async () => {
     setup();
     expect(screen.getByLabelText('Loading Applications')).toBeInTheDocument();
@@ -95,8 +100,17 @@ describe('Overview page', () => {
     expect(screen.getByText(/Nothing you enter is stored/)).toBeInTheDocument();
     expect(screen.getByText(/Age, income and employment status are not model inputs/)).toBeInTheDocument();
     expect(await screen.findByText(schemaFixture.sections[0].title)).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /Assess an application/ }).length).toBeGreaterThan(0);
-    expect(screen.getByRole('link', { name: 'Explore by month and group in Insights' })).toHaveAttribute('href', '/insights');
+  });
+
+  it('shows the three charts and an in-page index that links to each section', async () => {
+    setup();
+    expect(await screen.findByText('monthly chart stub')).toBeInTheDocument();
+    expect(screen.getByText('category chart stub')).toBeInTheDocument();
+    expect(screen.getByText('score chart stub')).toBeInTheDocument();
+    const index = screen.getByRole('navigation', { name: 'On this page' });
+    const targets = within(index).getAllByRole('link').map((a) => a.getAttribute('href'));
+    expect(targets).toEqual(['#dataset', '#charts', '#model', '#inputs']);
+    targets.forEach((hash) => expect(document.getElementById(hash.slice(1))).not.toBeNull());
   });
 
   it('keeps the rest of the page when only the model card fails, and retries it', async () => {
@@ -115,8 +129,8 @@ describe('Overview page', () => {
     setup();
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Service not reachable');
-    expect(screen.getByRole('link', { name: /Assess an application/ })).toBeInTheDocument(); // header stays
-    await user.click(screen.getByRole('button', { name: 'Retry: load the overview' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'What the model learned, and how well it works' })).toBeInTheDocument(); // header stays
+    await user.click(screen.getByRole('button', { name: 'Retry: load the data and model figures' }));
     expect(await screen.findByText('1,000')).toBeInTheDocument();
   });
 

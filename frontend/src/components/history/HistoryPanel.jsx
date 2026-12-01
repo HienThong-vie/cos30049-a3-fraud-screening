@@ -3,7 +3,7 @@
  * Export CSV, Refresh and per-item delete, and shows loading, empty and error states with a
  * recovery action. Values from the form are never shown or exported.
  */
-import { CircleCheck, Download, History, Info, RefreshCw, X } from 'lucide-react';
+import { CircleCheck, Download, History, Info, RefreshCw, X } from '@/components/icons.js';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
@@ -87,7 +87,7 @@ export default function HistoryPanel({ onNavigate }) {
           </EmptyHeader>
           <EmptyContent>
             <Button asChild size="sm">
-              <RouterLink to="/assess" onClick={onNavigate}>Assess an application</RouterLink>
+              <RouterLink to="/assess" onClick={onNavigate}>Check an application</RouterLink>
             </Button>
           </EmptyContent>
         </Empty>

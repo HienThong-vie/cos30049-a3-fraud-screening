@@ -43,7 +43,7 @@ export default function InputGroups({ status, schema, error, onRetry }) {
   return (
     <Card role="region" aria-labelledby="inputs-heading">
       <CardHeader>
-        <CardTitle id="inputs-heading" role="heading" aria-level={2}>Input groups</CardTitle>
+        <CardTitle id="inputs-heading" role="heading" aria-level={3}>Input groups</CardTitle>
         <CardDescription>
           Age, income and employment status are not model inputs, so the form does not ask for them.
         </CardDescription>

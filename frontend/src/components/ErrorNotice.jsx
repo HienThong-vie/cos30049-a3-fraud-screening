@@ -2,7 +2,7 @@
  * Inline notice for a failed request with a recovery action (FR010, NFR007). The text is
  * chosen from the normalised error kind, so no stack trace or raw body is ever shown.
  */
-import { CircleAlert, RotateCw } from 'lucide-react';
+import { CircleAlert, RotateCw } from '@/components/icons.js';
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from './ui/alert.jsx';
 import { Button } from './ui/button.jsx';
