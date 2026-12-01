@@ -30,8 +30,15 @@ export default function BottomNav() {
               current ? 'font-semibold text-foreground' : 'text-muted-foreground',
             )}
           >
-            <span aria-hidden className={cn('absolute inset-x-5 top-0 h-0.5 rounded-full bg-foreground', current ? 'opacity-100' : 'opacity-0')} />
-            <Icon aria-hidden className="size-5" weight={current ? 'fill' : 'regular'} />
+            {/* Same bar as the top navigation, growing from the centre (T17). */}
+            <span
+              aria-hidden
+              className={cn(
+                'absolute inset-x-5 top-0 h-0.5 rounded-full bg-foreground transition duration-300 ease-glide',
+                current ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0',
+              )}
+            />
+            <Icon aria-hidden className={cn('size-5 transition-transform duration-300 ease-glide', current && '-translate-y-px')} weight={current ? 'fill' : 'regular'} />
             {item.short}
           </Link>
         );

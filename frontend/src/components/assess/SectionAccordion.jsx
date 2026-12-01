@@ -57,17 +57,18 @@ export default function SectionAccordion({
           {complete && <CircleCheck aria-hidden weight="fill" className="size-4" />}
           {status}
         </span>
-        <span aria-hidden className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border border-line-strong text-ink-2">
+        <span aria-hidden className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border border-line-strong text-ink-2 transition-transform duration-300 ease-glide group-data-[state=open]:rotate-180">
           <Plus className="size-3.5 group-data-[state=open]:hidden" />
           <Minus className="hidden size-3.5 group-data-[state=open]:block" />
         </span>
       </CollapsibleTrigger>
       {/* forceMount keeps closed sections in the DOM so the error summary can find every field.
-          Why the class: with forceMount Radix never sets `hidden`, so a closed section is hidden here. */}
+          Why the class: with forceMount Radix never sets `hidden`, so a closed section is hidden here.
+          Opening switches it from hidden to shown, which plays the short fade-down (T17). */}
       <CollapsibleContent
         forceMount
         id={`section-${section.id}-body`}
-        className="px-5 pt-1 pb-7 data-[state=closed]:hidden sm:pr-7 sm:pl-[4.75rem]"
+        className="px-5 pt-1 pb-7 data-[state=closed]:hidden data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-1 sm:pr-7 sm:pl-[4.75rem]"
       >
         <FieldGroup className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
           {fields.map((f) => (

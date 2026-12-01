@@ -87,6 +87,9 @@
   --breakpoint-md: 900px;
   --breakpoint-lg: 1200px;
   --breakpoint-xl: 1440px;
+
+  /* T17 motion curve for every entrance, slide and count: fast out, soft landing (ease-glide). */
+  --ease-glide: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
@@ -224,6 +227,78 @@
 @utility animate-rise {
   animation: rise 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
   animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* --- T17 motion. Each entrance below plays once, uses the ease-glide curve, and becomes an instant
+   change under the reduced-motion rule above. --motion-delay sets an element's own start time. --- */
+
+/* A bar that draws in from its left edge (home review line, result score track, hero underline). */
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+}
+@utility animate-grow-x {
+  transform-origin: left center;
+  animation: grow-x 800ms var(--ease-glide) var(--motion-delay, 240ms) backwards;
+}
+
+/* A positioned mark slides out from the start of its scale. The keyframe sets only the start, so
+   the end is the element's own `left`; a later change of `left` is left to its transition. */
+@keyframes from-start {
+  from { left: 0%; }
+}
+@utility animate-from-start {
+  animation: from-start 800ms var(--ease-glide) var(--motion-delay, 240ms) backwards;
+}
+
+/* The same for a fill that grows to its own `width` (result score fill). */
+@keyframes fill-in {
+  from { width: 0%; }
+}
+@utility animate-fill-in {
+  animation: fill-in 800ms var(--ease-glide) var(--motion-delay, 240ms) backwards;
+}
+
+/* Plain fade, for a mark that should appear once others have moved. */
+@keyframes fade {
+  from { opacity: 0; }
+}
+@utility animate-fade {
+  animation: fade 480ms var(--ease-glide) var(--motion-delay, 0ms) backwards;
+}
+
+/* A new chat entry: a short, small rise so a long conversation never feels slow. */
+@keyframes entry-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@utility animate-entry-in {
+  animation: entry-in 280ms var(--ease-glide) backwards;
+}
+
+/* Scroll reveal (Reveal.jsx). Only script sets data-reveal, so without it everything is visible. */
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+[data-reveal="waiting"] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+[data-reveal="shown"] {
+  animation: reveal 720ms var(--ease-glide) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+/* Entrances inside a block that is still waiting start when the block is revealed, not unseen
+   before it (the home review line on phones, where it sits below the first screen). */
+[data-reveal="waiting"] * {
+  animation-play-state: paused;
+}
+/* Printing or saving as PDF shows every block, revealed or not. */
+@media print {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
 }
 
 /* Three dots that pulse while the assistant writes a reply. */

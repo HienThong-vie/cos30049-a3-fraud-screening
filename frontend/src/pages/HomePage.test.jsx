@@ -1,10 +1,11 @@
 /**
- * Home page tests (T16, FR006, FR009, NFR004, OOS03): the figures come from the mocked API
- * responses, scoring an example posts its synthetic application and opens the result with the
- * draft kept for the budget switch, a scoring failure offers Retry, and a question asked here
- * starts the shared conversation and moves to the Assistant page.
+ * Home page tests (T16, T17, FR005, FR006, FR009, NFR004, OOS03): the figures come from the
+ * mocked API responses, the review line shows each budget's threshold from the model card,
+ * scoring an example posts its synthetic application and opens the result with the draft kept
+ * for the budget switch, a scoring failure offers Retry, and the page has no chat box of its
+ * own (the assistant lives in the navigation and the Ask bar).
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,7 +27,10 @@ vi.mock('../api/predict.js', () => ({ predict: vi.fn() }));
 
 const model = {
   headline_budget: 0.05,
-  budgets: [{ label: '5% FPR budget', fpr_budget: 0.05, threshold: 0.3008, pr_auc: 0.2127, fraud_cases: 702, tp: 359 }],
+  budgets: [
+    { label: '1% FPR budget', fpr_budget: 0.01, threshold: 0.5675, pr_auc: 0.2127, fraud_cases: 702, tp: 153 },
+    { label: '5% FPR budget', fpr_budget: 0.05, threshold: 0.3008, pr_auc: 0.2127, fraud_cases: 702, tp: 359 },
+  ],
 };
 const monthly = {
   dev_months: [0, 5],
@@ -113,19 +117,33 @@ describe('Home page', () => {
     expect(await screen.findByTestId('landing')).toHaveTextContent('/result Below review threshold');
   });
 
-  it('starts a conversation from a quick question and moves to the Assistant page', async () => {
+  it('shows the review threshold of each budget from the model card', async () => {
     const user = userEvent.setup();
-    const chat = setup();
-    await user.click(screen.getByRole('button', { name: 'What does this tool not do?' }));
-    expect(chat.ask).toHaveBeenCalledWith('What does this tool not do?');
-    expect(await screen.findByTestId('landing')).toHaveTextContent('/assistant');
+    setup();
+    const panel = await screen.findByRole('complementary', { name: 'One score, one line' });
+    // Default is the headline budget; the stricter budget is listed second.
+    expect(within(panel).getByRole('img', { name: /split at the review threshold 0\.301 \(5% FPR budget\)/ })).toBeInTheDocument();
+    expect(within(panel).getByRole('status')).toHaveTextContent('this budget found 359 of 702 fraud cases');
+    await user.click(within(panel).getByRole('radio', { name: '1% FPR' }));
+    expect(within(panel).getByRole('img', { name: /split at the review threshold 0\.568 \(1% FPR budget\)/ })).toBeInTheDocument();
+    expect(within(panel).getByRole('status')).toHaveTextContent('this budget found 153 of 702 fraud cases');
+    expect(predict).not.toHaveBeenCalled();
   });
 
-  it('sends a typed question to the assistant', async () => {
+  it('shows a notice with Retry when the thresholds cannot be loaded', async () => {
     const user = userEvent.setup();
-    const chat = setup();
-    await user.type(screen.getByLabelText('Your question'), 'What is a money mule account?{Enter}');
-    await waitFor(() => expect(chat.ask).toHaveBeenCalledWith('What is a money mule account?'));
+    vi.mocked(getModelCard).mockRejectedValueOnce(networkError).mockResolvedValueOnce(model);
+    setup();
+    await user.click(await screen.findByRole('button', { name: 'Retry: load the review thresholds' }));
+    expect(await screen.findByRole('img', { name: /review threshold 0\.301/ })).toBeInTheDocument();
+  });
+
+  it('has no chat box of its own: the assistant is in the navigation and the Ask bar (T17)', async () => {
+    setup();
+    await screen.findByText('1,000');
+    expect(screen.queryByLabelText('Your question')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Ask the assistant' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'What does this tool not do?' })).not.toBeInTheDocument();
   });
 
   it('never names age, income or employment as a reason (OOS07)', async () => {
