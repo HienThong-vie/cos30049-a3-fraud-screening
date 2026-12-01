@@ -8,7 +8,9 @@
  * suggested questions, the conversation as a polite live log, a pending reply with elapsed
  * seconds and Cancel, errors with Retry, and the composer. When a result is given, its
  * five-field summary is sent as context; otherwise "Ask about my last result" sends the latest
- * history id. Form values are never sent.
+ * history id. Form values are never sent. The composer also takes one attached file (T18): while
+ * it uploads the log shows the percentage, then "Reading and scoring the file", with Cancel, and
+ * the answer is a file analysis card.
  */
 import { useEffect, useRef, useState } from 'react';
 
@@ -139,9 +141,10 @@ function ResultChip({ result, onClear }) {
  * @returns {JSX.Element} The conversation.
  */
 export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'drawer', onClearResult }) {
-  const { messages, busy, startedAt, ask, retry, cancel } = chat;
+  const { messages, busy, startedAt, upload, ask, analyze, retry, cancel } = chat;
   const slow = useSlowFlag(busy);
   const logRef = useRef(null);
+  const composerRef = useRef(null);
   const endRef = useRef(null);
   const [lastError, setLastError] = useState(null);
   const context = buildChatContext(result);
@@ -162,7 +165,13 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
   }, [messages, busy, isPage]);
 
   /** Ask a question, attaching the result's summary when there is one. */
-  const send = (text) => ask(text, context ? { context } : {});
+  const send = (text, file) => {
+    if (file) return analyze(file, text, { fprBudget: context?.fpr_budget ?? 0.05 });
+    return ask(text, context ? { context } : {});
+  };
+
+  /** Open the composer's file picker (used by "Attach another file"). */
+  const attachAnother = () => composerRef.current?.querySelector('input[type="file"]')?.click();
 
   /** Ask about the newest history item by id; the service reads the stored summary. */
   const askLast = async () => {
@@ -252,14 +261,31 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
               <span key={d} className="animate-typing size-1.5 rounded-full bg-foreground" style={{ animationDelay: `${d * 160}ms` }} />
             ))}
           </span>
-          <span>Thinking…</span>
+          <span>{upload ? (upload.phase === 'uploading' ? 'Uploading file' : 'Reading and scoring the file…') : 'Thinking…'}</span>
+          {upload?.phase === 'uploading' && <span aria-hidden className="font-mono tabular-nums">{upload.percent}%</span>}
           {startedAt && <span className="text-muted-foreground"><Elapsed since={startedAt} /></span>}
           <Button variant="ghost" size="xs" className="ml-auto" onClick={cancel}>
             <X data-icon="inline-start" aria-hidden />
             Cancel
           </Button>
         </p>
-        {(slow || modelMode) && (
+        {upload && (
+          <>
+            <span
+              role="progressbar"
+              aria-label="Upload progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={upload.phase === 'uploading' ? upload.percent : 100}
+              className="block h-1 w-full max-w-xs overflow-hidden rounded-full bg-line-strong"
+            >
+              <span className="block h-full bg-foreground transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${upload.phase === 'uploading' ? upload.percent : 100}%` }} />
+            </span>
+            {/* Why: a separate status that changes only twice, so a screen reader is not flooded by every percent. */}
+            <span role="status" className="sr-only">{upload.phase === 'uploading' ? 'Uploading the file' : 'Reading and scoring the file'}</span>
+          </>
+        )}
+        {!upload && (slow || modelMode) && (
           <p className="text-xs text-muted-foreground">
             {modelMode
               ? 'The model is writing a reply. This usually takes 20 to 60 seconds.'
@@ -291,7 +317,7 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
       {/* Each entry rises in once when it is added (T17); re-renders do not replay it. */}
       {messages.map((m) => (
         <div key={m.id} className="animate-entry-in">
-          <ChatMessage message={m} onRetry={retry} disabled={busy} />
+          <ChatMessage message={m} onRetry={retry} disabled={busy} onAsk={ask} onAttachAnother={attachAnother} />
         </div>
       ))}
       {pending}
@@ -300,6 +326,7 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
   );
 
   const composer = (
+    <div ref={composerRef}>
     <ChatInput
       id={isInline ? 'result-question' : undefined}
       onSend={send}
@@ -307,6 +334,7 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
       autoFocus={!isInline}
       placeholder={isInline ? 'Ask anything about this result' : undefined}
     />
+    </div>
   );
 
   if (isPage) {

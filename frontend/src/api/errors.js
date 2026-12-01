@@ -9,7 +9,7 @@
  * @property {string} message Safe, field-specific text from the service.
  *
  * @typedef {object} UiError
- * @property {'validation'|'model_unavailable'|'server'|'network'|'timeout'|'unknown'} kind Error family.
+ * @property {'validation'|'file_too_large'|'unsupported_file'|'file_unreadable'|'model_unavailable'|'server'|'network'|'timeout'|'unknown'} kind Error family.
  * @property {number|null} status HTTP status, when there was a response.
  * @property {string} message Short text safe to show to a user.
  * @property {ApiIssue[]} issues Per-field issues (only for `validation`).
@@ -51,6 +51,18 @@ export function normalizeError(err) {
   // one means nothing behind the proxy replied: treat it as unreachable, not as a server fault.
   if (status >= 500 && !(data && typeof data === 'object' && 'detail' in data)) {
     return { kind: 'network', status, message: 'The service could not be reached.', issues: [] };
+  }
+  if (status === 413) {
+    return { kind: 'file_too_large', status, message: 'The file is larger than the service accepts.', issues: [] };
+  }
+  if (status === 415) {
+    return { kind: 'unsupported_file', status, message: 'The service cannot read this type of file.', issues: [] };
+  }
+  // Why: a 422 located on the upload field means the file itself cannot be read (empty,
+  // encrypted, damaged); the server text says which, so show it.
+  const fileIssue = status === 422 && Array.isArray(data?.detail) ? data.detail.find((d) => d?.loc?.[1] === 'file') : null;
+  if (fileIssue) {
+    return { kind: 'file_unreadable', status, message: String(fileIssue.msg ?? 'The file could not be read.'), issues: [] };
   }
   if (status === 422 && Array.isArray(data?.detail)) {
     const issues = data.detail.map((d) => ({

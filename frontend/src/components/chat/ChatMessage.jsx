@@ -2,10 +2,14 @@
  * One entry in the assistant conversation (K09, T16, NFR005): the analyst's question in a warm
  * bubble on the right, an answer as plain document text on the left with its source ("Prepared
  * answer" or "FraudLM model answer"), note and disclaimer, an error with Retry, or a cancelled
- * question with "Ask again". Text is rendered as plain text, never HTML.
+ * question with "Ask again", a user message with its attached file (T18), or a file analysis card.
+ * Text is rendered as plain text, never HTML.
  */
+import { formatBytes } from '../../utils/fileTypes.js';
 import { Bot, FileText, RotateCw } from '../icons.js';
 import { Button } from '../ui/button.jsx';
+import FileAnalysisCard from './FileAnalysisCard.jsx';
+import FileTypeIcon from './file/FileTypeIcon.jsx';
 
 /** Safe copy per normalised error kind. */
 const ERROR_COPY = {
@@ -14,6 +18,9 @@ const ERROR_COPY = {
   model_unavailable: 'The answer service is not available right now. Try again shortly.',
   server: 'The service had an unexpected problem. Try again.',
   unknown: 'The question did not go through. Try again.',
+  file_too_large: 'The file is larger than the service accepts. Attach a smaller file, or try again.',
+  unsupported_file: 'The service cannot read this type of file. Attach a PDF, CSV, Excel, Word, text, JSON or PowerPoint file.',
+  file_unreadable: 'The file could not be read. Check that it is not empty, encrypted or damaged, then try again.',
 };
 
 /** Label and icon per reply source. Unknown sources are shown as prepared answers. */
@@ -40,17 +47,37 @@ export function AssistantMark() {
  * @param {object} props.message A message from useChat.
  * @param {(id: string) => void} props.onRetry Resends a failed or cancelled question.
  * @param {boolean} props.disabled True while another request runs.
+ * @param {(question: string, extra: {context: object}) => void} [props.onAsk] Asks a follow-up (file rows).
+ * @param {() => void} [props.onAttachAnother] Opens the composer's file picker.
  * @returns {JSX.Element} The entry.
  */
-export default function ChatMessage({ message, onRetry, disabled }) {
+export default function ChatMessage({ message, onRetry, disabled, onAsk, onAttachAnother }) {
+  if (message.role === 'file-analysis') {
+    return (
+      <div className="flex gap-3">
+        <AssistantMark />
+        <FileAnalysisCard analysis={message.analysis} onAsk={onAsk} onAttachAnother={onAttachAnother} disabled={disabled} />
+      </div>
+    );
+  }
+
   if (message.role === 'user') {
     return (
       <div className="flex justify-end">
         <div className="flex max-w-[85%] flex-col items-end gap-1">
           <p className="sr-only">You</p>
-          <p className="rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-[0.9375rem] leading-6 whitespace-pre-wrap text-foreground">
-            {message.text}
-          </p>
+          {message.attachment && (
+            <p className="flex max-w-full items-center gap-2 rounded-xl border bg-card px-3 py-1.5 text-xs">
+              <FileTypeIcon name={message.attachment.name} className="size-4 shrink-0" />
+              <span className="truncate font-medium">{message.attachment.name}</span>
+              <span className="font-mono text-muted-foreground">{formatBytes(message.attachment.size)}</span>
+            </p>
+          )}
+          {message.text && (
+            <p className="rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-[0.9375rem] leading-6 whitespace-pre-wrap text-foreground">
+              {message.text}
+            </p>
+          )}
         </div>
       </div>
     );
@@ -72,23 +99,24 @@ export default function ChatMessage({ message, onRetry, disabled }) {
   if (message.role === 'error') {
     const { error } = message;
     const issues = error.kind === 'validation' ? error.issues : [];
+    const isFile = message.request?.kind === 'file';
     return (
       <div className="flex gap-3">
         <AssistantMark />
         <div role="alert" className="flex min-w-0 flex-1 flex-col gap-1 rounded-lg border border-error-border bg-error-bg px-4 py-3 text-ui text-error-fg">
-          <p className="font-semibold">{error.kind === 'validation' ? 'The question was not accepted' : 'No answer received'}</p>
+          <p className="font-semibold">{isFile ? 'The file was not analysed' : error.kind === 'validation' ? 'The question was not accepted' : 'No answer received'}</p>
           {issues.length > 0 ? (
             <ul className="list-disc pl-4">
               {issues.map((i) => <li key={`${i.field}-${i.message}`}>{i.field ? `${i.field}: ` : ''}{i.message}</li>)}
             </ul>
           ) : (
-            <p>{ERROR_COPY[error.kind] ?? ERROR_COPY.unknown}</p>
+            <p>{isFile && error.kind === 'file_unreadable' ? error.message : (ERROR_COPY[error.kind] ?? ERROR_COPY.unknown)}</p>
           )}
-          {error.kind === 'validation' && (
+          {error.kind === 'validation' && !isFile && (
             <p>Shorten or reword the question (500 characters at most, plain text) and send it again.</p>
           )}
           {/* Why: a rejected question fails again unchanged, so only transient errors offer Retry. */}
-          {error.kind !== 'validation' && (
+          {(error.kind !== 'validation' || isFile) && (
             <Button variant="outline" size="xs" className="mt-1 self-start" disabled={disabled} onClick={() => onRetry(message.id)}>
               <RotateCw data-icon="inline-start" aria-hidden />
               Retry

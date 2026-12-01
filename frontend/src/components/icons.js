@@ -54,3 +54,12 @@ export { WarningIcon as TriangleAlert } from '@phosphor-icons/react/dist/csr/War
 export { WarningCircleIcon as CircleAlert } from '@phosphor-icons/react/dist/csr/WarningCircle';
 export { XIcon as X } from '@phosphor-icons/react/dist/csr/X';
 export { XIcon } from '@phosphor-icons/react/dist/csr/X';
+export { PaperclipIcon as Paperclip } from '@phosphor-icons/react/dist/csr/Paperclip';
+export { FileCsvIcon as FileCsv } from '@phosphor-icons/react/dist/csr/FileCsv';
+export { FilePdfIcon as FilePdf } from '@phosphor-icons/react/dist/csr/FilePdf';
+export { FileXlsIcon as FileXls } from '@phosphor-icons/react/dist/csr/FileXls';
+export { FileDocIcon as FileDoc } from '@phosphor-icons/react/dist/csr/FileDoc';
+export { FilePptIcon as FilePpt } from '@phosphor-icons/react/dist/csr/FilePpt';
+export { FileTxtIcon as FileTxt } from '@phosphor-icons/react/dist/csr/FileTxt';
+export { FileJsIcon as FileJson } from '@phosphor-icons/react/dist/csr/FileJs';
+export { ListChecksIcon as ListChecks } from '@phosphor-icons/react/dist/csr/ListChecks';
