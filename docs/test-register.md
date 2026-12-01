@@ -48,8 +48,8 @@ Back end: `.venv\Scripts\python -m pytest -q` in `backend` gave 39 passed (snaps
 | FR006 overview S01 | TC-UI-04+, TC-UI-05- (stats down) | T13, H04a |
 | FR007 four interactive charts | TC-UI-10 to TC-UI-13+, TC-UI-14- (empty chart) | T03, T04, T05, T11 |
 | FR008 filter and Reset | TC-UI-15+, TC-API-22-, TC-UI-16 (no reload, network log) | T04 |
-| FR009 predict plus documented GET | TC-API-01..09, TC-API-20, 30, 31, TC-API-50, 51, 55, 56 (file analysis), TC-DOC-01+ | K03, H04a, H04b, H12 |
-| FR010, NFR007 five states | TC-UI-20 to TC-UI-24 (section 4), TC-API-52-, TC-API-53- (file errors) | K08, T08, H12 |
+| FR009 predict plus documented GET | TC-FE-31, TC-API-01..09, TC-API-20, 30, 31, TC-API-50, 51, 55, 56 (file analysis), TC-DOC-01+ | K03, H04a, H04b, H12 |
+| FR010, NFR007 five states | TC-UI-20 to TC-UI-24 (section 4), TC-API-52-, TC-API-53- (file errors), TC-FE-33-, TC-UI-70 | K08, T08, H12, T18 |
 | NFR001 timing | TC-PERF-01, TC-PERF-03 (file analysis) (section 3) | P05, H12 |
 | NFR004 nothing stored, notice | TC-PRIV-01 to 05 (section 3), TC-UI-30+ | H04b, P02, H12 |
 | NFR005 keyboard, labels, contrast | TC-UI-40+ keyboard, TC-UI-41+ labels, TC-UI-42+ contrast 4.5:1, TC-UI-43- axe violations | T08, P04 |
@@ -127,6 +127,13 @@ H02 invalid cases live in `backend/tests/fixtures/` (merged).
 | TC-FE-11 | FR010 | Vitest - | API error normaliser: 422, 404, 503, 500, timeout, network down | K08 | Pass 17/11 `errors.test.js`, `errors.edge.test.js`, `ErrorNotice.test.jsx` |
 | TC-FE-20 | FR004 | Vitest + | Result view shows API values unchanged | K08 | Pass 17/11 `ResultPage.test.jsx` |
 | TC-FE-21 | FR004 | Vitest - | Missing fields in response give a safe fallback | K08 | Pass 17/11 `ResultPage.test.jsx` (API label shown as returned; empty state without state) |
+| TC-FE-30 | FR001, NFR005 | Vitest +/- | Attach a file: labelled paperclip button, real file input, chip and remove, drag-drop; type and size refused on the client with the limit from `GET /api/files/formats` | T18 | Pass 01/12 `FileAnalysis.test.jsx` (4 tests), `api/files.test.js` "checks type, emptiness and size" |
+| TC-FE-31 | FR003, FR009 | Vitest + | Multipart POST with `FormData` and the multipart header (the client defaults to JSON); file, budget and question sent; empty question left out; upload progress reported | T18 | Pass 01/12 `api/files.test.js` (3 tests), `FileAnalysis.test.jsx` "sends the typed question with the file" |
+| TC-FE-32 | FR004, FR005, OOS03, OOS07 | Vitest + | File alone sent with Enter; card shows summary and source, counts by label, scored rows, common factors, signals, review steps, ignored columns, notice and disclaimer; empty state with "Attach another file" | T18 | Pass 01/12 `FileAnalysis.test.jsx` (2 tests) |
+| TC-FE-33 | FR010, NFR007 | Vitest - | Upload progress then reading, Cancel; 413, 415, 422 on the file (server text), 503, network and timeout each shown with Retry; error normaliser maps 413/415/422-file and keeps other kinds | T18 | Pass 01/12 `FileAnalysis.test.jsx` (3 tests incl. `it.each`), `api/files.test.js` (2 tests) |
+| TC-FE-34 | FR005, NFR004 | Vitest + | "Ask about this row" sends the row's full model score, threshold, budget, label and factors as chat context; no History entry | T18 | Pass 01/12 `FileAnalysis.test.jsx` |
+| TC-FE-35 | NFR004 | Vitest + | CSV export holds row, where, model score, label and factors only (no input values), formula-like cells quoted; nothing written to local or session storage | T18 | Pass 01/12 `FileAnalysis.test.jsx`, `api/files.test.js` "quotes formula-like cells in the export" |
+| TC-UI-70 | FR010, NFR005, NFR006 | browser (Playwright) +/- | Attach each of the 7 samples in `docs/samples/` on the Assistant page, 2 in the drawer and the XLSX beside a result, at 1440, 768 and 360 px with reduced motion; focus stays in the composer | T18, H12 | Pass 01/12: 30 uploads, all 200 with a card, overflow none, axe 0 violations, 0 console errors (`.wt/_pw/files-t18.cjs`; `.a3/evidence/H12-T18/`) |
 | TC-UI-01 | FR001 | manual browser + | Sample case filled, submitted | K07 | Pass 17/11 .a3/evidence/P03/S03-success-*.png |
 | TC-UI-03 | FR005 | manual browser + | Factor chart and review notice shown | T11 | Pass 17/11 `.a3/evidence/T05-T11/result-factors-*.png`, `result-factors-table-1440.png`; Vitest `ResultPage.test.jsx`; E2E `.a3/evidence/K10/e2e.txt` |
 | TC-UI-04, 05 | FR006 | manual browser +/- | Overview with data; with stats endpoint down | T13, T08 | Pass 17/11 (04: `.a3/evidence/T08/overview-*.png`, `.a3/evidence/P04/overview-*.png`, Vitest `OverviewPage.test.jsx`; 05: `.a3/evidence/T08/down-overview-360.png`) |
