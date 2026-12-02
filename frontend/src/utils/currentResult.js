@@ -13,10 +13,12 @@ let current = null;
 let last = null;
 const listeners = new Set();
 
+/** Tell every subscriber that a holder changed. */
 function emit() {
   listeners.forEach((fn) => fn());
 }
 
+/** Add a listener for both hooks; returns the unsubscribe function. */
 function subscribe(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);

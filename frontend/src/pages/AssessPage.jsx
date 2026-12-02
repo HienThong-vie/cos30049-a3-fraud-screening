@@ -172,6 +172,7 @@ export default function AssessPage() {
     return [...items, ...summary.general.map((text) => ({ name: null, text }))];
   }, [summary, fields, errors, sectionOf, form.errors]);
 
+  // Filled-in count per section, shown in the section nav.
   const doneBySection = (id) => countFilled(fields.filter((f) => f.section === id), form.values, form.notRecorded);
 
   const nav = sections.map((s) => {

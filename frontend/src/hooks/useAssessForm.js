@@ -9,7 +9,7 @@ import { clearDraft, getDraft, setDraft } from '../utils/draftStore.js';
 import { validateAll, validateField } from '../utils/validation.js';
 
 /** Copy of `map` with `name` set to `msg`, or removed when there is no message. */
-function withoutKey(map, name, msg) {
+function withMessage(map, name, msg) {
   const next = { ...map };
   if (msg) next[name] = msg;
   else delete next[name];
@@ -40,14 +40,14 @@ export default function useAssessForm(fields) {
       const f = byName[name];
       if (!f) return;
       const msg = validateField(f, raw, nr);
-      setErrors((prev) => withoutKey(prev, name, msg));
+      setErrors((prev) => withMessage(prev, name, msg));
     },
     [byName],
   );
 
   /** Drop the service message for a field once the user edits it. */
   const clearServerError = useCallback((name) => {
-    setServerErrors((prev) => (prev[name] ? withoutKey(prev, name) : prev));
+    setServerErrors((prev) => (prev[name] ? withMessage(prev, name) : prev));
   }, []);
 
   /** Store a new raw value and re-validate it if it already shows an error. */
@@ -67,7 +67,7 @@ export default function useAssessForm(fields) {
     (name, checked) => {
       setNotRecordedState((n) => ({ ...n, [name]: checked }));
       clearServerError(name);
-      setErrors((prev) => (prev[name] ? withoutKey(prev, name) : prev));
+      setErrors((prev) => (prev[name] ? withMessage(prev, name) : prev));
     },
     [clearServerError],
   );
