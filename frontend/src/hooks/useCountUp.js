@@ -9,14 +9,10 @@ import { useEffect, useRef, useState } from 'react';
 import useMotionAllowed, { easeOutExpo } from './useMotion.js';
 
 /**
- * @param {number|null|undefined} target The value to show; null or a non-number is returned as is.
- * @param {object} [options]
- * @param {number} [options.duration] Length of each count in ms.
- * @param {number} [options.delay] Wait before the first count only, to line up with a CSS entrance.
- * @param {boolean} [options.active] False holds the figure at its start until it is in view.
- * @param {boolean} [options.fromZero] False shows the first value as is and counts only later
- *   changes, for a setting such as a threshold that should not look as if it moved on arrival.
- * @returns {number|null|undefined} The value to draw on this frame.
+ * Returns the value to draw on this frame; a null or non-number `target` is returned as is.
+ * `delay` applies to the first count only (to line up with a CSS entrance), `active` false holds
+ * the figure at its start until it is in view, and `fromZero` false shows the first value as is
+ * and counts only later changes (a threshold should not look as if it moved on arrival).
  */
 export default function useCountUp(target, { duration = 800, delay = 0, active = true, fromZero = true } = {}) {
   const animate = useMotionAllowed() && Number.isFinite(target);

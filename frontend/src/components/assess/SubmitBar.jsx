@@ -10,17 +10,7 @@ import { FieldLegend, FieldSet } from '../ui/field.jsx';
 import { Spinner } from '../ui/spinner.jsx';
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group.jsx';
 
-/**
- * @param {object} props
- * @param {number} props.budget Current FPR budget (0.05 or 0.01).
- * @param {(b: number) => void} props.onBudget Budget change handler.
- * @param {boolean} props.submitting True while the request runs.
- * @param {boolean} props.slow True once the request has run longer than 3 s.
- * @param {() => void} props.onClear Clear the form.
- * @param {number} props.filled Fields answered.
- * @param {number} props.total Total fields.
- * @returns {JSX.Element} The bar.
- */
+/** `slow` is true once the request has run longer than 3 s. */
 export default function SubmitBar({ budget, onBudget, submitting, slow, onClear, filled, total }) {
   let status = `${filled} of ${total} filled. The result supports your review; you make the decision.`;
   if (submitting) status = slow ? 'Still working. The service is slower than usual…' : 'Scoring… usually under 3 seconds.';

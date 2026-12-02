@@ -6,11 +6,7 @@ import { DatabaseZap, UserRoundCheck } from '@/components/icons.js';
 
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert.jsx';
 
-/**
- * @param {object} props
- * @param {string} [props.notice] Notice string from the PredictResponse.
- * @returns {JSX.Element} Two notices.
- */
+/** Two notices; `notice` is the PredictResponse notice string, with a default text. */
 export default function ResultNotices({ notice }) {
   return (
     <div className="flex flex-col gap-3">

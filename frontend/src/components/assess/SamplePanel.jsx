@@ -6,14 +6,7 @@
 import { cn } from '@/lib/utils';
 import { CircleCheck } from '../icons.js';
 
-/**
- * @param {object} props
- * @param {number} props.filled Fields answered.
- * @param {number} props.total Total fields.
- * @param {Array<{id: string, title: string, status: string, bad: boolean, complete: boolean}>} props.nav Section links.
- * @param {(id: string) => void} props.onNav Open and scroll to a section.
- * @returns {JSX.Element} The panel.
- */
+/** `nav` items are `{id, title, status, bad, complete}`; `onNav(id)` opens and scrolls to a section. */
 export default function SamplePanel({ filled, total, nav, onNav }) {
   const pct = total ? Math.round((filled / total) * 100) : 0;
   return (

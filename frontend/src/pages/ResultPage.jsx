@@ -34,11 +34,7 @@ import { buildApplication } from '../utils/formModel.js';
 /** Page title shared by the empty and the filled page. */
 const TITLE = 'Screening result';
 
-/**
- * Empty state for a direct visit or refresh (S05.7).
- *
- * @returns {JSX.Element} Message plus a link to the form.
- */
+/** Empty state for a direct visit or refresh (S05.7): a message plus a link to the form. */
 function NoResult() {
   return (
     <div className="flex flex-col gap-8 pt-4 sm:pt-8">
@@ -67,9 +63,6 @@ function NoResult() {
 /**
  * The assistant beside the result, answering with this result's summary as context. Only shown
  * inside the app shell, which owns the conversation.
- *
- * @param {{result: object}} props The open result.
- * @returns {JSX.Element|null} The panel.
  */
 function AskAboutResult({ result }) {
   const assistant = useAssistant();
@@ -90,9 +83,7 @@ function AskAboutResult({ result }) {
   );
 }
 
-/**
- * @returns {JSX.Element} The result page.
- */
+/** The result page. */
 export default function ResultPage() {
   const { id } = useParams();
   const location = useLocation();

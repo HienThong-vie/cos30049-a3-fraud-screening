@@ -8,14 +8,7 @@ import { EXAMPLES } from '../../data/examples.js';
 import { Field, FieldLabel } from '../ui/field.jsx';
 import { NativeSelect, NativeSelectOption } from '../ui/native-select.jsx';
 
-/**
- * @param {object} props
- * @param {Array<{id: string, purpose: string}>} props.samples All reference cases, for the select.
- * @param {(id: string) => void} props.onSample Load a sample by id.
- * @param {string|null} props.loaded Id of the sample loaded last, shown as selected.
- * @param {boolean} props.disabled Disable while a request runs.
- * @returns {JSX.Element} The block.
- */
+/** `samples` are all reference cases (for the select); `loaded` is the id loaded last. */
 export default function ExampleBar({ samples, onSample, loaded, disabled }) {
   return (
     <section aria-labelledby="examples-heading" className="flex flex-col gap-4 rounded-2xl border bg-card p-5 sm:p-6">

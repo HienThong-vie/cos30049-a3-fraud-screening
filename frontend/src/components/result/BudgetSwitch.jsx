@@ -5,14 +5,7 @@
 import { FieldDescription, FieldLegend, FieldSet } from '../ui/field.jsx';
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group.jsx';
 
-/**
- * @param {object} props
- * @param {number} props.value Current budget (0.05 or 0.01).
- * @param {(b: number) => void} props.onChange Called with the new budget.
- * @param {boolean} props.busy True while a re-score runs; the switch is disabled.
- * @param {boolean} props.unavailable True when no draft is in memory, so re-scoring is impossible.
- * @returns {JSX.Element} The budget choice.
- */
+/** `busy` disables the switch during a re-score; `unavailable` means no draft is in memory. */
 export default function BudgetSwitch({ value, onChange, busy, unavailable }) {
   let note = 'Re-scores the same entries. The re-score is not added to history.';
   if (busy) note = 'Updating…';

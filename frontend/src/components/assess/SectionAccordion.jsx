@@ -10,21 +10,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/colla
 import { FieldGroup } from '../ui/field.jsx';
 import FieldControl from './FieldControl.jsx';
 
-/**
- * @param {object} props
- * @param {{id: string, title: string, description?: string}} props.section Section from the schema.
- * @param {number} props.index Position of the section, shown as "01", "02"…
- * @param {object[]} props.fields Fields in this section.
- * @param {boolean} props.expanded Whether the section is open.
- * @param {(open: boolean) => void} props.onToggle Open/close handler.
- * @param {Record<string, string>} props.values Raw values.
- * @param {Record<string, boolean>} props.notRecorded Not-recorded flags.
- * @param {Record<string, string>} props.errors Messages by field name (client and server merged).
- * @param {number} props.done Fields answered in this section.
- * @param {boolean} props.disabled Disable inputs while a request runs.
- * @param {object} props.handlers onChange, onBlur, onNotRecorded.
- * @returns {JSX.Element} The section.
- */
+/** `errors` merges client and server messages by field name; `done` counts answered fields; `handlers` are onChange, onBlur, onNotRecorded. */
 export default function SectionAccordion({
   section, index, fields, expanded, onToggle, values, notRecorded, errors, done, disabled, handlers,
 }) {

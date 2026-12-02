@@ -10,10 +10,7 @@ import LabelBadge from '../LabelBadge.jsx';
 import { Badge } from '../ui/badge.jsx';
 import { Button } from '../ui/button.jsx';
 
-/**
- * @param {string} iso ISO timestamp.
- * @returns {string} Local HH:mm, or the raw text when unparsable.
- */
+/** Local HH:mm of an ISO timestamp, or the raw text when unparsable. */
 function timeOf(iso) {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
@@ -21,12 +18,7 @@ function timeOf(iso) {
     : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
-/**
- * @param {object} props
- * @param {object} props.item History item from the API.
- * @param {(id: string) => Promise<void>} props.onDelete Called after the user confirms.
- * @returns {JSX.Element} The list item.
- */
+/** One history item; `onDelete(id)` is called after the user confirms. */
 export default function HistoryItem({ item, onDelete }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);

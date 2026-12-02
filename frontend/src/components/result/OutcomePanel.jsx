@@ -13,16 +13,10 @@ import { cn } from '@/lib/utils';
 import CountUp from '../CountUp.jsx';
 import LabelBadge from '../LabelBadge.jsx';
 
-/**
- * @param {number} value A model score or threshold.
- * @returns {string} The value with 3 decimals.
- */
+/** A model score or threshold with 3 decimals. */
 const fmt3 = (value) => Number(value).toFixed(3);
 
-/**
- * @param {string} iso ISO timestamp from the API.
- * @returns {string} Local HH:mm, or the raw text when it cannot be parsed.
- */
+/** Local HH:mm of an ISO timestamp, or the raw text when it cannot be parsed. */
 function timeOf(iso) {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
@@ -39,9 +33,6 @@ const SLIDE = 'duration-800 ease-glide';
 /**
  * Horizontal scale from 0 to 1: a fill up to the model score ending in a dot, and an ink notch
  * labelled with the review threshold. Ochre when the label is "Needs review", grey otherwise.
- *
- * @param {{score: number, threshold: number, review: boolean}} props Values to draw.
- * @returns {JSX.Element} The scale.
  */
 function ScoreScale({ score, threshold, review }) {
   const pct = (x) => `${Math.min(1, Math.max(0, x)) * 100}%`;
@@ -89,9 +80,6 @@ function ScoreScale({ score, threshold, review }) {
 /**
  * One labelled figure (model score or threshold). It counts to its value with the scale's slide;
  * with fromZero false it appears as is and counts only when the value changes.
- *
- * @param {{label: string, value: number, testId: string, note?: string, accent?: boolean, fromZero?: boolean}} props Content.
- * @returns {JSX.Element} A term and its value.
  */
 function Figure({ label, value, testId, note, accent = false, fromZero = true }) {
   return (
@@ -105,13 +93,7 @@ function Figure({ label, value, testId, note, accent = false, fromZero = true })
   );
 }
 
-/**
- * @param {object} props
- * @param {object} props.result PredictResponse from the API.
- * @param {boolean} [props.updating] Dim the figures while a budget switch runs.
- * @param {import('react').ReactNode} [props.controls] Budget switch and its messages, shown at the foot.
- * @returns {JSX.Element} The panel.
- */
+/** `result` is the PredictResponse; `updating` dims it during a budget switch; `controls` sit at the foot. */
 export default function OutcomePanel({ result, updating = false, controls = null }) {
   const review = result.label === 'Needs review';
   const budgetPct = Math.round(result.fpr_budget * 100);

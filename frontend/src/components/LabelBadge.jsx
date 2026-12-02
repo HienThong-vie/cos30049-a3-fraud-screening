@@ -8,13 +8,7 @@ import { CircleMinus, Flag } from '@/components/icons.js';
 import { cn } from '@/lib/utils';
 import { Badge } from './ui/badge.jsx';
 
-/**
- * @param {object} props
- * @param {string} props.label The label exactly as the API returned it.
- * @param {'sm'|'lg'} [props.size] "lg" for the result headline.
- * @param {string} [props.className] Layout classes.
- * @returns {JSX.Element} The badge.
- */
+/** `label` is shown exactly as the API returned it; size "lg" is for the result headline. */
 export default function LabelBadge({ label, size = 'sm', className }) {
   const review = label === 'Needs review';
   const Icon = review ? Flag : CircleMinus;

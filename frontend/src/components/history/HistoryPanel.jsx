@@ -20,11 +20,7 @@ import HistoryItem from './HistoryItem.jsx';
 /** Notice tone per delete outcome. */
 const NOTICE_TONE = { success: ['default', CircleCheck], info: ['muted', Info], error: ['destructive', Info] };
 
-/**
- * @param {object} props
- * @param {() => void} [props.onNavigate] Called when a link inside the panel is used (closes the panel).
- * @returns {JSX.Element} The panel body.
- */
+/** `onNavigate` is called when a link inside the panel is used (closes the panel). */
 export default function HistoryPanel({ onNavigate }) {
   const { status, items, error, reload, remove } = useHistory();
   const [notice, setNotice] = useState(null);

@@ -19,19 +19,14 @@ import PageHeader from '../components/PageHeader.jsx';
 import samples from '../data/sampleApplications.json';
 import useAssessForm from '../hooks/useAssessForm.js';
 import useSchema from '../hooks/useSchema.js';
+import useSlowFlag from '../hooks/useSlowFlag.js';
 import useToast from '../hooks/useToast.js';
 import { Button } from '../components/ui/button.jsx';
 import { Skeleton } from '../components/ui/skeleton.jsx';
+import { countFilled } from '../utils/formModel.js';
 import { summaryText } from '../utils/validation.js';
 
-/** Milliseconds before the "still working" message replaces the normal busy text. */
-const SLOW_MS = 3000;
-
-/**
- * Loading placeholder shown while the schema is fetched.
- *
- * @returns {JSX.Element} Skeleton blocks shaped like the form.
- */
+/** Loading placeholder shown while the schema is fetched. */
 function FormSkeleton() {
   return (
     <div role="status" aria-busy="true" aria-label="Loading the form" className="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
@@ -43,9 +38,7 @@ function FormSkeleton() {
   );
 }
 
-/**
- * @returns {JSX.Element} The assess page.
- */
+/** The assess page. */
 export default function AssessPage() {
   const navigate = useNavigate();
   const toast = useToast();
@@ -57,7 +50,7 @@ export default function AssessPage() {
   const [open, setOpen] = useState({});
   const [summary, setSummary] = useState(null); // null | {title, general: string[]}
   const [submitting, setSubmitting] = useState(false);
-  const [slow, setSlow] = useState(false);
+  const slow = useSlowFlag(submitting);
   const [submitError, setSubmitError] = useState(null);
   const [announce, setAnnounce] = useState('');
   const [loaded, setLoaded] = useState(null);
@@ -75,13 +68,6 @@ export default function AssessPage() {
   useEffect(() => {
     if (summary) summaryRef.current?.focus();
   }, [summary]);
-
-  // Show the "still working" text only after SLOW_MS.
-  useEffect(() => {
-    if (!submitting) return undefined;
-    const t = setTimeout(() => setSlow(true), SLOW_MS);
-    return () => clearTimeout(t);
-  }, [submitting]);
 
   /** Open the section of a field and focus the field. */
   const jump = useCallback((name) => {
@@ -112,7 +98,6 @@ export default function AssessPage() {
   /** Send the form to the service. */
   const send = useCallback(async () => {
     setSubmitError(null);
-    setSlow(false);
     setSubmitting(true);
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -187,8 +172,7 @@ export default function AssessPage() {
     return [...items, ...summary.general.map((text) => ({ name: null, text }))];
   }, [summary, fields, errors, sectionOf, form.errors]);
 
-  const doneBySection = (id) => fields.filter((f) => f.section === id
-    && ((f.nullable && form.notRecorded[f.name]) || (form.values[f.name] ?? '').trim() !== '')).length;
+  const doneBySection = (id) => countFilled(fields.filter((f) => f.section === id), form.values, form.notRecorded);
 
   const nav = sections.map((s) => {
     const inSection = fields.filter((f) => f.section === s.id);

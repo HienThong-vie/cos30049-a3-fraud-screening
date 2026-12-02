@@ -7,12 +7,7 @@ import { ArrowDown, ArrowUp } from '@/components/icons.js';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card.jsx';
 
-/**
- * @param {object} props
- * @param {Array<{field: string, label: string, direction: string, contribution: number}>} props.factors Factors from the API.
- * @param {import('react').ReactNode} [props.chartSlot] Optional chart rendered in place of the list.
- * @returns {JSX.Element} The panel.
- */
+/** `factors` come from the API; `chartSlot`, when given, replaces the list. */
 export default function FactorsPanel({ factors, chartSlot = null }) {
   let body;
   // One presentation only: when the chart is shown it carries the text summary and the table view.

@@ -8,9 +8,7 @@ import { createContext, useContext } from 'react';
 /** Default value: a function that does nothing. */
 export const ToastContext = createContext(() => {});
 
-/**
- * @returns {(message: string, severity?: 'success'|'info'|'error') => void} Function that shows a toast.
- */
+/** Returns `show(message, severity?)` with severity 'success', 'info' or 'error'. */
 export default function useToast() {
   return useContext(ToastContext);
 }
