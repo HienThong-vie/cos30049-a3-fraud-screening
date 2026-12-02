@@ -1,13 +1,14 @@
 /**
  * Table of scored rows from a file analysis (T18, FR004, FR005): where the row sits in the file,
  * its model score in Geist Mono, the review label (icon and text), the top factors with arrows,
- * and "Ask about this row". Shows 10 rows first with "Show all"; the table scrolls inside its
+ * and one action button per row (`action`: label, icon, handler; "Ask about this row" in the
+ * assistant, "Open in form" on the Import tab). Shows 10 rows first with "Show all"; the table scrolls inside its
  * own frame so the page never scrolls sideways (NFR006).
  */
 import { useState } from 'react';
 
 import DataTable from '../../../charts/DataTable.jsx';
-import { ArrowDown, ArrowUp, Sparkle } from '../../icons.js';
+import { ArrowDown, ArrowUp } from '../../icons.js';
 import LabelBadge from '../../LabelBadge.jsx';
 import { Button } from '../../ui/button.jsx';
 
@@ -34,8 +35,11 @@ function RowFactors({ factors = [] }) {
   );
 }
 
-/** The table and its controls; `truncated` means the service scored more rows than it lists. */
-export default function RowsTable({ rows, truncated, onAsk, disabled }) {
+/**
+ * The table and its controls; `action` is `{label, Icon, onClick(row), ariaLabel?(where)}` (the
+ * accessible name defaults to "label: where"); `truncated` means the service scored more rows than it lists.
+ */
+export default function RowsTable({ rows, truncated, action, disabled }) {
   const [all, setAll] = useState(false);
   const shown = all ? rows : rows.slice(0, FIRST);
   return (
@@ -51,9 +55,9 @@ export default function RowsTable({ rows, truncated, onAsk, disabled }) {
             <span key="s" className="font-mono tabular-nums">{Number(r.score).toFixed(3)}</span>,
             <LabelBadge key="l" label={r.label} />,
             <RowFactors key="f" factors={r.factors} />,
-            <Button key="a" variant="outline" size="xs" disabled={disabled} onClick={() => onAsk(r)} aria-label={`Ask about ${r.where}`}>
-              <Sparkle data-icon="inline-start" aria-hidden />
-              Ask about this row
+            <Button key="a" variant="outline" size="xs" disabled={disabled} onClick={() => action.onClick(r)} aria-label={action.ariaLabel?.(r.where) ?? `${action.label}: ${r.where}`}>
+              <action.Icon data-icon="inline-start" aria-hidden />
+              {action.label}
             </Button>,
           ],
         }))}

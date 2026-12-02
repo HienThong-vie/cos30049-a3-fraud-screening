@@ -2,14 +2,16 @@
  * S02 Check an application (FR001-FR003, FR010, NFR004, NFR005, T16). Starts with "Start from an
  * example" so nobody has to invent 26 values, then builds the sectioned form from GET
  * /api/schema with a progress list beside it and a sticky submit bar. It validates on blur and
- * on submit with the same rules and posts to /api/predict. Form values live in component state
+ * on submit with the same rules and posts to /api/predict. A second tab, "Import a file" (T19),
+ * scores a CSV or Excel file and opens one row in the form. Form values live in component state
  * only.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { predict } from '../api/predict.js';
 import ErrorNotice from '../components/ErrorNotice.jsx';
+import FileImport from '../components/assess/FileImport.jsx';
 import ErrorSummary from '../components/assess/ErrorSummary.jsx';
 import ExampleBar from '../components/assess/ExampleBar.jsx';
 import SamplePanel from '../components/assess/SamplePanel.jsx';
@@ -23,6 +25,7 @@ import useSlowFlag from '../hooks/useSlowFlag.js';
 import useToast from '../hooks/useToast.js';
 import { Button } from '../components/ui/button.jsx';
 import { Skeleton } from '../components/ui/skeleton.jsx';
+import { getImport } from '../utils/fileImportStore.js';
 import { countFilled } from '../utils/formModel.js';
 import { summaryText } from '../utils/validation.js';
 
@@ -34,6 +37,43 @@ function FormSkeleton() {
       <div className="flex flex-col gap-3">
         {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
       </div>
+    </div>
+  );
+}
+
+/** Tabs of the page; the order is also the arrow-key order. */
+const TABS = [
+  { id: 'form', label: 'Fill in the form' },
+  { id: 'file', label: 'Import a file' },
+];
+
+/** Tab switch (a proper tablist: arrow keys move between tabs); `onChange(id)` selects one. */
+function TabSwitch({ tab, onChange }) {
+  const onKeyDown = (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const next = TABS[(TABS.findIndex((t) => t.id === tab) + step + TABS.length) % TABS.length];
+    onChange(next.id);
+    requestAnimationFrame(() => document.getElementById(`tab-${next.id}`)?.focus());
+  };
+  return (
+    <div role="tablist" aria-label="How to enter an application" onKeyDown={onKeyDown} className="mb-8 inline-flex flex-wrap gap-1 rounded-lg border bg-card p-1">
+      {TABS.map((t) => (
+        <Button
+          key={t.id}
+          id={`tab-${t.id}`}
+          role="tab"
+          type="button"
+          size="sm"
+          variant={tab === t.id ? 'default' : 'ghost'}
+          aria-selected={tab === t.id}
+          aria-controls="assess-panel"
+          tabIndex={tab === t.id ? 0 : -1}
+          onClick={() => onChange(t.id)}
+        >
+          {t.label}
+        </Button>
+      ))}
     </div>
   );
 }
@@ -54,6 +94,9 @@ export default function AssessPage() {
   const [submitError, setSubmitError] = useState(null);
   const [announce, setAnnounce] = useState('');
   const [loaded, setLoaded] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'file' ? 'file' : 'form';
+  const [importedFrom, setImportedFrom] = useState(null); // null | {name, where}
   const summaryRef = useRef(null);
   const abortRef = useRef(null);
 
@@ -142,11 +185,27 @@ export default function AssessPage() {
     send();
   }, [form, submitting, openErrorSections, send]);
 
+  /** Switch tab through the URL so the browser Back button and links work. */
+  const setTab = useCallback((id) => setParams(id === 'file' ? { tab: 'file' } : {}), [setParams]);
+
+  /** Fill the form from one imported row and show the form tab, ready for review. */
+  const onOpen = useCallback((row) => {
+    const name = getImport()?.file?.name ?? 'the file';
+    form.loadApplication(row.application);
+    setLoaded(null);
+    setSummary(null);
+    setSubmitError(null);
+    setImportedFrom({ name, where: row.where });
+    setAnnounce(`Filled from ${name}, ${row.where}. All 26 fields filled.`);
+    setTab('form');
+  }, [form, setTab]);
+
   const onSample = useCallback((id) => {
     const s = samples.find((x) => x.id === id);
     if (!s) return;
     form.loadApplication(s.application);
     setLoaded(id);
+    setImportedFrom(null);
     setSummary(null);
     setSubmitError(null);
     setAnnounce(`Sample ${id} loaded. All 26 fields filled.`);
@@ -155,6 +214,7 @@ export default function AssessPage() {
   const onClear = useCallback(() => {
     form.clear();
     setLoaded(null);
+    setImportedFrom(null);
     setSummary(null);
     setSubmitError(null);
     setAnnounce('Form cleared.');
@@ -187,7 +247,9 @@ export default function AssessPage() {
   const handlers = { onChange: form.setValue, onBlur: form.blurField, onNotRecorded: form.setNotRecorded };
 
   let body;
-  if (status === 'loading') {
+  if (status === 'ready' && fields.length > 0 && tab === 'file') {
+    body = <FileImport fields={fields} budget={form.budget} onBudget={form.setBudget} onOpen={onOpen} />;
+  } else if (status === 'loading') {
     body = <FormSkeleton />;
   } else if (status === 'error') {
     body = <ErrorNotice error={schemaError} what="load the form" onRetry={retrySchema} />;
@@ -204,6 +266,12 @@ export default function AssessPage() {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-12">
         <SamplePanel filled={form.filled} total={fields.length} nav={nav} onNav={navToSection} />
         <form noValidate onSubmit={onSubmit} aria-busy={submitting} className="flex min-w-0 flex-col gap-6">
+          {importedFrom && (
+            <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line-strong bg-card px-4 py-3 text-ui">
+              <span>Filled from {importedFrom.name}, {importedFrom.where}. Check the values, then get the model score.</span>
+              <Link to="?tab=file" className="underline underline-offset-4 hover:text-foreground">Back to file results</Link>
+            </p>
+          )}
           <ExampleBar samples={samples} onSample={onSample} loaded={loaded} disabled={submitting} />
           {summary && summaryItems.length > 0 && (
             <ErrorSummary key={summary.tick} ref={summaryRef} title={summary.title} items={summaryItems} onJump={jump} />
@@ -260,10 +328,11 @@ export default function AssessPage() {
       <PageHeader
         eyebrow="Check an application"
         title="Describe the application"
-        description="Start from an example and change what you like, or fill in the 26 details yourself. Each value is checked as you leave the field and again by the service. Use synthetic values only; nothing you enter is stored."
+        description="Start from an example and change what you like, or fill in the 26 details yourself. You can also import a CSV or Excel file and open one row in the form. Each value is checked as you leave the field and again by the service. Use synthetic values only; nothing you enter is stored."
       />
       <p role="status" aria-live="polite" className="sr-only">{announce}</p>
-      {body}
+      <TabSwitch tab={tab} onChange={setTab} />
+      <div id="assess-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>{body}</div>
     </>
   );
 }

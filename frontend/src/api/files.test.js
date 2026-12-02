@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from './client.js';
 import { normalizeError } from './errors.js';
-import { analyzeFile, getFileFormats } from './files.js';
+import { analyzeFile, getFileFormats, importFile } from './files.js';
 import { acceptList, checkFile, FALLBACK_FORMATS, formatBytes } from '../utils/fileTypes.js';
 import { buildFileResultsCsv } from '../utils/fileResultsCsv.js';
 
@@ -46,6 +46,25 @@ describe('analyzeFile', () => {
   });
 });
 
+describe('importFile', () => {
+  it('posts multipart form data to the import endpoint with the budget and no question', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { applications: null } });
+    const file = new File(['a,b'], 'cases.csv');
+    await importFile(file, { fprBudget: 0.01 });
+    const [url, form, cfg] = post.mock.calls[0];
+    expect(url).toBe('/api/files/import');
+    expect(form.get('file')).toBe(file);
+    expect(form.get('fpr_budget')).toBe('0.01');
+    expect(form.has('question')).toBe(false);
+    expect(cfg.headers['Content-Type']).toBe('multipart/form-data');
+  });
+
+  it('throws a typed error', async () => {
+    vi.spyOn(api, 'post').mockRejectedValue({ response: { status: 415, data: { detail: 'x', code: 'UNSUPPORTED_FILE_TYPE' } } });
+    await expect(importFile(new File(['x'], 'a.csv'))).rejects.toMatchObject({ kind: 'unsupported_file' });
+  });
+});
+
 describe('normalizeError for files', () => {
   const res = (status, data) => ({ response: { status, data } });
   it('maps 413, 415 and a 422 on the file field', () => {
@@ -75,5 +94,12 @@ describe('file rules and CSV', () => {
   it('quotes formula-like cells in the export', () => {
     const text = buildFileResultsCsv([{ row: 1, where: '=SUM(A1)', score: 0.5, label: 'Needs review', factors: [] }]);
     expect(text).toContain("'=SUM(A1)");
+  });
+
+  it('exports no input values even when rows carry the application', () => {
+    const row = { row: 1, where: 'row 1', score: 0.5, label: 'Needs review', factors: [], application: { velocity_6h: 4321.5, payment_type: 'ZZTOP' } };
+    const text = buildFileResultsCsv([row]);
+    expect(text).not.toContain('4321.5');
+    expect(text).not.toContain('ZZTOP');
   });
 });

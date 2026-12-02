@@ -20,18 +20,13 @@ export async function getFileFormats({ signal } = {}) {
   }
 }
 
-/**
- * Upload one file for analysis (`fprBudget` 0.05 or 0.01; `onProgress` gets 0..1 while the body
- * uploads). Resolves to the POST /api/files/analyze body; throws a normalised UiError.
- */
-export async function analyzeFile(file, { fprBudget = 0.05, question, signal, onProgress } = {}) {
+/** POST one file as multipart form data; `fields` are extra text parts, `onProgress` gets 0..1. */
+async function upload(path, file, fields, { signal, onProgress } = {}) {
   const form = new FormData();
   form.append('file', file);
-  form.append('fpr_budget', String(fprBudget));
-  const q = question?.trim();
-  if (q) form.append('question', q);
+  Object.entries(fields).forEach(([k, v]) => { if (v) form.append(k, String(v)); });
   try {
-    const { data } = await api.post('/api/files/analyze', form, {
+    const { data } = await api.post(path, form, {
       signal,
       timeout: FILE_TIMEOUT_MS,
       // Why: the shared client defaults to JSON, and Axios would then turn the form into JSON.
@@ -45,4 +40,17 @@ export async function analyzeFile(file, { fprBudget = 0.05, question, signal, on
   } catch (err) {
     throw normalizeError(err);
   }
+}
+
+/**
+ * Upload one file for analysis (`fprBudget` 0.05 or 0.01; `onProgress` gets 0..1 while the body
+ * uploads). Resolves to the POST /api/files/analyze body; throws a normalised UiError.
+ */
+export function analyzeFile(file, { fprBudget = 0.05, question, signal, onProgress } = {}) {
+  return upload('/api/files/analyze', file, { fpr_budget: fprBudget, question: question?.trim() }, { signal, onProgress });
+}
+
+/** Upload a CSV or XLSX of applications to score (POST /api/files/import); throws a UiError. */
+export function importFile(file, { fprBudget = 0.05, signal, onProgress } = {}) {
+  return upload('/api/files/import', file, { fpr_budget: fprBudget }, { signal, onProgress });
 }

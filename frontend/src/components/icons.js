@@ -57,3 +57,5 @@ export { FilePptIcon as FilePpt } from '@phosphor-icons/react/dist/csr/FilePpt';
 export { FileTxtIcon as FileTxt } from '@phosphor-icons/react/dist/csr/FileTxt';
 export { FileJsIcon as FileJson } from '@phosphor-icons/react/dist/csr/FileJs';
 export { ListChecksIcon as ListChecks } from '@phosphor-icons/react/dist/csr/ListChecks';
+export { UploadSimpleIcon as Upload } from '@phosphor-icons/react/dist/csr/UploadSimple';
+export { ArrowLeftIcon as ArrowLeft } from '@phosphor-icons/react/dist/csr/ArrowLeft';

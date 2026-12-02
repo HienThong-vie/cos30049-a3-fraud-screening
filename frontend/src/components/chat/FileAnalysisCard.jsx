@@ -10,13 +10,13 @@ import { buildChatContext } from '../../utils/chatContext.js';
 import { buildFileResultsCsv, fileResultsCsvName } from '../../utils/fileResultsCsv.js';
 import { formatBytes } from '../../utils/fileTypes.js';
 import { downloadText } from '../../utils/historyCsv.js';
-import { Bot, Download, FileText, Paperclip, TriangleAlert } from '../icons.js';
-import LabelBadge from '../LabelBadge.jsx';
+import { Bot, Download, FileText, Paperclip, Sparkle } from '../icons.js';
 import { Button } from '../ui/button.jsx';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui/empty.jsx';
 import FileTypeIcon from './file/FileTypeIcon.jsx';
 import { CommonFactors, Signals, StepsChecklist } from './file/InsightLists.jsx';
 import Omissions from './file/Omissions.jsx';
+import ResultsStrip from './file/ResultsStrip.jsx';
 import RowsTable from './file/RowsTable.jsx';
 
 /** Size and page, sheet or slide counts, for example "12 KB · 3 pages". */
@@ -26,16 +26,6 @@ function fileMeta(file) {
   if (file.sheets) parts.push(`${file.sheets} ${file.sheets === 1 ? 'sheet' : 'sheets'}`);
   if (file.slides) parts.push(`${file.slides} ${file.slides === 1 ? 'slide' : 'slides'}`);
   return parts.join(' · ');
-}
-
-/** One labelled figure in the results strip. */
-function Stat({ label, value }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="font-mono text-sm tabular-nums">{value}</dd>
-    </div>
-  );
 }
 
 /** The card for a POST /api/files/analyze body; `onAsk(question, {context})` sends a chat question. */
@@ -48,6 +38,9 @@ export default function FileAnalysisCard({ analysis, onAsk, onAttachAnother, dis
   const askRow = (row) => onAsk(`Why this result? (${row.where})`, {
     context: buildChatContext({ ...row, threshold: apps.threshold, fpr_budget: apps.fpr_budget }),
   });
+
+  /** The per-row action: ask the assistant about that row. */
+  const askAction = { label: 'Ask about this row', Icon: Sparkle, onClick: askRow, ariaLabel: (where) => `Ask about ${where}` };
 
   /** Save the scored rows (no input values) as a CSV file. */
   const exportCsv = () => {
@@ -80,29 +73,11 @@ export default function FileAnalysisCard({ analysis, onAsk, onAttachAnother, dis
 
       {apps ? (
         <>
-          <dl className="flex flex-wrap items-end gap-x-6 gap-y-3 rounded-lg border bg-background px-3 py-2.5" aria-label="Results">
-            <div className="flex flex-col gap-1">
-              <dt><LabelBadge label="Needs review" /></dt>
-              <dd className="font-mono text-sm tabular-nums">{apps.needs_review}</dd>
-            </div>
-            <div className="flex flex-col gap-1">
-              <dt><LabelBadge label="Below review threshold" /></dt>
-              <dd className="font-mono text-sm tabular-nums">{apps.below_threshold}</dd>
-            </div>
-            <div className="flex flex-col gap-1">
-              <dt className="inline-flex items-center gap-1 text-xs font-medium text-ink-2">
-                <TriangleAlert aria-hidden className="size-3.5" />Not scored
-              </dt>
-              <dd className="font-mono text-sm tabular-nums">{apps.invalid_count}</dd>
-            </div>
-            <Stat label="Records found" value={apps.found} />
-            <Stat label="Review threshold" value={Number(apps.threshold).toFixed(3)} />
-            <Stat label="FPR budget" value={`${Math.round(apps.fpr_budget * 100)}%`} />
-          </dl>
+          <ResultsStrip apps={apps} />
           {apps.rows.length > 0 && (
             <div className="flex flex-col gap-2">
               <h3 className="text-sm font-semibold">Scored rows, highest model score first</h3>
-              <RowsTable rows={apps.rows} truncated={apps.rows_truncated} onAsk={askRow} disabled={disabled} />
+              <RowsTable rows={apps.rows} truncated={apps.rows_truncated} action={askAction} disabled={disabled} />
               <Button variant="outline" size="sm" className="self-start" onClick={exportCsv}>
                 <Download data-icon="inline-start" aria-hidden />
                 Export results (CSV)
