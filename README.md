@@ -302,10 +302,10 @@ billion parameters, with the run-1 LoRA adapter `xl_r16_v1`) word the answers in
 is fact-checked against the case or the served figures; if it fails, or the model is busy or too slow,
 the template answer is shown with a note. The app never needs model mode to pass its tests.
 
-**Needs:** about 7 GB of disk outside the repository, about 13 GB of free RAM (measured peak 12.8 GB),
-a multi-core CPU (no GPU used). Measured on an 8-core Ryzen with 31 GB RAM: load 10-13 s once the files
-are on disk, then 8-50 s per answer (about 0.5 s per generated token). `/api/predict` stays at about
-60 ms while an answer is being generated.
+**Needs:** about 7 GB of disk outside the repository, about 9 GB of RAM once loaded (measured 9.0 GB;
+loading briefly needs about 15 GB of memory, page file included), a multi-core CPU (no GPU used). Measured
+on an 8-core Ryzen with 31 GB RAM: load 10-13 s once the files are on disk, then 8-50 s per answer (about
+0.5 s per generated token). `/api/predict` stays at about 60 ms while an answer is being generated.
 
 **Set up once** (from `backend`, with the venv active):
 
