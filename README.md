@@ -224,9 +224,21 @@ Full contract (parameters, request and response JSON, status codes, examples):
 | POST | `/api/chat` | Analyst helper (templates by default; FraudLM in model mode) | 200 | 404, 422, 500 |
 | GET | `/api/files/formats` | File formats and limits the assistant can read | 200 | 500 |
 | POST | `/api/files/analyze` | Analyse one uploaded file (`multipart/form-data`: `file`, `fpr_budget`, `question`) | 200 | 413, 415, 422, 503, 500 |
+| POST | `/api/files/import` | Score every application row of one CSV or XLSX file for the Check page (`multipart/form-data`: `file`, `fpr_budget`) | 200 | 413, 415, 422, 503, 500 |
 
 Errors: 422 uses `{detail:[{loc,msg,type}]}`. 404, 413, 415, 503 and 500 use `{detail, code}`. No
 response contains a stack trace or file path.
+
+### Importing a file on the Check page
+
+"Check an application" has two tabs: **Fill in the form** and **Import a file**. The import tab takes one
+CSV or XLSX file (5 MB, 1,000 rows) with one application per row and the 26 model fields as columns (field
+names or form labels, any case; other columns are ignored). `POST /api/files/import` scores every row in one
+batch at the chosen FPR budget and lists them highest model score first. **Open in form** fills the form
+with that row's values, and **Get model score** then gives the full result page and a History entry. The
+row values go back only to the browser that sent the file and stay in memory; nothing is stored, logged or
+added to the History until the form is submitted. **Download template CSV** gives the 26 column names and an
+example row. Other formats are read by the assistant (below).
 
 ### Files the assistant can read
 
