@@ -16,9 +16,7 @@ export function resetFileFormats() {
   pending = null;
 }
 
-/**
- * @returns {typeof FALLBACK_FORMATS} The formats and limits, the fallback until the call answers.
- */
+/** The formats and limits; the fallback until the call answers. */
 export default function useFileFormats() {
   const [spec, setSpec] = useState(FALLBACK_FORMATS);
   useEffect(() => {

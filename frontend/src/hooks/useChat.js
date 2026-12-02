@@ -12,7 +12,7 @@ import { sendChat } from '../api/chat.js';
 import { analyzeFile } from '../api/files.js';
 
 let nextId = 0;
-/** @returns {string} A unique id for a message in this session. */
+/** A unique message id for this session. */
 const newId = () => `m${nextId++}`;
 
 /**

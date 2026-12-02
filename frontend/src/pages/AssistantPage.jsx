@@ -11,9 +11,7 @@ import { ArrowRight } from '../components/icons.js';
 import useAssistant from '../hooks/useAssistant.js';
 import { clearLastResult, useLastResult } from '../utils/currentResult.js';
 
-/**
- * @returns {JSX.Element} The assistant page.
- */
+/** The assistant page. */
 export default function AssistantPage() {
   const assistant = useAssistant();
   const last = useLastResult();

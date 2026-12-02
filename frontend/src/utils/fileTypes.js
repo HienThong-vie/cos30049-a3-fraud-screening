@@ -21,12 +21,7 @@ export const FALLBACK_FORMATS = {
   max_slides: 100,
 };
 
-/**
- * Human-readable size.
- *
- * @param {number} bytes Size in bytes.
- * @returns {string} For example "12 KB" or "4.8 MB".
- */
+/** Human-readable size, for example "12 KB" or "4.8 MB". */
 export function formatBytes(bytes) {
   const n = Number(bytes) || 0;
   if (n < 1024) return `${n} B`;
@@ -34,38 +29,20 @@ export function formatBytes(bytes) {
   return `${(n / (1024 * 1024)).toFixed(1).replace(/\.0$/, '')} MB`;
 }
 
-/**
- * @param {string} name File name.
- * @returns {string} Lower-case extension with its dot, or "".
- */
+/** Lower-case extension with its dot, or "". */
 export function extensionOf(name) {
   const i = String(name ?? '').lastIndexOf('.');
   return i < 0 ? '' : name.slice(i).toLowerCase();
 }
 
-/**
- * @param {{formats: Array<{extensions: string[]}>}} [spec] Formats from the API or the fallback.
- * @returns {string} Value for the file input's `accept` attribute.
- */
+/** Value for the file input's `accept` attribute. */
 export function acceptList(spec = FALLBACK_FORMATS) {
   return spec.formats.flatMap((f) => f.extensions).join(',');
 }
 
 /**
- * @param {{formats: Array<{label: string}>}} [spec] Formats.
- * @returns {string} For example "PDF, CSV, Excel".
- */
-export function labelList(spec = FALLBACK_FORMATS) {
-  return spec.formats.map((f) => f.label).join(', ');
-}
-
-/**
- * Check one file against the accepted types and the size limit before upload.
- *
- * @param {File} file The chosen file.
- * @param {typeof FALLBACK_FORMATS} [spec] Formats and limits.
- * @returns {{ok: true}|{ok: false, kind: 'unsupported'|'too_large'|'empty', message: string}}
- *   The result; `message` names the file and the rule so the analyst knows what to change.
+ * Check one file against the accepted types and size limit before upload. Returns `{ok: true}`
+ * or `{ok: false, kind: 'unsupported'|'too_large'|'empty', message}`; the message names the file and rule.
  */
 export function checkFile(file, spec = FALLBACK_FORMATS) {
   const ext = extensionOf(file.name);
@@ -74,7 +51,7 @@ export function checkFile(file, spec = FALLBACK_FORMATS) {
     return {
       ok: false,
       kind: 'unsupported',
-      message: `"${file.name}" is not a supported type. Attach one of: ${labelList(spec)} (${allowed.join(' ')}).`,
+      message: `"${file.name}" is not a supported type. Attach one of: ${spec.formats.map((f) => f.label).join(', ')} (${allowed.join(' ')}).`,
     };
   }
   if (file.size === 0) {

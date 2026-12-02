@@ -6,10 +6,7 @@
 import { ChevronDown } from '../../icons.js';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible.jsx';
 
-/**
- * @param {{title: string, children: import('react').ReactNode}} props Heading and body.
- * @returns {JSX.Element} A disclosure with a text trigger.
- */
+/** A disclosure with a text trigger. */
 function Disclosure({ title, children }) {
   return (
     <Collapsible className="rounded-lg border">
@@ -22,13 +19,7 @@ function Disclosure({ title, children }) {
   );
 }
 
-/**
- * @param {object} props
- * @param {Array<{name: string, reason: string, note: string}>} props.ignored Ignored columns.
- * @param {number} props.invalidCount Total rows that could not be scored.
- * @param {Array<{where: string, errors: Array<{field: string, msg: string}>}>} props.invalidRows Listed rows.
- * @returns {JSX.Element|null} The notes, or null when there is nothing to report.
- */
+/** Notes on ignored columns and unscorable rows (`invalidRows` may list fewer than `invalidCount`). */
 export default function Omissions({ ignored = [], invalidCount = 0, invalidRows = [] }) {
   const protectedFound = ignored.some((c) => c.reason === 'protected');
   return (

@@ -9,10 +9,7 @@ import { useId, useState } from 'react';
 import { ArrowDown, ArrowUp, ListChecks, TriangleAlert } from '../../icons.js';
 import { Checkbox } from '../../ui/checkbox.jsx';
 
-/**
- * @param {{title: string, Icon?: Function, children: import('react').ReactNode, id: string}} props
- * @returns {JSX.Element} A titled block.
- */
+/** A titled block labelled by its heading. */
 function Block({ title, Icon, id, children }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
@@ -25,10 +22,7 @@ function Block({ title, Icon, id, children }) {
   );
 }
 
-/**
- * @param {{factors: Array<{field: string, label: string, direction: string, rows: number}>}} props
- * @returns {JSX.Element|null} The fields that most often raised a flagged row's score.
- */
+/** The fields that most often moved a flagged row's score. */
 export function CommonFactors({ factors }) {
   const id = useId();
   if (!factors?.length) return null;
@@ -51,10 +45,7 @@ export function CommonFactors({ factors }) {
   );
 }
 
-/**
- * @param {{signals: Array<{id: string, label: string, count: number, where: string[]}>}} props
- * @returns {JSX.Element|null} Signals found in the text, each with where to look.
- */
+/** Signals found in the text, each with where to look. */
 export function Signals({ signals }) {
   const id = useId();
   if (!signals?.length) return null;
@@ -72,10 +63,7 @@ export function Signals({ signals }) {
   );
 }
 
-/**
- * @param {{steps: Array<{id: string, text: string, why: string}>}} props
- * @returns {JSX.Element|null} A tick-off list of review steps with the reason for each.
- */
+/** A tick-off list of review steps with the reason for each. */
 export function StepsChecklist({ steps }) {
   const id = useId();
   const [done, setDone] = useState({});

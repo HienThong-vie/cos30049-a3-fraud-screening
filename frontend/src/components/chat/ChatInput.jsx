@@ -16,14 +16,8 @@ import { Button } from '../ui/button.jsx';
 import FileTypeIcon from './file/FileTypeIcon.jsx';
 
 /**
- * @param {object} props
- * @param {(text: string, file?: File) => void} props.onSend Called with the trimmed question and the attached file, if any.
- * @param {boolean} props.disabled True while a request runs; blocks sending, not typing.
- * @param {boolean} [props.autoFocus] Focus the box on mount (drawer and Assistant page).
- * @param {string} [props.placeholder] Hint shown in the empty box.
- * @param {string} [props.className] Extra classes for the outer wrapper.
- * @param {string} [props.id] Field id; a second composer on the same page needs its own.
- * @returns {JSX.Element} The composer.
+ * The composer. `onSend(text, file?)` gets the trimmed question and the attached file;
+ * `disabled` blocks sending, not typing; `id` must differ for a second composer on a page.
  */
 export default function ChatInput({
   onSend, disabled, autoFocus = true, placeholder = 'Ask about fraud screening, the model or a result', className,

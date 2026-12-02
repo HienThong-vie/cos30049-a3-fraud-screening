@@ -18,10 +18,7 @@ const BY_EXTENSION = {
   '.pptx': FilePpt,
 };
 
-/**
- * @param {{name: string, className?: string}} props File name and classes for the icon.
- * @returns {JSX.Element} The icon.
- */
+/** The icon for a file name. */
 export default function FileTypeIcon({ name, className }) {
   const Icon = BY_EXTENSION[extensionOf(name)] ?? FileText;
   return <Icon aria-hidden className={className} />;

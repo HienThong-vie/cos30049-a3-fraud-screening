@@ -16,11 +16,7 @@ import { createContext, useContext } from 'react';
 /** Context value; null outside the shell (tests render panels with explicit props instead). */
 export const AssistantContext = createContext(/** @type {AssistantState|null} */ (null));
 
-/**
- * Read the shared assistant state.
- *
- * @returns {AssistantState|null} The state, or null when rendered outside the shell.
- */
+/** Read the shared assistant state; null outside the shell. */
 export default function useAssistant() {
   return useContext(AssistantContext);
 }

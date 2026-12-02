@@ -19,10 +19,7 @@ import { CommonFactors, Signals, StepsChecklist } from './file/InsightLists.jsx'
 import Omissions from './file/Omissions.jsx';
 import RowsTable from './file/RowsTable.jsx';
 
-/**
- * @param {object} file The `file` block of the analysis.
- * @returns {string} For example "12 KB · 3 pages".
- */
+/** Size and page, sheet or slide counts, for example "12 KB · 3 pages". */
 function fileMeta(file) {
   const parts = [formatBytes(file.size_bytes)];
   if (file.pages) parts.push(`${file.pages} ${file.pages === 1 ? 'page' : 'pages'}`);
@@ -31,10 +28,7 @@ function fileMeta(file) {
   return parts.join(' · ');
 }
 
-/**
- * @param {{label: string, value: import('react').ReactNode}} props One figure in the strip.
- * @returns {JSX.Element} A labelled figure.
- */
+/** One labelled figure in the results strip. */
 function Stat({ label, value }) {
   return (
     <div className="flex flex-col gap-1">
@@ -44,14 +38,7 @@ function Stat({ label, value }) {
   );
 }
 
-/**
- * @param {object} props
- * @param {object} props.analysis The POST /api/files/analyze body.
- * @param {(question: string, extra: {context: object}) => void} props.onAsk Sends a chat question with context.
- * @param {() => void} props.onAttachAnother Opens the file picker of the composer.
- * @param {boolean} props.disabled True while another request runs.
- * @returns {JSX.Element} The card.
- */
+/** The card for a POST /api/files/analyze body; `onAsk(question, {context})` sends a chat question. */
 export default function FileAnalysisCard({ analysis, onAsk, onAttachAnother, disabled }) {
   const toast = useToast();
   const { file, summary, applications: apps } = analysis;

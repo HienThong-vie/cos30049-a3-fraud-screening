@@ -64,12 +64,7 @@ const MODES = {
   },
 };
 
-/**
- * Seconds since a start time, refreshed every second while mounted.
- *
- * @param {{since: number}} props Start time in ms since the epoch.
- * @returns {JSX.Element} "12 s" in figures.
- */
+/** Seconds since `since` (ms), refreshed every second while mounted. */
 function Elapsed({ since }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -79,12 +74,7 @@ function Elapsed({ since }) {
   return <span className="font-mono tabular-nums">{Math.max(0, Math.floor((now - since) / 1000))} s</span>;
 }
 
-/**
- * Answer-mode badge with its one-line explanation.
- *
- * @param {{fraudlm: string, compact?: boolean}} props FraudLM state; compact hides the text.
- * @returns {JSX.Element} The badge and text.
- */
+/** Answer-mode badge with its one-line explanation (`compact` hides the text). */
 export function ModeLine({ fraudlm, compact = false }) {
   const mode = MODES[fraudlm] ?? MODES.off;
   const modelMode = fraudlm === 'ready';
@@ -109,12 +99,7 @@ export function ModeLine({ fraudlm, compact = false }) {
   );
 }
 
-/**
- * Shows which result the answers use, with a way to stop using it.
- *
- * @param {{result: object, onClear?: () => void}} props The result and an optional clear handler.
- * @returns {JSX.Element} The chip.
- */
+/** Shows which result the answers use, with a way to stop using it. */
 function ResultChip({ result, onClear }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-line-strong px-3 py-2 text-xs text-ink-2">
@@ -132,13 +117,8 @@ function ResultChip({ result, onClear }) {
 }
 
 /**
- * @param {object} props
- * @param {ReturnType<import('../../hooks/useChat.js').default>} props.chat Conversation state.
- * @param {object|null} props.result The result the answers should use, or null.
- * @param {'off'|'loading'|'ready'|'failed'} [props.fraudlm] Language-model state from useHealth.
- * @param {'page'|'drawer'|'inline'} [props.variant] Layout; see the module comment.
- * @param {() => void} [props.onClearResult] Lets the analyst drop the result as context.
- * @returns {JSX.Element} The conversation.
+ * The conversation. `chat` is useChat(), `result` the result to answer about (or null),
+ * `fraudlm` the model state from useHealth, `variant` the layout (see the module comment).
  */
 export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'drawer', onClearResult }) {
   const { messages, busy, startedAt, upload, ask, analyze, retry, cancel } = chat;
@@ -170,7 +150,7 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
     return ask(text, context ? { context } : {});
   };
 
-  /** Open the composer's file picker (used by "Attach another file"). */
+  /** Open the composer's file picker ("Attach another file"). */
   const attachAnother = () => composerRef.current?.querySelector('input[type="file"]')?.click();
 
   /** Ask about the newest history item by id; the service reads the stored summary. */

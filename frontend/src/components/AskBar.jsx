@@ -5,10 +5,7 @@
  */
 import { Sparkle } from './icons.js';
 
-/**
- * @param {{onOpen: () => void, modelReady: boolean}} props Open handler and whether FraudLM is ready.
- * @returns {JSX.Element} The bar.
- */
+/** The bar; `modelReady` adds the FraudLM tag. */
 export default function AskBar({ onOpen, modelReady }) {
   return (
     // Slides up into place each time it appears (a page change or a closed drawer), T17.

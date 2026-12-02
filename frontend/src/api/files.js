@@ -10,14 +10,7 @@ import { normalizeError } from './errors.js';
 /** Time limit for one analysis, in ms (large files are parsed and scored in a batch). */
 export const FILE_TIMEOUT_MS = 120000;
 
-/**
- * Fetch the accepted formats and limits.
- *
- * @param {{signal?: AbortSignal}} [opts] Optional abort signal.
- * @returns {Promise<{formats: Array<{format: string, extensions: string[], label: string, extracts: string}>,
- *   max_bytes: number, max_rows: number, max_pages: number, max_slides: number}>} The GET body.
- * @throws {import('./errors.js').UiError} A normalised error.
- */
+/** Fetch the accepted formats and limits; throws a normalised UiError. */
 export async function getFileFormats({ signal } = {}) {
   try {
     const { data } = await api.get('/api/files/formats', { signal });
@@ -28,16 +21,8 @@ export async function getFileFormats({ signal } = {}) {
 }
 
 /**
- * Upload one file for analysis.
- *
- * @param {File} file The attached file.
- * @param {object} [opts]
- * @param {number} [opts.fprBudget] 0.05 (default) or 0.01.
- * @param {string} [opts.question] Optional question, 1 to 500 characters.
- * @param {AbortSignal} [opts.signal] Lets the analyst cancel the upload.
- * @param {(fraction: number) => void} [opts.onProgress] Called with 0..1 while the body uploads.
- * @returns {Promise<object>} The POST /api/files/analyze body (see the H12 contract).
- * @throws {import('./errors.js').UiError} A normalised error.
+ * Upload one file for analysis (`fprBudget` 0.05 or 0.01; `onProgress` gets 0..1 while the body
+ * uploads). Resolves to the POST /api/files/analyze body; throws a normalised UiError.
  */
 export async function analyzeFile(file, { fprBudget = 0.05, question, signal, onProgress } = {}) {
   const form = new FormData();

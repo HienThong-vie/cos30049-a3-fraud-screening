@@ -29,11 +29,7 @@ const SOURCE = {
   template: { label: 'Prepared answer', Icon: FileText },
 };
 
-/**
- * Small round mark in front of every assistant entry, so answers are easy to spot in a long log.
- *
- * @returns {JSX.Element} The mark (decorative).
- */
+/** Round decorative mark in front of every assistant entry, so answers stand out in a long log. */
 export function AssistantMark() {
   return (
     <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
@@ -43,13 +39,8 @@ export function AssistantMark() {
 }
 
 /**
- * @param {object} props
- * @param {object} props.message A message from useChat.
- * @param {(id: string) => void} props.onRetry Resends a failed or cancelled question.
- * @param {boolean} props.disabled True while another request runs.
- * @param {(question: string, extra: {context: object}) => void} [props.onAsk] Asks a follow-up (file rows).
- * @param {() => void} [props.onAttachAnother] Opens the composer's file picker.
- * @returns {JSX.Element} The entry.
+ * One log entry for a useChat message. `onRetry(id)` resends a failed or cancelled question;
+ * `onAsk` and `onAttachAnother` serve the file analysis card.
  */
 export default function ChatMessage({ message, onRetry, disabled, onAsk, onAttachAnother }) {
   if (message.role === 'file-analysis') {

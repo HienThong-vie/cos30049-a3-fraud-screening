@@ -14,10 +14,7 @@ import { Button } from '../../ui/button.jsx';
 /** Rows shown before "Show all". */
 const FIRST = 10;
 
-/**
- * @param {{factors?: Array<{field: string, label: string, direction: string}>}} props Row factors.
- * @returns {JSX.Element} A short list of factors, or a note when none were listed.
- */
+/** A row's factors with arrows, or a note when none were listed. */
 function RowFactors({ factors = [] }) {
   if (factors.length === 0) return <span className="text-muted-foreground">Not listed</span>;
   return (
@@ -37,14 +34,7 @@ function RowFactors({ factors = [] }) {
   );
 }
 
-/**
- * @param {object} props
- * @param {Array<object>} props.rows Rows of `applications.rows`, highest score first.
- * @param {boolean} props.truncated True when the service scored more rows than it lists.
- * @param {(row: object) => void} props.onAsk Called with a row to ask the assistant about it.
- * @param {boolean} props.disabled True while a request runs.
- * @returns {JSX.Element} The table and its controls.
- */
+/** The table and its controls; `truncated` means the service scored more rows than it lists. */
 export default function RowsTable({ rows, truncated, onAsk, disabled }) {
   const [all, setAll] = useState(false);
   const shown = all ? rows : rows.slice(0, FIRST);
