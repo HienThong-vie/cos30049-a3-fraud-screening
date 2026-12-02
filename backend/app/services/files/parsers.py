@@ -83,15 +83,17 @@ def _cell(value: Any) -> Any:
 
 
 def _table_from_grid(grid: list[list[Any]], where: str, row_label=None) -> Table | None:
-    """A ``Table`` from a grid whose first non-empty row is the header; None when the grid is blank.
+    """A ``Table`` from a grid whose header is its first row with two or more filled cells; None when blank.
 
     ``row_label(data_index, grid_index)`` gives each data row's location; the default is ``<where>, row <n>``.
     """
     row_label = row_label or (lambda i, _g: f"{where}, row {i}")
     rows = [[_cell(value) for value in row] for row in grid]
-    start = next((i for i, row in enumerate(rows) if any(value is not None for value in row)), None)
-    if start is None:
+    filled = [i for i, row in enumerate(rows) if any(value is not None for value in row)]
+    if not filled:
         return None
+    # A title or note line above the header ("Applications, November") fills one cell: skip it.
+    start = next((i for i in filled if sum(value is not None for value in rows[i]) >= 2), filled[0])
     headers = ["" if value is None else str(value) for value in rows[start]]
     data, labels = [], []
     for offset, row in enumerate(rows[start + 1:], start=1):
@@ -369,7 +371,8 @@ def parse(fmt: str, data: bytes) -> ParsedFile:
     """Parse checked bytes of format ``fmt`` (from ``detect_format``); 422 for a damaged, encrypted or too complex file."""
     try:
         return PARSERS[fmt](data)
-    except FileRejected:
+    except (FileRejected, MemoryError):
+        # A server short of memory is not a damaged file: let it reach the safe 500 instead of blaming the file.
         raise
     except Exception:
         # The library's message may quote the file, so only a fixed message leaves this function.
