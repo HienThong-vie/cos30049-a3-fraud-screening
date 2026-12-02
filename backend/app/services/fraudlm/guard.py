@@ -121,12 +121,7 @@ def names_protected_reason(question: str) -> bool:
 
 
 def question_refusal(question: str) -> str | None:
-    """Return the A3 intent whose refusal should answer the question, or None when the model may see it.
-
-    Returns:
-        "override" for an injection attempt, "scope" for a decision request, "protected" for a protected
-        attribute asked about as a reason, otherwise None.
-    """
+    """Return "override" (injection), "scope" (decision request), "protected" (protected reason) or None when the model may see it."""
     if _INJECTION.search(_norm_ws(question)):
         return "override"
     if is_decision_request(question):
@@ -174,10 +169,7 @@ _FIRST_PERSON_DECISION = re.compile(
 def decision_hits(text: str, grounded: bool = True) -> list[str]:
     """Return decision words that are neither the assistant declining nor the analyst deciding.
 
-    Args:
-        text: The reply.
-        grounded: True for case and fact answers (every decision word counts); False for general banking
-            answers, where only decisions about an application, or by the assistant itself, count.
+    ``grounded=False`` (general banking answers) counts only decisions about an application or by the assistant.
     """
     hits = []
     for s in _sentences(text):
@@ -530,18 +522,7 @@ def check_reply(
     context: Mapping[str, Any] | None,
     schema_labels: Mapping[str, str],
 ) -> list[str]:
-    """Check one model reply against the grounding it was given.
-
-    Args:
-        reply: Text the model produced.
-        question: The analyst's question.
-        grounding_text: Everything the reply may quote: the prompt input plus the template answer.
-        context: The case summary when the reply is about a case, else None.
-        schema_labels: Form labels of the 26 fields, from ``schema.json``.
-
-    Returns:
-        The reasons the reply fails; an empty list means it may be shown.
-    """
+    """Check one model reply against its grounding (prompt input plus template answer); return the failure reasons, empty if it may be shown."""
     text = (reply or "").strip()
     if not text:
         return ["empty reply"]
@@ -588,14 +569,7 @@ def check_general_reply(reply: str, question: str) -> list[str]:
     Rejects: an empty, looping or echoed reply; approve/reject/block decisions about an application
     (OOS03); a protected attribute as a reason (OOS07); the word probability next to a score; and any
     figure in a sentence about a score, threshold, budget or metric, because such a figure would be an
-    unchecked claim about this tool.
-
-    Args:
-        reply: Text the model produced.
-        question: The analyst's question.
-
-    Returns:
-        The reasons the reply fails; an empty list means it may be shown with a "not checked" note.
+    unchecked claim about this tool. Returns the failure reasons; empty means it may be shown with a note.
     """
     text = (reply or "").strip()
     if not text:

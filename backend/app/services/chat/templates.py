@@ -73,16 +73,9 @@ def rate(percent: float) -> str:
 
 
 def score_pair(score: float, threshold: float) -> tuple[str, str]:
-    """Format a score and threshold to 3 decimals, adding decimals only if 3 would make them look equal.
+    """Format score and threshold to 3 decimals, adding decimals only if they would look equal.
 
     Why: a score just below the threshold must not read as equal to it while the label says otherwise.
-
-    Args:
-        score: Model score.
-        threshold: Review threshold.
-
-    Returns:
-        The two formatted strings.
     """
     for places in (3, 6, 9, 12):
         a, b = f"{score:.{places}f}", f"{threshold:.{places}f}"
@@ -110,14 +103,7 @@ def _join(items: list[str]) -> str:
 
 
 def case_sentence(context: Mapping[str, Any]) -> str:
-    """Describe where the case sits against its threshold.
-
-    Args:
-        context: Score, threshold, fpr_budget and label of one result.
-
-    Returns:
-        One sentence with the score, threshold, budget and label.
-    """
+    """One sentence with the case's score, threshold, budget and label."""
     score, threshold = score_pair(context["score"], context["threshold"])
     side = "at or above" if context["label"] == "Needs review" else "below"
     return (
@@ -336,16 +322,7 @@ def answer_fallback() -> TemplateAnswer:
 
 
 def build(intent: str, question: str, context: Mapping[str, Any] | None) -> TemplateAnswer:
-    """Build the template answer for an intent.
-
-    Args:
-        intent: A name returned by ``intents.classify``.
-        question: The analyst's question (used to pick a chart feature).
-        context: The case summary, or None.
-
-    Returns:
-        The reply and its sources.
-    """
+    """Build the template answer for an intent from ``intents.classify``; unknown intents get the fallback."""
     builders = {
         "score": lambda: answer_score(context),
         "factors": lambda: answer_factors(context),

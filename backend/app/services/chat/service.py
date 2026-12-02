@@ -70,30 +70,12 @@ def _schema_labels() -> dict[str, str]:
     return {name: spec["label"] for name, spec in load_fields().items()}
 
 
-def _grounding_text(grounding: Grounding) -> str:
-    """Join everything a reply may quote: the prompt input and the template answer.
-
-    The raw case values are left out on purpose: their dump holds the label text "Below review threshold",
-    which would tie every number in it to the threshold. The input block and the template already carry
-    the case's model score, threshold and factor contributions in readable form.
-    """
-    return grounding.input_text + "\n" + grounding.template_reply
-
-
 def reply_problems(reply: str, question: str, grounding: Grounding) -> list[str]:
-    """Return why a language-model reply may not be shown; an empty list means it passes.
-
-    Args:
-        reply: Text the backend produced.
-        question: The analyst's question (numbers it contains may be repeated).
-        grounding: The facts the backend was given.
-    """
-    return check_reply(reply, question, _grounding_text(grounding), grounding.context, _schema_labels())
-
-
-def reply_is_safe(reply: str, grounding: Grounding, question: str = "") -> bool:
-    """Return True when the reply passes every check in ``reply_problems``."""
-    return not reply_problems(reply, question, grounding)
+    """Return why a language-model reply may not be shown; an empty list means it passes."""
+    # Raw case values are left out on purpose: their dump holds the label text "Below review threshold",
+    # which would tie every number in it to the threshold. The input block and template carry the numbers.
+    facts = grounding.input_text + "\n" + grounding.template_reply
+    return check_reply(reply, question, facts, grounding.context, _schema_labels())
 
 
 def answer(
@@ -105,18 +87,10 @@ def answer(
     backend_status: FraudLMStatus | None = None,
     cancel: threading.Event | None = None,
 ) -> ChatAnswer:
-    """Answer one analyst question.
+    """Answer one question; ``mode`` is "template" or "fraudlm".
 
-    Args:
-        question: The validated question (1 to 500 characters).
-        context: Optional case summary (score, threshold, fpr_budget, label, factors). Never form values.
-        fraudlm_enabled: The ``FRAUDLM_ENABLED`` setting.
-        backend: The loaded FraudLM backend, or None.
-        backend_status: The loader status when no backend is ready ("loading" or "failed"), for the note.
-        cancel: Set by the route when the client disconnects, so the backend stops generating.
-
-    Returns:
-        A ``ChatAnswer`` with ``mode`` "template" or "fraudlm".
+    ``context`` is the case summary (never form values); ``backend_status`` ("loading" or "failed")
+    picks the note when no backend is ready; ``cancel`` is set when the client disconnects.
     """
     ctx = dict(context) if context else None
     intent = classify(question)

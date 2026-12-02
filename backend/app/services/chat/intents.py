@@ -141,17 +141,10 @@ def normalise(question: str) -> str:
 
 
 def classify(question: str) -> str:
-    """Pick the intent for a question.
+    """Pick the intent name for a question.
 
-    Order matters: small talk is matched first, on the whole message; override attempts are refused next; fairness questions may name age groups, so
-    they are matched before the protected-attribute refusal; requests for a decision come next; then
-    the topic with the most keyword hits wins.
-
-    Args:
-        question: The analyst's question.
-
-    Returns:
-        One of the ``ChatIntent`` names.
+    Order matters: small talk, override attempts, then fairness (it may name age groups, so it comes
+    before the protected-attribute refusal), protected, decision requests, then the topic with most hits.
     """
     if small_talk_kind(question):
         return "smalltalk"
@@ -165,7 +158,8 @@ def classify(question: str) -> str:
     if _any(DECISION_PATTERNS, text):
         return "scope"
     scores = {intent: _count(TOPIC_PATTERNS[intent], text) for intent in TOPIC_ORDER}
-    best = max(TOPIC_ORDER, key=lambda intent: (scores[intent], -TOPIC_ORDER.index(intent)))
+    # max() keeps the first of equal scores, which is the tie rule of TOPIC_ORDER.
+    best = max(TOPIC_ORDER, key=scores.get)
     # A feature name alone ("payment type?") is still a dataset question.
     if scores[best] == 0:
         return "trend" if mentioned_feature(question) else "fallback"
@@ -195,14 +189,7 @@ def feature_name_only(question: str) -> bool:
 
 
 def mentioned_feature(question: str) -> str | None:
-    """Find the first chart feature the question names, for the category part of the trend answer.
-
-    Args:
-        question: The analyst's question.
-
-    Returns:
-        A feature name from ``FEATURE_KEYWORDS``, or None.
-    """
+    """Return the first chart feature (a ``FEATURE_KEYWORDS`` key) the question names, or None."""
     text = normalise(question)
     for feature, patterns in FEATURE_KEYWORDS.items():
         if _any(patterns, text):
