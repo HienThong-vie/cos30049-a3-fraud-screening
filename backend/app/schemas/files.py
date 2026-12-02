@@ -1,8 +1,9 @@
-"""Response models for file analysis: ``GET /api/files/formats`` and ``POST /api/files/analyze`` (H12).
+"""Response models for file analysis: ``GET /api/files/formats``, ``POST /api/files/analyze`` (H12) and ``POST /api/files/import`` (H13).
 
 The request is ``multipart/form-data`` (``file``, ``fpr_budget``, ``question``), so it is read by the route
 itself and documented there; these models describe the JSON responses. None of them has a field for an
-input value: the response holds counts, scores, labels, field names and locations only (NFR004).
+input value: the response holds counts, scores, labels, field names and locations only (NFR004). The import
+models are the one exception: they add each row's own values, returned only to the uploader (D23).
 """
 
 from typing import Literal
@@ -159,3 +160,29 @@ class FileAnalysisResponse(BaseModel):
     summary: FileSummary
     notice: str
     disclaimer: str
+
+
+class ImportRow(FileRow):
+    """A scored row of an imported file, with its values."""
+
+    application: dict[str, float | int | str | None] = Field(
+        description="The row's 26 model fields as read from the file, for filling the form; returned only to the "
+        "uploader, never stored."
+    )
+
+
+class ImportApplications(FileApplications):
+    """Scoring results for an imported file, with each row's values."""
+
+    rows: list[ImportRow] = Field(description="Highest model score first; at most 200.")
+
+
+class FileImportResponse(BaseModel):
+    """Body of ``POST /api/files/import``."""
+
+    file: FileInfo
+    applications: ImportApplications | None = Field(
+        description="Null when no table or key-value block maps to the model fields."
+    )
+    ignored_columns: list[IgnoredColumn]
+    notice: str

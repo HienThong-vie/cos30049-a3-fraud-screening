@@ -5,8 +5,10 @@ Steps: ``detect_format`` (extension and content must agree, unsafe containers re
 labelled with ``label_for`` as ``POST /api/predict`` does -> ONE ``explain_many`` call for the
 ``MAX_FACTOR_ROWS`` highest scores -> ``find_signals`` -> ``build_steps`` -> ``summarise``.
 
-The result holds counts, scores, labels, field names and locations, never a cell value or a sentence of the
-file. Nothing is written to disk, logged or added to the prediction history (NFR004).
+The analysis result holds counts, scores, labels, field names and locations, never a cell value or a sentence
+of the file. ``import_file`` (``POST /api/files/import``, H13) runs the same steps for a CSV or XLSX file and
+also returns each scored row's coerced values, to the uploader only, so the form can be filled (D23). Nothing
+is written to disk, logged or added to the prediction history (NFR004).
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ from typing import Any
 from app.services.chat.backend import FraudLMBackend, FraudLMStatus
 from app.services.chat.templates import DISCLAIMER
 from app.services.explain import explain_many, factors_from
-from app.services.files.detect import detect_format
+from app.services.files.detect import FileRejected, detect_format
 from app.services.files.limits import (
     MAX_COMMON_FACTORS,
     MAX_FACTOR_ROWS,
@@ -73,8 +75,13 @@ def _content(parsed: ParsedFile, records: RecordSet) -> dict[str, Any]:
     }
 
 
-def _applications(model: LoadedModel, records: RecordSet, fpr_budget: float) -> dict[str, Any] | None:
-    """Score, label and explain the records; None when no table or key-value block maps to the model."""
+def _applications(
+    model: LoadedModel, records: RecordSet, fpr_budget: float, keep_values: bool = False
+) -> dict[str, Any] | None:
+    """Score, label and explain the records; None when no table or key-value block maps to the model.
+
+    ``keep_values`` keeps each row's coerced fields as ``row["application"]`` (the import endpoint only).
+    """
     if not records.has_sources:
         return None
     threshold = model.threshold(fpr_budget)
@@ -92,8 +99,11 @@ def _applications(model: LoadedModel, records: RecordSet, fpr_budget: float) -> 
         for row, explanation in zip(top, explain_many(model, [item["_application"] for item in top])):
             row["factors"] = factors_from(explanation, ROW_FACTORS)
     for row in rows:
-        # The application values are dropped here: the response never carries input values (NFR004).
-        del row["_application"]
+        application = row.pop("_application")
+        # Analysis drops the values: its response never carries input values (NFR004). Import keeps them
+        # for the uploader's own browser only (D23).
+        if keep_values:
+            row["application"] = application
 
     review_rows = [row for row in rows if row["label"] == LABEL_REVIEW]
     counts: Counter[str] = Counter()
@@ -125,6 +135,19 @@ def _applications(model: LoadedModel, records: RecordSet, fpr_budget: float) -> 
             {"row": item.row, "where": item.where, "errors": item.errors} for item in records.invalid[:MAX_INVALID_ROWS]
         ],
         "common_factors": common,
+    }
+
+
+def _file_info(fmt: str, filename: str, data: bytes, parsed: ParsedFile) -> dict[str, Any]:
+    """The ``file`` block of a response: safe name, format, size and page/sheet/slide counts."""
+    return {
+        "name": safe_name(filename),
+        "format": fmt,
+        "size_bytes": len(data),
+        "pages": parsed.pages,
+        "sheets": parsed.sheets,
+        "slides": parsed.slides,
+        "title": parsed.title,
     }
 
 
@@ -166,15 +189,7 @@ def analyse_file(
     return {
         "id": "f_" + secrets.token_hex(6),  # random, non-sequential
         "analysed_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
-        "file": {
-            "name": safe_name(filename),
-            "format": fmt,
-            "size_bytes": len(data),
-            "pages": parsed.pages,
-            "sheets": parsed.sheets,
-            "slides": parsed.slides,
-            "title": parsed.title,
-        },
+        "file": _file_info(fmt, filename, data, parsed),
         "content": _content(parsed, records),
         "applications": applications,
         "ignored_columns": ignored,
@@ -183,4 +198,25 @@ def analyse_file(
         "summary": summary.to_dict(),
         "notice": NOTICE,
         "disclaimer": DISCLAIMER,
+    }
+
+
+def import_file(data: bytes, filename: str, fpr_budget: float, model: LoadedModel) -> dict[str, Any]:
+    """Read a CSV or XLSX file and score its records, returning each row's values so the form can be filled.
+
+    Same pipeline as ``analyse_file`` without signals, steps or a summary. Raises ``FileRejected`` for a file
+    that is not CSV or XLSX (415) or cannot be read (413 or 422 at the route).
+    """
+    fmt = detect_format(filename, data)
+    if fmt not in ("csv", "xlsx"):
+        raise FileRejected(
+            415, "UNSUPPORTED_FILE_TYPE", "Import takes a CSV or XLSX file. Attach other files in the assistant."
+        )
+    parsed = parse(fmt, data)
+    records = extract_records(parsed)
+    return {
+        "file": _file_info(fmt, filename, data, parsed),
+        "applications": _applications(model, records, fpr_budget, keep_values=True),
+        "ignored_columns": list(records.ignored.values()),
+        "notice": NOTICE,
     }
