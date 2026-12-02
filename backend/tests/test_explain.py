@@ -1,12 +1,7 @@
-"""Tests for the factor explanations (task H11, ``app.services.explain``).
+"""Tests for the factor explanations (H11, ``app.services.explain``): SHAP sums equal the raw model output, field
+mapping keeps the total, directions follow the sign, protected fields are never factors, predict returns factors.
 
-Checks, on the 10 valid H02 reference cases: the SHAP values plus the expected value equal CatBoost's raw
-output (log-odds) within 1e-6 and give back the stored score; mapping to the 26 raw fields keeps the total;
-every model column is mapped (an unknown one fails loudly); directions follow the sign; no protected
-attribute is ever a factor; ``POST /api/predict`` returns the factors; and a predict with factors stays well
-inside the NFR001 budget.
-
-Requirement links: FR005 (top non-protected factors), FR009, NFR001 (latency), OOS07 (protected attributes).
+Requirement links: FR005, FR009, NFR001, OOS07.
 """
 
 from __future__ import annotations
@@ -173,9 +168,6 @@ def test_predict_with_factors_is_fast(model):
     median = statistics.median(times)
     print(f"median predict with factors: {median * 1000:.1f} ms; max {max(times) * 1000:.1f} ms")
     assert median < 0.5
-
-
-# ------------------------------------------------------------------ batch explanations (H12)
 
 
 def test_explain_many_equals_explain_per_row(model):

@@ -1,8 +1,4 @@
-/**
- * Tests for the Result page (K08): both labels with text and icon, empty factors, budget
- * switch with record:false, direct-visit empty state, and 503, timeout and network errors
- * with Retry (FR004, FR005, FR010, NFR004, NFR007). The API modules are mocked.
- */
+/** Result page tests: labels, empty factors, budget switch, empty state, and 503, timeout and network errors with Retry. */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';

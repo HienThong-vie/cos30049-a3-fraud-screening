@@ -1,9 +1,4 @@
-/**
- * Data and model page tests (FR006, OOS03, NFR004, T16): the dataset overview now lives here.
- * Every figure comes from the mocked API responses, the loading, partial-failure and
- * total-failure states each offer a recovery action, the in-page index links to each section,
- * and the decision-support and synthetic-data wording is present.
- */
+/** Data and model page tests: figures from mocked API, loading and failure states with recovery, index links, wording. */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';

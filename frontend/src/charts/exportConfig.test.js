@@ -1,7 +1,4 @@
-/**
- * Tests for the shared PNG export config (T06): every chart gets a named PNG file through the
- * modebar button options.
- */
+/** Tests for the shared PNG export config: a named PNG file per chart. */
 import { describe, expect, it } from 'vitest';
 
 import { plotConfig, pngFileName } from './chartTheme.js';

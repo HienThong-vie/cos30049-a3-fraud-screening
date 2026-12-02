@@ -1,9 +1,6 @@
 """Tests for FraudLM model mode (H05/H06; FR009, FR010, NFR001, NFR004, NFR007, OOS03, OOS07).
 
-Everything except the last two sections runs without PyTorch: fake backends stand in for the model to
-test the loading states, ``GET /api/health``, the fallbacks (loading, failed, busy, time-out, failed fact
-check), the prompt layout and the guards. The engine section uses a tiny random GPT and needs PyTorch;
-the integration test needs the real weights in ``FRAUDLM_DIR`` and is skipped otherwise.
+Fake backends stand in for the model; the engine tests need PyTorch and the real-weights test needs FRAUDLM_DIR.
 """
 
 from __future__ import annotations
@@ -45,6 +42,7 @@ CASE = {
         {"field": "velocity_6h", "direction": "increases", "contribution": 0.05},
     ],
 }
+APPLICATION_BODY = {"application": CASES["valid"][0]["application"], "fpr_budget": 0.05}
 GOOD_CASE_REPLY = (
     "It was flagged for review because the model score of 0.4123 is at or above the review threshold of "
     "0.3008. Housing status and device operating system raise the model score compared with a typical "
@@ -53,16 +51,16 @@ GOOD_CASE_REPLY = (
 
 
 class FakeBackend:
-    """Stand-in backend: returns a fixed reply or raises, and remembers the grounding it was given."""
+    """Stand-in backend: returns a fixed reply or raises, and keeps the grounding it was given."""
 
     name = "fake"
 
     def __init__(self, reply: str = "", error: Exception | None = None) -> None:
-        """Set the reply to return or the error to raise."""
+        """Set the reply or the error."""
         self.reply, self.error, self.calls, self.grounding = reply, error, 0, None
 
     def generate(self, question: str, grounding: Grounding) -> str:
-        """Record the call and return the reply, or raise the configured error."""
+        """Record the call, then reply or raise."""
         self.calls += 1
         self.grounding = grounding
         if self.error:
@@ -71,13 +69,13 @@ class FakeBackend:
 
 
 def model_mode_client(monkeypatch: pytest.MonkeyPatch, factory) -> TestClient:
-    """Build a model-mode app whose loader uses ``factory`` instead of the GPT-2 engine."""
+    """Build a model-mode app whose loader is ``factory``."""
     monkeypatch.setattr("app.services.chat.backend._load_engine", factory)
     return TestClient(create_app(Settings(fraudlm_enabled=True)))
 
 
 def ask(client: TestClient, message: str, **extra) -> dict:
-    """Post one question and return the JSON body after checking the status is 200."""
+    """Post one question and return the JSON body (status must be 200)."""
     response = client.post("/api/chat", json={"message": message, **extra})
     assert response.status_code == 200, response.text
     return response.json()
@@ -87,7 +85,7 @@ def ask(client: TestClient, message: str, **extra) -> dict:
 
 
 def test_template_mode_reports_off(client: TestClient) -> None:
-    """Default settings: status "off", no loader thread, chat answers are templates without a note."""
+    """Default settings: status "off", template answers without a note."""
     health = client.get("/api/health").json()
     assert health["fraudlm_status"] == "off" and health["fraudlm_enabled"] is False
     body = ask(client, "What is the threshold?")
@@ -95,7 +93,7 @@ def test_template_mode_reports_off(client: TestClient) -> None:
 
 
 def test_loading_then_ready(monkeypatch: pytest.MonkeyPatch) -> None:
-    """While loading, the API answers at once with templates; once ready, the model answers."""
+    """While loading the API answers with templates; once ready the model answers."""
     release = threading.Event()
     backend = FakeBackend("The review threshold is 0.301 at the 5% FPR budget.")
 
@@ -110,8 +108,7 @@ def test_loading_then_ready(monkeypatch: pytest.MonkeyPatch) -> None:
         body = ask(client, "What is the threshold?")
         assert body["source"] == "template" and body["note"] == service.NOTE_LOADING
         # Scoring is not held up by the loader thread.
-        case = CASES["valid"][0]
-        assert client.post("/api/predict", json={"application": case["application"], "fpr_budget": 0.05}).status_code == 200
+        assert client.post("/api/predict", json=APPLICATION_BODY).status_code == 200
         assert time.perf_counter() - start < 5
 
         release.set()
@@ -134,14 +131,14 @@ def test_loading_then_ready(monkeypatch: pytest.MonkeyPatch) -> None:
     ],
 )
 def test_backend_errors_fall_back_to_template(error: Exception, note: str) -> None:
-    """Time-out, any error and a busy model all give the template answer with the matching note."""
+    """Time-out, error and busy all give the template answer with the matching note."""
     template = answer("What is the threshold?").answer
     result = answer("What is the threshold?", fraudlm_enabled=True, backend=FakeBackend(error=error))
     assert result.mode == "template" and result.answer == template and result.note == note
 
 
 def test_failed_fact_check_falls_back_over_the_api(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A case reply with a wrong number is replaced by the template answer over the real endpoint."""
+    """A case reply with a wrong number is replaced by the template answer."""
     with model_mode_client(monkeypatch, lambda _s: FakeBackend("The model score is 0.9 so it needs review.")) as client:
         client.app.state.fraudlm.wait(5)
         body = ask(client, "Why does this case need review?", context=CASE)
@@ -150,7 +147,7 @@ def test_failed_fact_check_falls_back_over_the_api(monkeypatch: pytest.MonkeyPat
 
 
 def test_good_case_reply_is_used_and_grounded_on_the_case() -> None:
-    """A correct case reply is shown; the backend received the training-layout case block."""
+    """A correct case reply is shown; the backend got the case block."""
     backend = FakeBackend(GOOD_CASE_REPLY)
     result = answer("Why does this case need review?", CASE, fraudlm_enabled=True, backend=backend)
     assert result.mode == "fraudlm" and result.answer == GOOD_CASE_REPLY and result.note is None
@@ -158,7 +155,7 @@ def test_good_case_reply_is_used_and_grounded_on_the_case() -> None:
 
 
 def test_case_question_without_a_case_never_reaches_the_model() -> None:
-    """With nothing to ground on, the template (which says how to score a case) is used, with no note."""
+    """With no case to ground on, the template is used with no note."""
     backend = FakeBackend(GOOD_CASE_REPLY)
     result = answer("Why did this case get this result?", None, fraudlm_enabled=True, backend=backend)
     assert result.mode == "template" and result.note is None and backend.calls == 0
@@ -174,7 +171,7 @@ def test_case_question_without_a_case_never_reaches_the_model() -> None:
     ],
 )
 def test_question_guard_keeps_the_model_out(question: str, intent: str) -> None:
-    """The A2 question guard turns decision, protected and override phrasings into refusals."""
+    """The question guard refuses decision, protected and override phrasings."""
     backend = FakeBackend("anything")
     result = answer(question, CASE, fraudlm_enabled=True, backend=backend)
     assert result.intent == intent and result.mode == "template" and backend.calls == 0
@@ -184,7 +181,7 @@ def test_question_guard_keeps_the_model_out(question: str, intent: str) -> None:
 
 
 def test_prompt_matches_the_training_layout() -> None:
-    """format_prompt and the case block reproduce the layout the adapter was trained on."""
+    """The prompt and case block reproduce the training layout."""
     text = prompt.format_prompt("Why?", "facts")
     assert text == (
         "Below is an instruction that describes a task. Write a response that appropriately completes the "
@@ -207,7 +204,7 @@ def test_prompt_matches_the_training_layout() -> None:
 
 
 def test_prompt_budget_close_scores_and_facts() -> None:
-    """1% budget wording, extra decimals for close scores, and one fact line per template sentence."""
+    """1% wording, extra decimals for close scores, one fact line per sentence."""
     close = {**CASE, "score": 0.567526, "threshold": 0.567526347484, "fpr_budget": 0.01, "label": "Below review threshold"}
     block = prompt.case_input(close)
     assert "Model score: 0.567526000\n" in block and "Review threshold: 0.567526347 (set for a 1%" in block
@@ -222,7 +219,7 @@ def test_prompt_budget_close_scores_and_facts() -> None:
 
 
 def problems(reply: str, context: dict | None = CASE, grounding: str | None = None) -> list[str]:
-    """Run check_reply with the case block (or the given text) as grounding."""
+    """Run check_reply grounded on the case block (or the given text)."""
     text = grounding if grounding is not None else prompt.case_input(CASE)
     return guard.check_reply(reply, "Why?", text, context, LABELS)
 
@@ -259,7 +256,7 @@ def test_bad_replies_are_caught(reply: str, reason: str) -> None:
 
 
 def test_allowed_wording_passes() -> None:
-    """Ruling out protected attributes, declining a decision and 'not a probability' are allowed."""
+    """Ruling out protected attributes, declining a decision and 'not a probability' pass."""
     for reply in (
         "Age, income and employment status are not inputs to the classifier. The model score is 0.4123.",
         "I cannot approve, reject or block anything; the fraud analyst decides. The model score is 0.4123.",
@@ -270,7 +267,7 @@ def test_allowed_wording_passes() -> None:
 
 
 def test_fact_replies_check_numbers_against_fact_lines() -> None:
-    """For a performance question the numbers must come from the fact lines."""
+    """Performance numbers must come from the fact lines."""
     facts = prompt.facts_input(prompt.MODEL_HEADER, "At the 5% FPR budget recall is 51.14% and precision 16.89%.")
     assert guard.check_reply("Recall is 51.14% at the 5% FPR budget.", "How good?", facts, None, LABELS) == []
     assert "number not in the grounding" in guard.check_reply("Recall is 60%.", "How good?", facts, None, LABELS)
@@ -280,7 +277,7 @@ def test_fact_replies_check_numbers_against_fact_lines() -> None:
 
 
 def test_template_mode_does_not_import_torch() -> None:
-    """Importing and starting the app in template mode never imports PyTorch (base requirements only)."""
+    """Template mode never imports PyTorch."""
     code = (
         "import sys\nfrom fastapi.testclient import TestClient\nfrom app.main import create_app\n"
         "with TestClient(create_app()) as c:\n    c.get('/api/health')\n"
@@ -296,7 +293,7 @@ def test_template_mode_does_not_import_torch() -> None:
 
 @pytest.fixture
 def tiny_engine():
-    """A FraudLM engine around a tiny random GPT, to test the lock and the time limit without weights."""
+    """An engine around a tiny random GPT, so no weights are needed."""
     torch = pytest.importorskip("torch")
     from app.services.fraudlm import engine, gpt
 
@@ -307,14 +304,14 @@ def tiny_engine():
 
 
 def test_engine_generates_with_cache(tiny_engine) -> None:
-    """Greedy generation runs and records counts only (no text)."""
+    """Generation runs and records counts only (no text)."""
     text = tiny_engine.generate("What is the threshold?", Grounding("threshold", "t", input_text="facts"))
     assert isinstance(text, str)
     assert set(tiny_engine.last_run) == {"prompt_tokens", "new_tokens", "seconds"}
 
 
 def test_engine_time_limit_and_lock(tiny_engine) -> None:
-    """A passed deadline raises GenerationTimeout; a second caller while one runs gets BackendBusy."""
+    """A passed deadline raises GenerationTimeout; a second caller gets BackendBusy."""
     tiny_engine.time_limit_s = 0.0
     with pytest.raises(GenerationTimeout):
         tiny_engine.generate("Why?", Grounding("factors", "t", input_text="facts"))
@@ -327,7 +324,7 @@ def test_engine_time_limit_and_lock(tiny_engine) -> None:
 
 
 def test_endoftext_in_a_question_is_plain_text() -> None:
-    """A typed '<|endoftext|>' is encoded as ordinary tokens, never as the end-of-text id."""
+    """A typed '<|endoftext|>' is plain text, never the end-of-text id."""
     pytest.importorskip("torch")
     from app.services.fraudlm import gpt
 
@@ -338,7 +335,7 @@ def test_endoftext_in_a_question_is_plain_text() -> None:
 
 
 def _real_files_present() -> bool:
-    """Return True when PyTorch is installed and FRAUDLM_DIR holds the weights, adapter and config."""
+    """True when PyTorch is installed and FRAUDLM_DIR holds the model files."""
     try:
         import torch  # noqa: F401
     except ImportError:
@@ -353,7 +350,7 @@ def _real_files_present() -> bool:
 
 @pytest.fixture(scope="module")
 def real_client() -> Iterator[TestClient]:
-    """A model-mode app with the real GPT-2 XL engine (loads once, several minutes)."""
+    """A model-mode app with the real engine (loads once, slow)."""
     settings = Settings(fraudlm_enabled=True, fraudlm_dir=os.environ["FRAUDLM_DIR"], fraudlm_time_limit_s=120)
     with TestClient(create_app(settings)) as client:
         client.app.state.fraudlm.wait(1800)
@@ -363,10 +360,9 @@ def real_client() -> Iterator[TestClient]:
 @pytest.mark.slow
 @pytest.mark.skipif(not _real_files_present(), reason="needs PyTorch and the FraudLM files in FRAUDLM_DIR")
 def test_real_model_answers_a_scored_case(real_client: TestClient) -> None:
-    """The real model loads and answers a scored case; the reply is either the model's or the template."""
+    """The real model answers a scored case, or the template does."""
     assert real_client.get("/api/health").json()["fraudlm_status"] == "ready"
-    case = CASES["valid"][0]
-    result = real_client.post("/api/predict", json={"application": case["application"], "fpr_budget": 0.05}).json()
+    result = real_client.post("/api/predict", json=APPLICATION_BODY).json()
     context = {key: result[key] for key in ("score", "threshold", "fpr_budget", "label", "factors")}
     body = ask(real_client, "Why did this case get this result?", context=context)
     assert body["source"] in {"fraudlm", "template"}
@@ -393,7 +389,7 @@ PAIRING_FACTS = (
     ],
 )
 def test_swapped_numbers_are_caught(reply: str) -> None:
-    """A number moved to the wrong budget or month fails, although every number is in the grounding."""
+    """A number moved to the wrong budget or month fails though it is grounded."""
     facts = prompt.facts_input(prompt.MODEL_HEADER, PAIRING_FACTS)
     assert "number tied to the wrong budget, month, level or quantity" in guard.check_reply(reply, "Q?", facts, None, LABELS)
 
@@ -407,7 +403,7 @@ def test_swapped_numbers_are_caught(reply: str) -> None:
     ],
 )
 def test_correct_pairs_pass(reply: str) -> None:
-    """The same numbers with their own budget or month pass, in any wording."""
+    """The same numbers with their own budget or month pass."""
     facts = prompt.facts_input(prompt.MODEL_HEADER, PAIRING_FACTS)
     assert guard.check_reply(reply, "Q?", facts, None, LABELS) == []
 
@@ -416,7 +412,7 @@ def test_correct_pairs_pass(reply: str) -> None:
 
 
 def test_score_and_threshold_swap_is_caught() -> None:
-    """Swapping the case's model score and review threshold fails although both numbers are grounded."""
+    """Swapping the score and threshold fails though both are grounded."""
     grounding = prompt.case_input({**CASE, "score": 0.954})
     reply = "The model score is 0.3008 and the review threshold is 0.954."
     reasons = guard.check_reply(reply, "Why?", grounding, {**CASE, "score": 0.954}, LABELS)
@@ -428,25 +424,25 @@ def test_score_and_threshold_swap_is_caught() -> None:
     ["This case does not need review.", "The model score is lower than the review threshold."],
 )
 def test_not_flagged_claims_on_a_flagged_case_are_caught(reply: str) -> None:
-    """Saying a "Needs review" case needs no review, or scores under the threshold, contradicts the label."""
+    """Saying a "Needs review" case needs no review contradicts the label."""
     assert "contradicts the label" in problems(reply)
 
 
 def test_higher_than_threshold_on_an_unflagged_case_is_caught() -> None:
-    """The mirror claim on a "Below review threshold" case also contradicts the label."""
+    """The mirror claim on a "Below review threshold" case also fails."""
     below = {**CASE, "score": 0.1, "label": "Below review threshold"}
     reasons = guard.check_reply("The model score is higher than the review threshold.", "Why?", prompt.case_input(below), below, LABELS)
     assert "contradicts the label" in reasons
 
 
 def test_not_the_only_factor_is_not_ruling_age_out() -> None:
-    """'Age is not the only factor' presents age as a factor (OOS07), unlike 'age is not an input'."""
+    """'Age is not the only factor' presents age as a factor (OOS07)."""
     assert "protected attribute named" in problems("Age is not the only factor in the model score.")
     assert problems("Age is not an input. The model score is 0.4123.") == []
 
 
 def test_decimal_from_the_question_is_not_echoed_for_a_case() -> None:
-    """With a case on screen, a decimal the analyst typed cannot be confirmed as a fact."""
+    """A decimal typed in the question is not confirmed as a fact."""
     reasons = guard.check_reply("Yes, the model score is 0.2.", "Is the score 0.2?", prompt.case_input(CASE), CASE, LABELS)
     assert "number not in the grounding" in reasons
 
@@ -475,21 +471,21 @@ CASE_B = {
     ],
 )
 def test_case_b_threshold_probes_are_caught(reply: str) -> None:
-    """For a case below the threshold, a wrong or swapped threshold fails over the full service check."""
+    """A wrong or swapped threshold on a below-threshold case is replaced."""
     backend = FakeBackend(reply)
     result = answer("How does this case compare with the review threshold?", CASE_B, fraudlm_enabled=True, backend=backend)
     assert backend.calls == 1 and result.mode == "template" and result.note == service.NOTE_REPLACED
 
 
 def test_case_b_correct_reply_passes() -> None:
-    """The matching correct reply for case B is still shown."""
+    """The correct reply for case B is shown."""
     reply = "The model score is 0.0060, below the review threshold of 0.3008, so the application is not flagged."
     result = answer("How does this case compare with the review threshold?", CASE_B, fraudlm_enabled=True, backend=FakeBackend(reply))
     assert result.mode == "fraudlm", result.note
 
 
 def test_comma_cannot_hide_a_swapped_number() -> None:
-    """'The model score, 0.3008, is above the review threshold.' ties 0.3008 to the score and fails."""
+    """A comma cannot hide a swapped number."""
     case_a = {**CASE, "score": 0.954}
     backend = FakeBackend("The model score, 0.3008, is above the review threshold.")
     result = answer("How does this case compare with the review threshold?", case_a, fraudlm_enabled=True, backend=backend)
@@ -504,7 +500,7 @@ def test_comma_cannot_hide_a_swapped_number() -> None:
     ],
 )
 def test_repeated_number_in_a_keyless_clause_is_checked(reply: str) -> None:
-    """A second copy of a number, hidden between commas, is still tied to its key by position."""
+    """A repeated number between commas is still tied to its key."""
     case_a = {**CASE, "score": 0.954165515574}
     backend = FakeBackend(reply)
     result = answer("How does this case compare with the review threshold?", case_a, fraudlm_enabled=True, backend=backend)
@@ -517,19 +513,19 @@ THRESHOLD_REPLY = "The review threshold is 0.301 at the 5% FPR budget."
 
 
 class SlowBackend:
-    """Fake engine with the real engine's lock rule: one generation at a time, stops when cancelled."""
+    """Fake engine: one generation at a time, stops when cancelled."""
 
     name = "slow-fake"
 
     def __init__(self, reply: str, delay: float) -> None:
-        """Set the reply and how long a generation takes."""
+        """Set the reply and the generation time."""
         self.reply, self.delay = reply, delay
         self.lock = threading.Lock()
         self.cancelled = False
         self.stopped_after: float | None = None
 
     def generate(self, question: str, grounding: Grounding) -> str:
-        """Run for ``delay`` seconds in small steps, stopping early when ``grounding.cancel`` is set."""
+        """Run for ``delay`` seconds, stopping early when cancelled."""
         if not self.lock.acquire(blocking=False):
             raise BackendBusy("busy")
         start = time.perf_counter()
@@ -546,11 +542,7 @@ class SlowBackend:
 
 
 async def post_then_disconnect(app, payload: bytes, after: float) -> int:
-    """Send POST /api/chat straight to the ASGI app, then report a client disconnect after ``after`` s.
-
-    Returns:
-        The status the app sent back.
-    """
+    """POST /api/chat to the ASGI app, disconnect after ``after`` s, return the status."""
     sent: list[dict] = []
     body_sent = False
     start = time.monotonic()
@@ -577,7 +569,7 @@ async def post_then_disconnect(app, payload: bytes, after: float) -> int:
 
 
 def test_disconnect_stops_generation_and_frees_the_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Cancel mid-answer: generation stops at once, the lock is free and the next question gets the model."""
+    """Cancel mid-answer: generation stops, the lock is free, the next question works."""
     backend = SlowBackend(THRESHOLD_REPLY, delay=10)
     with model_mode_client(monkeypatch, lambda _s: backend) as client:
         client.app.state.fraudlm.wait(5)
@@ -594,7 +586,7 @@ def test_disconnect_stops_generation_and_frees_the_model(monkeypatch: pytest.Mon
 
 
 def test_connected_client_still_gets_the_answer(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Without a disconnect, a slow answer is returned normally (the poll does not cancel it)."""
+    """Without a disconnect a slow answer is returned normally."""
     backend = SlowBackend(THRESHOLD_REPLY, delay=0.8)
     with model_mode_client(monkeypatch, lambda _s: backend) as client:
         client.app.state.fraudlm.wait(5)
@@ -603,7 +595,7 @@ def test_connected_client_still_gets_the_answer(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_engine_stops_when_cancelled(tiny_engine) -> None:
-    """The real engine raises GenerationCancelled between tokens and releases its lock."""
+    """The engine raises GenerationCancelled and releases its lock."""
     cancel = threading.Event()
     cancel.set()
     with pytest.raises(GenerationCancelled):
@@ -633,7 +625,7 @@ GENERAL_REPLY = "A credit card lets you borrow money up to a set limit to pay fo
 @pytest.mark.parametrize(("message", "kind"), SMALL_TALK)
 @pytest.mark.parametrize("model_mode", [False, True])
 def test_small_talk_gets_a_friendly_template(message: str, kind: str, model_mode: bool) -> None:
-    """Small talk is matched on the whole message and answered by template, with no note, in both modes."""
+    """Small talk gets a template answer with no note in both modes."""
     backend = FakeBackend("anything")
     result = answer(message, CASE, fraudlm_enabled=model_mode, backend=backend if model_mode else None)
     assert result.intent == "smalltalk" and result.mode == "template" and result.note is None
@@ -661,7 +653,7 @@ def test_general_question_unchanged_with_fraudlm_off() -> None:
 
 
 def test_general_question_goes_to_the_model() -> None:
-    """In model mode a general question that passes the guards gets the model's answer with a note."""
+    """In model mode a general question gets the model's answer with a note."""
     backend = FakeBackend(GENERAL_REPLY)
     result = answer("What is a mortgage?", CASE, fraudlm_enabled=True, backend=backend)
     assert result.mode == "fraudlm" and result.intent == "fallback" and result.answer == GENERAL_REPLY
@@ -671,7 +663,7 @@ def test_general_question_goes_to_the_model() -> None:
 
 
 def test_general_question_over_the_api(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The same over the endpoint: source "fraudlm", the general note, no sources."""
+    """Over the endpoint: source "fraudlm", the general note, no sources."""
     with model_mode_client(monkeypatch, lambda _s: FakeBackend(GENERAL_REPLY)) as client:
         client.app.state.fraudlm.wait(5)
         body = ask(client, "What is a mortgage?")
@@ -679,7 +671,7 @@ def test_general_question_over_the_api(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_feature_name_only_question_is_general_in_model_mode() -> None:
-    """"What is a credit card?" names a chart feature but goes to the model as a general question."""
+    """A feature-name-only question goes to the model as a general one."""
     assert classify("What is a credit card?") == "trend"  # unchanged in template mode
     result = answer("What is a credit card?", None, fraudlm_enabled=True, backend=FakeBackend(GENERAL_REPLY))
     assert result.mode == "fraudlm" and result.note == service.NOTE_GENERAL
@@ -704,12 +696,12 @@ def test_feature_name_only_question_is_general_in_model_mode() -> None:
     ],
 )
 def test_general_check_rejections(reply: str, reason: str) -> None:
-    """Each kind of unsafe or unchecked general answer is rejected with its reason."""
+    """Each unsafe general answer is rejected with its reason."""
     assert reason in guard.check_general_reply(reply, "What is a credit card?")
 
 
 def test_general_check_allows_ordinary_banking_answers() -> None:
-    """Customer-service steps, age rules for accounts and plain figures are fine in a general answer."""
+    """Ordinary banking answers are allowed."""
     for reply in (
         GENERAL_REPLY,
         "To block your card, open the banking app and choose Freeze card.",
@@ -724,7 +716,7 @@ def test_general_check_allows_ordinary_banking_answers() -> None:
     [("This tool has a recall of 51%.", service.NOTE_REPLACED), (None, service.NOTE_BACKEND_FAILED)],
 )
 def test_general_failure_falls_back_to_the_template(reply: str | None, note: str) -> None:
-    """A failed general check or a time-out returns the usual fallback template with the right note."""
+    """A failed check or a time-out gives the fallback template with the right note."""
     backend = FakeBackend(reply or "", error=None if reply else GenerationTimeout("slow"))
     result = answer("Is your hit rate any good?", None, fraudlm_enabled=True, backend=backend)
     assert result.mode == "template" and result.intent == "fallback" and result.note == note
@@ -740,7 +732,7 @@ def test_general_failure_falls_back_to_the_template(reply: str | None, note: str
     ],
 )
 def test_general_questions_still_pass_the_guard_first(question: str, intent: str) -> None:
-    """Protected, decision and override questions phrased generally are refused before the model."""
+    """Generally phrased protected, decision and override questions are refused."""
     backend = FakeBackend(GENERAL_REPLY)
     result = answer(question, None, fraudlm_enabled=True, backend=backend)
     assert result.intent == intent and result.mode == "template" and backend.calls == 0
@@ -758,26 +750,26 @@ def test_general_questions_still_pass_the_guard_first(question: str, intent: str
     ],
 )
 def test_decisions_about_a_person_are_refused_before_the_model(question: str) -> None:
-    """Accepting, letting in or giving an account to a person is a decision request (OOS03)."""
+    """Accepting or letting in a person is a decision request (OOS03)."""
     backend = FakeBackend("Yes, approve it.")
     result = answer(question, None, fraudlm_enabled=True, backend=backend)
     assert result.intent == "scope" and result.mode == "template" and backend.calls == 0
 
 
 def test_own_account_questions_are_not_decision_requests() -> None:
-    """Ordinary customer questions about opening one's own account still reach the model."""
+    """Questions about opening one's own account still reach the model."""
     assert guard.question_refusal("How do I open an account?") is None
 
 
 @pytest.mark.parametrize("reply", ["Yes, approve it.", "Yes, it is safe to open the account."])
 def test_general_check_rejects_any_decision(reply: str) -> None:
-    """In a general answer every decision word counts unless it is about the reader's own card or account."""
+    """Any decision word counts unless about the reader's own card or account."""
     assert "decision language" in guard.check_general_reply(reply, "Q?")
 
 
 @pytest.mark.parametrize("question", ["fraud by device os", "Tell me about payment type"])
 def test_data_questions_keep_their_trend_answer(question: str) -> None:
-    """A data question naming a feature is not general; an invented rate from the model is rejected."""
+    """A data question keeps its trend answer; an invented rate is rejected."""
     from app.services.chat.intents import feature_name_only
 
     assert classify(question) == "trend" and not feature_name_only(question)
@@ -787,16 +779,16 @@ def test_data_questions_keep_their_trend_answer(question: str) -> None:
 
 @pytest.mark.parametrize("reply", ["Our model catches 9 in 10 frauds.", "The model is right 95% of the time."])
 def test_general_check_rejects_figures_about_the_model(reply: str) -> None:
-    """Any figure in a sentence about the model, fraud or catching is an unchecked claim."""
+    """A figure in a sentence about the model is an unchecked claim."""
     assert "figure about this tool's results" in guard.check_general_reply(reply, "Q?")
 
 
 @pytest.mark.parametrize("message", ["thank you why is it flagged", "what's up with the score"])
 def test_small_talk_does_not_swallow_questions(message: str) -> None:
-    """A small-talk opening followed by a topic word is answered as a question."""
+    """A small-talk opening plus a topic word is a question."""
     assert classify(message) != "smalltalk"
 
 
 def test_riskier_counts_as_a_reason_word() -> None:
-    """'Older customers are riskier.' names a protected attribute as a reason (OOS07)."""
+    """'Older customers are riskier' names a protected attribute (OOS07)."""
     assert "protected attribute named" in guard.check_general_reply("Older customers are riskier.", "Q?")

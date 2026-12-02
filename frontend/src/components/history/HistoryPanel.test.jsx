@@ -1,8 +1,4 @@
-/**
- * Tests for the History panel (T06, FR010, NFR004) with a mocked API: list, inline delete
- * confirm, 404 on delete, empty, error with Retry, refresh on the prediction event, and a CSV
- * download that holds summaries only.
- */
+/** History panel (T06, FR010, NFR004), API mocked: list, delete, empty, error, refresh, CSV of summaries. */
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -25,12 +21,7 @@ const items = [
   { id: 'p_bbbbbbbb22', scored_at: '2026-11-18T09:20:00Z', score: 0.1, threshold: 0.5675, fpr_budget: 0.01, label: 'Below review threshold', factors: [] },
 ];
 
-/** Render the panel inside the providers it needs. */
-function setup() {
-  render(
-      <MemoryRouter><HistoryPanel /></MemoryRouter>,
-  );
-}
+const setup = () => render(<MemoryRouter><HistoryPanel /></MemoryRouter>);
 
 beforeEach(() => {
   vi.mocked(getPredictions).mockReset().mockResolvedValue(items);

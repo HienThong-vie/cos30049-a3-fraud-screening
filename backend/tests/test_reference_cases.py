@@ -1,13 +1,7 @@
-"""Tests for the reference cases (task H02) in ``tests/fixtures/reference_cases.json``.
+"""Tests for the reference cases (H02, ``tests/fixtures/reference_cases.json``): valid cases give the stored scores
+and labels at both budgets, invalid cases give the expected validator errors, and the set keeps its coverage.
 
-The valid cases are scored through ``model.bundle`` and must give the stored scores (12 decimals) and
-labels at both FPR budgets. The invalid cases are checked against ``model.validation.validate_request``,
-which applies the ``schema.json`` rules; the predict endpoint tests (K05) send the same cases to the API.
-The coverage tests make sure the set keeps its purpose if someone edits it: both labels, every category
-level, every nullable field left empty somewhere, and the schema minimum and maximum of each range.
-
-Requirement links: FR002 (validation), FR004 (score and label), FR005 (thresholds), OOS07 (protected
-fields rejected), NFR007 (field-specific errors).
+Requirement links: FR002, FR004, FR005, OOS07, NFR007.
 """
 from __future__ import annotations
 

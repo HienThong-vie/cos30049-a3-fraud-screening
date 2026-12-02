@@ -26,25 +26,13 @@ BACKEND = Path(__file__).resolve().parents[1]
 
 @pytest.fixture(scope="module")
 def client() -> Iterator[TestClient]:
-    """One app for the module so the model loads once.
-
-    Yields:
-        A ``TestClient`` with the lifespan run.
-    """
+    """One app for the module so the model loads once."""
     with TestClient(create_app()) as test_client:
         yield test_client
 
 
 def _body(record: bool | None = None, **changes) -> dict:
-    """Build a valid predict body, optionally with ``record`` and changed application fields.
-
-    Args:
-        record: Value for ``record``; omitted from the body when None.
-        **changes: Application fields to override.
-
-    Returns:
-        A fresh request body.
-    """
+    """A valid predict body; ``record`` is left out when None."""
     application = copy.deepcopy(BASE["application"])
     application.update(changes)
     body = {"application": application, "fpr_budget": BASE["fpr_budget"]}
@@ -54,25 +42,14 @@ def _body(record: bool | None = None, **changes) -> dict:
 
 
 def _summary(index: int) -> dict:
-    """Build a synthetic summary with a distinct id.
-
-    Args:
-        index: Number used in the id.
-
-    Returns:
-        A dict with the ``HISTORY_FIELDS`` keys.
-    """
+    """A synthetic summary with the ``HISTORY_FIELDS`` keys and a distinct id."""
     factor = {"field": "velocity_6h", "label": "x", "direction": "increases", "contribution": 0.1}
     return {"id": f"p_{index:04d}", "scored_at": "2026-11-18T09:30:00Z", "score": 0.5, "threshold": 0.3,
             "fpr_budget": 0.05, "label": "Needs review", "factors": [factor]}
 
 
 def _files() -> set[Path]:
-    """List the backend files that are not environment or cache folders.
-
-    Returns:
-        The set of file paths.
-    """
+    """Backend files outside the environment and cache folders."""
     skip = {".venv", "__pycache__", ".pytest_cache"}
     return {p for p in BACKEND.rglob("*") if p.is_file() and not skip & set(p.relative_to(BACKEND).parts)}
 
@@ -152,7 +129,7 @@ def test_concurrent_add_list_delete() -> None:
     errors: list[Exception] = []
 
     def worker(offset: int) -> None:
-        """Add, list and delete entries in a loop, collecting any exception."""
+        """Add, list and delete in a loop, collecting any exception."""
         try:
             for i in range(200):
                 store.add(_summary(offset * 1000 + i))

@@ -1,8 +1,4 @@
-/**
- * Chat panel tests (K09, FR009, NFR004, NFR005): sending and replies, suggestion chips, the
- * five-field context payload, history-id context, error states with Retry, the 500-character
- * limit and the accessible log. The API module is mocked.
- */
+/** Chat panel (K09, FR009, NFR004, NFR005): replies, chips, context payload, errors, limits. API mocked. */
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,8 +31,7 @@ function Host({ open = null }) {
   return <ChatPanel chat={chat} result={open} />;
 }
 
-/** Render the panel inside the theme. */
-const setup = (open) => render(<><Host open={open} /></>);
+const setup = (open) => render(<Host open={open} />);
 
 beforeEach(() => {
   vi.mocked(sendChat).mockReset().mockResolvedValue(reply);

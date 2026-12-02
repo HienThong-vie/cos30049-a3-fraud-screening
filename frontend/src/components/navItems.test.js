@@ -1,7 +1,4 @@
-/**
- * Tests for the shared navigation data (T16): four destinations, and the rule that decides which
- * one shows as current, including a result page counting as "Check an application".
- */
+/** Navigation data (T16): four destinations and the rule for the current one (a result page counts as Check). */
 import { describe, expect, it } from 'vitest';
 
 import { NAV_ITEMS, isCurrent } from './navItems.js';

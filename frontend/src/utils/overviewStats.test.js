@@ -1,6 +1,4 @@
-/**
- * Unit tests for the overview totals helpers (FR006): sums come from the rows, nothing is typed in.
- */
+/** Unit tests for the overview totals helpers. */
 import { describe, expect, it } from 'vitest';
 
 import { fmtInt, fmtPercent, summariseMonthlyTotals, sumRange } from './overviewStats.js';

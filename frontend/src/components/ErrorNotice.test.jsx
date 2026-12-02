@@ -1,7 +1,4 @@
-/**
- * ErrorNotice (FR010, NFR007): each error kind gets safe text, and Retry appears only when
- * a recovery action is given.
- */
+/** ErrorNotice (FR010, NFR007): safe text per error kind; Retry only with a recovery action. */
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';

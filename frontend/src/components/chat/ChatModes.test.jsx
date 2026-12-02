@@ -1,8 +1,4 @@
-/**
- * Chat panel tests for the FraudLM model mode (D4, T14): the mode badge for each health state,
- * reply source labels and the fallback note, the elapsed-seconds counter, Cancel with "Ask
- * again", and the 120 s timeout used for chat requests only. The API modules are mocked.
- */
+/** Chat panel FraudLM mode (D4, T14): mode badge, source labels, elapsed counter, Cancel, timeout. API mocked. */
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

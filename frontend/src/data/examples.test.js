@@ -1,8 +1,4 @@
-/**
- * Keeps the example cards honest (T16): each summary is written by hand from its synthetic
- * application, so these checks fail if sampleApplications.json changes under it. They also check
- * the cards never state a result, because the model decides that when the example is scored.
- */
+/** Checks the example cards match sampleApplications.json and never state a result. */
 import { describe, expect, it } from 'vitest';
 
 import { EXAMPLES } from './examples.js';

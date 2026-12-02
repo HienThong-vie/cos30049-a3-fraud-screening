@@ -1,8 +1,4 @@
-/**
- * Assistant page tests (T16, K09, D4, NFR004): topic cards before the first question, the
- * "Fraud in general" questions only when FraudLM is ready, the shared conversation, and the
- * latest result offered as context with a way to drop it. The chat API is mocked.
- */
+/** Assistant page tests: topic cards, FraudLM-gated questions, shared conversation, latest result as context. Chat API mocked. */
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';

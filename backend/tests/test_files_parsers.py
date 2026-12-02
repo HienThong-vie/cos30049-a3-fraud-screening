@@ -1,10 +1,7 @@
-"""Parser tests for the assistant's file analysis (H12): each of the seven formats, built in memory.
+"""Parser tests (H12): each of the seven formats is built in memory and checked for tables, locations, text,
+headings, formulas and metadata. The PDF author is set on purpose and must never be read.
 
-Each sample is built with the same library the parser reads it with (openpyxl, python-docx, python-pptx,
-PyMuPDF, csv, json) and checked for its tables, row locations, text blocks, headings, formulas and metadata.
-The PDF author is set on purpose and must never be read.
-
-Requirement links: FR009 (file endpoint), NFR004 (in memory only).
+Requirement links: FR009, NFR004.
 """
 
 from __future__ import annotations

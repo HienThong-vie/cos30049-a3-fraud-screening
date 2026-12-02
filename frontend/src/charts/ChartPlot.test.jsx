@@ -1,7 +1,4 @@
-/**
- * Tests for the shared plot wrapper (P12): the debounce helper and the stable revision number
- * passed to Plotly, so unrelated re-renders do not redraw the chart.
- */
+/** Tests for the plot wrapper: the debounce helper and the stable Plotly revision number. */
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 

@@ -37,11 +37,7 @@ MODELS = {
 
 
 def _examples() -> list[tuple[str, dict]]:
-    """Read the (model name, JSON body) pairs from the contract doc.
-
-    Returns:
-        One tuple per marked example block.
-    """
+    """The (model name, JSON body) pair of each marked example block in the doc."""
     text = DOC.read_text(encoding="utf-8")
     pattern = r"<!-- example: (\w+) -->\s*```json\n(.*?)```"
     return [(name, json.loads(body)) for name, body in re.findall(pattern, text, re.S)]

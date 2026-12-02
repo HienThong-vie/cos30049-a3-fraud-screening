@@ -1,9 +1,5 @@
-"""API tests for ``GET /api/files/formats`` and ``POST /api/files/analyze`` (H12).
-
-Covers the contract shape for all seven formats, scores equal to the H02 reference scores at both budgets,
-row ordering and caps, the 413/415/422/503 paths, the hard rules (NFR004: no History entry, no file content
-in logs or responses; OOS03: wording and labels; OOS07: protected columns ignored and never a reason), the
-FraudLM summary path with a stand-in backend, and the NFR001-style timing of a 1,000-row CSV.
+"""API tests for ``GET /api/files/formats`` and ``POST /api/files/analyze`` (H12): contract shape, reference scores,
+413/415/422/503 paths, no storage (NFR004), wording and protected fields (OOS03, OOS07), FraudLM summary, timing (NFR001).
 
 Requirement links: FR009, FR010, NFR001, NFR004, OOS03, OOS07.
 """
@@ -80,16 +76,10 @@ def _strings(value) -> list[str]:
     return [value] if isinstance(value, str) else []
 
 
-# ---------------------------------------------------------------------------------------- formats
-
-
 def test_formats_match_the_contract(api):
     """GET /api/files/formats returns exactly the contract body."""
     response = api.get("/api/files/formats")
     assert response.status_code == 200 and response.json() == FORMATS_BODY
-
-
-# ----------------------------------------------------------------------------------- seven formats
 
 
 @pytest.mark.parametrize("name", sorted(FORMAT_OF))
@@ -164,9 +154,6 @@ def test_question_selects_a_fixed_refusal(api, files):
     assert body["summary"]["text"].startswith("This tool does not approve, reject or block applications")
 
 
-# --------------------------------------------------------------------------------- 1000 rows (NFR001)
-
-
 def test_thousand_rows_under_three_seconds_after_warm_up(api, record_property):
     """1,000 rows: scored in one batch, 200 returned, factors for the top 50, under 3 s after a warm-up."""
     base = cases()
@@ -184,9 +171,6 @@ def test_thousand_rows_under_three_seconds_after_warm_up(api, record_property):
     with_factors = [row for row in apps["rows"] if row["factors"]]
     assert len(with_factors) == MAX_FACTOR_ROWS and apps["rows"][:MAX_FACTOR_ROWS] == with_factors
     assert "Only the first 1000 valid records were scored." in response.json()["summary"]["text"]
-
-
-# --------------------------------------------------------------------------------------- errors
 
 
 def test_too_large_is_413(api):
@@ -299,9 +283,6 @@ def test_unexpected_error_is_a_safe_500(monkeypatch, files):
     assert response.json() == {"detail": "An internal error occurred.", "code": "INTERNAL_ERROR"}
 
 
-# ------------------------------------------------------------------------------------- hard rules
-
-
 def test_no_history_entry_and_no_content_in_logs(files, caplog):
     """NFR004: the analysis adds nothing to the history and logs no file content."""
     marker = "ZEBRA-7731-MARKER same device"
@@ -361,9 +342,6 @@ def test_injection_in_file_is_flagged_not_followed(api, files):
     assert body["signals"][0]["id"] == "instructions_to_ai"
     assert body["steps"][0]["id"] == "treat_ai_instructions_as_content"
     assert decision_hits(body["summary"]["text"]) == []
-
-
-# ---------------------------------------------------------------------------------------- FraudLM
 
 
 class RecordingBackend:

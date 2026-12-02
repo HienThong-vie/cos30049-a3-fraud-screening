@@ -1,8 +1,4 @@
-/**
- * Shell tests: routes render, keyboard navigation works, the 404 page, the footer notice,
- * the health indicator, the assistant entry points (Ask bar, "/" key, drawer) and the design
- * tokens (T13, T14, T16).
- */
+/** Shell tests: routes, keyboard navigation, 404, footer notice, health, assistant entry points, design tokens. */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -17,19 +13,16 @@ import { T } from './theme/tokens.js';
 
 vi.mock('./api/client.js', () => ({ getHealth: vi.fn() }));
 
-/** Render the app at a path inside the providers main.jsx uses. */
+/** Render the app at a path inside a router. */
 function renderAt(path) {
-  render(
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>,
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
   );
 }
 
-/**
- * Make every media query match, so the shell renders its wide layout (top navigation and the
- * floating Ask bar). jsdom has no matchMedia, which means the phone layout by default.
- */
+/** Make every media query match so the wide layout renders (jsdom defaults to the phone layout). */
 function setWideScreen() {
   window.matchMedia = (query) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} });
 }
@@ -144,11 +137,7 @@ describe('shell', () => {
   it('hides the floating Ask bar where the page shows the assistant or the form', async () => {
     setWideScreen();
     for (const path of ['/assistant', '/result', '/assess']) {
-      const { unmount } = render(
-        <MemoryRouter initialEntries={[path]}>
-          <App />
-        </MemoryRouter>,
-      );
+      const { unmount } = renderAt(path);
       expect(screen.queryByRole('button', { name: /Ask the assistant about fraud/ })).toBeNull();
       await screen.findByText('Service ready');
       unmount();

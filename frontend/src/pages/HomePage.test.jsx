@@ -1,10 +1,4 @@
-/**
- * Home page tests (T16, T17, FR005, FR006, FR009, NFR004, OOS03): the figures come from the
- * mocked API responses, the review line shows each budget's threshold from the model card,
- * scoring an example posts its synthetic application and opens the result with the draft kept
- * for the budget switch, a scoring failure offers Retry, and the page has no chat box of its
- * own (the assistant lives in the navigation and the Ask bar).
- */
+/** Home page tests: figures from mocked API, review line per budget, one-click examples, scoring retry, no chat box. */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';

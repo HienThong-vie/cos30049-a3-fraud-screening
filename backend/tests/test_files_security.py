@@ -1,11 +1,7 @@
-"""Security tests for the assistant's file analysis (H12): hostile or broken uploads are refused safely.
+"""Security tests (H12): hostile or broken uploads (zip bombs, macros, encryption, wrong type, deep JSON, big PDFs)
+are refused with a fixed 413, 415 or 422 message: no trace, path or file content.
 
-Covers zip bombs (size and entry count), macro-enabled files, password-protected PDF and Office files,
-content that does not match its extension, damaged containers, JSON nested too deep, undecodable text,
-oversized PDFs and decks, path tricks in the file name, and prompt-injection text. Every refusal must be
-a 413, 415 or 422 with a fixed message: no stack trace, no path and no file content.
-
-Requirement links: FR010 (errors with recovery), NFR004, OOS03.
+Requirement links: FR010, NFR004, OOS03.
 """
 
 from __future__ import annotations

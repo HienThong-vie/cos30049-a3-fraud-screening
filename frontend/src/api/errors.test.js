@@ -1,6 +1,4 @@
-/**
- * Tests for the API error normaliser (FR010, NFR007).
- */
+/** Tests for the API error normaliser. */
 import { describe, expect, it } from 'vitest';
 
 import { normalizeError } from './errors.js';

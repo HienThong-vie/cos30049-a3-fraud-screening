@@ -1,6 +1,4 @@
-/**
- * Tests that a failed lazy chart import is really retried (P12): the import rejects, the boundary shows Retry, and pressing it imports again and renders the chart.
- */
+/** Tests that a failed lazy chart import is retried when Retry is pressed. */
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Suspense } from 'react';

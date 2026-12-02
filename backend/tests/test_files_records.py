@@ -1,12 +1,7 @@
-"""Record, signal, playbook and summary tests for the assistant's file analysis (H12).
+"""Record, signal, playbook and summary tests (H12): header mapping, coercion, A2 missing-value rules, validation
+messages, signal rules (English and Vietnamese), guarded wording, and the FraudLM summary path (never sees file text).
 
-Covers: header mapping by field name or schema label; coercion per field kind; the A2 missing-value rules
-(``-1`` and negative ``intended_balcon_amount``); validation with the ``check_field`` messages; key-value
-blocks; the row limit; the signal rules in English and Vietnamese (protected topics never signals, injection
-text becomes ``instructions_to_ai``); the playbook and summary wording against the A2 guard; and the summary's
-FraudLM path, which must never receive file text.
-
-Requirement links: FR009, NFR004 (no values echoed), OOS03 (wording), OOS07 (protected attributes).
+Requirement links: FR009, NFR004, OOS03, OOS07.
 """
 
 from __future__ import annotations
@@ -25,8 +20,6 @@ from app.services.fraudlm.guard import decision_hits, has_injection, protected_h
 from model.bundle import PROTECTED_FIELDS, RAW_FIELDS
 from model.validation import check_field, load_fields
 from tests.files_helpers import cases, samples
-
-# ---------------------------------------------------------------------------------------- headers
 
 
 @pytest.mark.parametrize("header, field", [
@@ -57,9 +50,6 @@ def test_normalise():
     assert normalise(" Months at current-address ") == "months_at_current_address"
 
 
-# --------------------------------------------------------------------------------------- coercion
-
-
 @pytest.mark.parametrize("name, raw, expected", [
     ("velocity_6h", "5200.5", 5200.5),
     ("zip_count_4w", "1200", 1200),
@@ -87,9 +77,6 @@ def test_unconvertible_value_is_refused_with_the_field_message():
     spec = load_fields()["credit_risk_score"]
     value = coerce("credit_risk_score", "high")
     assert check_field(spec, value)[1] == "Internal credit risk score must be a whole number between -170 and 389"
-
-
-# ---------------------------------------------------------------------------------------- records
 
 
 def test_csv_records_and_invalid_row_without_values():
@@ -144,9 +131,6 @@ def test_table_text_skips_model_and_protected_columns():
     table = Table(["velocity_6h", "income", "notes"], [["same device", "same device", "OTP shared"]], "", ["row 1"])
     blocks = table_text(ParsedFile("csv", tables=[table]))
     assert [block.text for block in blocks] == ["OTP shared"]
-
-
-# ---------------------------------------------------------------------------------------- signals
 
 
 @pytest.mark.parametrize("text, signal_id", [
@@ -214,9 +198,6 @@ def test_signal_locations_are_capped_at_five():
     assert signals[0].count == 8 and len(signals[0].where) == 5
 
 
-# --------------------------------------------------------------------------------------- playbook
-
-
 @pytest.mark.parametrize("step_id", sorted(STEP_TEXT))
 def test_step_wording_passes_the_guard(step_id):
     """Every step is a review action: no decision words (OOS03), no protected attribute (OOS07)."""
@@ -251,8 +232,6 @@ def test_nothing_found_suggests_reading_the_document():
     ids = [step["id"] for step in build_steps([], [], invalid_count=0, found=0)]
     assert ids == ["read_document", *CLOSING_STEPS]
 
-
-# ---------------------------------------------------------------------------------------- summary
 
 APPS = {"found": 11, "scored": 10, "invalid_count": 1, "needs_review": 4, "below_threshold": 6,
         "fpr_budget": 0.05, "threshold": 0.300830880968,

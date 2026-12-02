@@ -1,10 +1,6 @@
 /**
- * File analysis in the assistant (T18). Requirement IDs: FR009 (multipart POST), FR010 and
- * NFR007 (loading, success, invalid, empty and error states with a recovery action), NFR004
- * (nothing written to storage, CSV without input values), NFR005 (labelled attach control,
- * keyboard send, status text), NFR006 (table scrolls inside its own frame), OOS03 (labels and
- * review wording only) and OOS07 (protected columns named as never used). The API modules are
- * mocked; no server is needed.
+ * File analysis in the assistant (T18): FR009, FR010, NFR004, NFR005, NFR006, OOS03, OOS07.
+ * The API modules are mocked; no server is needed.
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -66,6 +62,16 @@ const csv = (name = 'cases.csv', size = 2048) => {
   return f;
 };
 const picker = () => screen.getByLabelText('Choose a file to attach');
+const analysed = () => document.querySelector('[data-file-analysis]');
+
+/** Render the host, attach a file and press Send. */
+async function attachAndSend(name) {
+  const user = userEvent.setup();
+  render(<Host />);
+  await user.upload(picker(), csv(name));
+  await user.click(screen.getByRole('button', { name: 'Send question' }));
+  return user;
+}
 
 beforeEach(() => {
   resetFileFormats();
@@ -127,7 +133,7 @@ describe('Analysing a file', () => {
     await user.type(screen.getByLabelText('Your question'), '{Enter}');
     expect(analyzeFile).toHaveBeenCalledWith(file, expect.objectContaining({ fprBudget: 0.05, question: undefined }));
     const card = await waitFor(() => {
-      const el = document.querySelector('[data-file-analysis]');
+      const el = analysed();
       expect(el).not.toBeNull();
       return el;
     });
@@ -166,10 +172,7 @@ describe('Analysing a file', () => {
       progress = o.onProgress;
       o.signal.addEventListener('abort', () => rej({ kind: 'unknown' }));
     }));
-    const user = userEvent.setup();
-    render(<Host />);
-    await user.upload(picker(), csv());
-    await user.click(screen.getByRole('button', { name: 'Send question' }));
+    const user = await attachAndSend();
     expect(await screen.findByText('Uploading file')).toBeInTheDocument();
     progress(0.4);
     expect(await screen.findByText('40%')).toBeInTheDocument();
@@ -181,7 +184,7 @@ describe('Analysing a file', () => {
     // Retry from the cancelled entry sends the same file again.
     vi.mocked(analyzeFile).mockResolvedValue(makeAnalysis());
     await user.click(screen.getByRole('button', { name: 'Ask again' }));
-    await waitFor(() => expect(document.querySelector('[data-file-analysis]')).not.toBeNull());
+    await waitFor(() => expect(analysed()).not.toBeNull());
     expect(analyzeFile).toHaveBeenCalledTimes(2);
   });
 
@@ -193,23 +196,17 @@ describe('Analysing a file', () => {
     ['timeout', /No answer within two minutes/],
   ])('shows a %s error with Retry that sends the file again', async (kind, text) => {
     vi.mocked(analyzeFile).mockRejectedValueOnce({ kind, status: null, message: 'x', issues: [] });
-    const user = userEvent.setup();
-    render(<Host />);
-    await user.upload(picker(), csv());
-    await user.click(screen.getByRole('button', { name: 'Send question' }));
+    const user = await attachAndSend();
     expect(await screen.findByText('The file was not analysed')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(text);
     await user.click(screen.getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(document.querySelector('[data-file-analysis]')).not.toBeNull());
+    await waitFor(() => expect(analysed()).not.toBeNull());
     expect(analyzeFile).toHaveBeenCalledTimes(2);
   });
 
   it('shows the server text for an unreadable file (422)', async () => {
     vi.mocked(analyzeFile).mockRejectedValueOnce({ kind: 'file_unreadable', status: 422, message: 'The file is encrypted.', issues: [] });
-    const user = userEvent.setup();
-    render(<Host />);
-    await user.upload(picker(), csv());
-    await user.click(screen.getByRole('button', { name: 'Send question' }));
+    await attachAndSend();
     expect(await screen.findByText('The file is encrypted.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
@@ -219,10 +216,7 @@ describe('Analysing a file', () => {
       applications: null, signals: [], steps: [], ignored_columns: [],
       content: { kind: 'document', text_chars: 400, headings: [], tables: 0, formulas: 0, key_value_lines: 0 },
     }));
-    const user = userEvent.setup();
-    render(<Host />);
-    await user.upload(picker(), csv('notes.txt'));
-    await user.click(screen.getByRole('button', { name: 'Send question' }));
+    const user = await attachAndSend('notes.txt');
     expect(await screen.findByText('No application records found')).toBeInTheDocument();
     const clicked = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
     await user.click(screen.getByRole('button', { name: 'Attach another file' }));
@@ -233,10 +227,7 @@ describe('Analysing a file', () => {
 
 describe('Using a row', () => {
   it('asks about a row with that row\'s full score as the chat context', async () => {
-    const user = userEvent.setup();
-    render(<Host />);
-    await user.upload(picker(), csv());
-    await user.click(screen.getByRole('button', { name: 'Send question' }));
+    const user = await attachAndSend();
     await user.click(await screen.findByRole('button', { name: 'Ask about row 1' }));
     await waitFor(() => expect(sendChat).toHaveBeenCalled());
     const body = vi.mocked(sendChat).mock.calls[0][0];
@@ -252,10 +243,7 @@ describe('Using a row', () => {
 
   it('exports row, where, score, label and factors only, and writes nothing to storage', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
-    const user = userEvent.setup();
-    render(<Host />);
-    await user.upload(picker(), csv());
-    await user.click(screen.getByRole('button', { name: 'Send question' }));
+    const user = await attachAndSend();
     await user.click(await screen.findByRole('button', { name: 'Export results (CSV)' }));
     const [text, name] = vi.mocked(downloadText).mock.calls[0];
     expect(name).toMatch(/^file-analysis-\d{8}-\d{4}\.csv$/);

@@ -1,8 +1,4 @@
-"""Shared helpers for the file-analysis tests (H12): sample builders and an upload call.
-
-The sample builders live in ``scripts/make_file_samples.py`` (the script that writes ``docs/samples/``), so
-the tests build exactly the same files in memory with the same libraries.
-"""
+"""Shared helpers for the file-analysis tests (H12): sample builders (from ``scripts/make_file_samples.py``) and an upload call."""
 
 from __future__ import annotations
 

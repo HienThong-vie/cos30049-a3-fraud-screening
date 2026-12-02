@@ -1,7 +1,4 @@
-/**
- * Tests for the Assess form (K07): schema-driven fields, validation, "Not recorded", samples,
- * 422 mapping, schema-fetch error with retry, and the request body (FR001-FR003, FR010).
- */
+/** Assess form tests: schema-driven fields, validation, "Not recorded", samples, 422 mapping, schema retry, request body. */
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';

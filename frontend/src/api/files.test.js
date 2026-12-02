@@ -1,8 +1,4 @@
-/**
- * Tests for the file API wrapper and its error mapping (T18). Requirement IDs: FR009 (multipart
- * POST with the right header and progress), FR010 and NFR007 (413, 415, 422, 503 and network
- * errors become typed errors), NFR004 (no value is kept), OOS07 (no protected field is sent).
- */
+/** Tests for the file API wrapper and its error mapping: multipart POST, typed errors, nothing kept, no protected field sent. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from './client.js';

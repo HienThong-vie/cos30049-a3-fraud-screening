@@ -1,9 +1,6 @@
 /**
- * Tests for the T17 motion helpers (NFR005): useCountUp lands exactly on the API value, starts a
- * later count from the value on screen, can show a setting as is on arrival, and returns the
- * value at once under reduced motion; the
- * Reveal block hides only when it starts below the first screen and motion is allowed, and shows
- * when it scrolls into view.
+ * T17 motion helpers (NFR005): useCountUp lands on the API value and is instant under reduced
+ * motion; Reveal hides only below the first screen when motion is allowed.
  */
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,11 +12,7 @@ import useCountUp from './useCountUp.js';
 let frames;
 let nextId;
 
-/**
- * Run every pending frame at the given time, as the browser would on one repaint.
- *
- * @param {number} now Frame timestamp in ms.
- */
+/** Run every pending frame at the given time (ms), as one repaint would. */
 function runFrame(now) {
   act(() => {
     const due = [...frames.values()];
@@ -28,11 +21,7 @@ function runFrame(now) {
   });
 }
 
-/**
- * Stand-in for matchMedia that answers the reduced-motion query.
- *
- * @param {boolean} reduce Whether the visitor asks for reduced motion.
- */
+/** Stand-in for matchMedia that answers the reduced-motion query. */
 function setReducedMotion(reduce) {
   window.matchMedia = (query) => ({
     matches: query.includes('prefers-reduced-motion') ? reduce : false,

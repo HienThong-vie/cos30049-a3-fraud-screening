@@ -1,15 +1,8 @@
-"""Tests for the packaged A2 v4 model (task H01): file integrity, loading, schema, thresholds and scores.
+"""Tests for the packaged A2 v4 model (H01): file hash, loading, schema, thresholds and scores against the A2
+worker's fixture. Three tests use real Base rows and are skipped when ``Base.csv.zip`` is not found (env
+``BAF_BASE_ZIP`` or ``references/data/``); the CSV is read in memory only.
 
-The always-on tests need only ``backend/model`` and ``tests/fixtures/a2_reference_scores.json``. That fixture
-holds scores produced by the unmodified A2 worker (see ``scripts/verify_against_a2.py``), so the A3 scoring
-path is checked against A2 output, not against itself.
-
-Three tests also use the real BAF Base rows. They run when ``Base.csv.zip`` is found (environment variable
-``BAF_BASE_ZIP``, or ``references/data/Base.csv.zip`` in a parent folder) and are skipped otherwise. The CSV is
-read from the zip in memory only.
-
-Requirement links: FR004 (score matches the model), FR005 (thresholds), D3 (one schema), D5 (vendored
-modules), OOS07 (no protected fields), NFR001 (scoring time).
+Requirement links: FR004, FR005, D3, D5, OOS07, NFR001.
 """
 from __future__ import annotations
 

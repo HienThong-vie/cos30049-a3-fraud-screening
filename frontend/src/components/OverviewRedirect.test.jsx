@@ -1,6 +1,4 @@
-/**
- * Tests that the /overview redirect goes to the Data and model page and keeps the query string and hash.
- */
+/** The /overview redirect goes to the Data and model page and keeps the query string and hash. */
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';

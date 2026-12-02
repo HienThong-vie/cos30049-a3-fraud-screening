@@ -1,8 +1,4 @@
-/**
- * Tests for the monthly and category charts with a mocked API and a stubbed Plot component:
- * rendering, feature change refetch, month change, Reset to defaults, empty state, and
- * error with Retry. Also covers the pure summary helpers.
- */
+/** Monthly and category chart tests with mocked API and stubbed Plot: refetch, Reset, empty, error, summary helpers. */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

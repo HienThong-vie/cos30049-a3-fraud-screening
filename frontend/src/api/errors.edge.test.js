@@ -1,7 +1,4 @@
-/**
- * Extra cases for the API error normaliser (FR010, NFR007): 404, odd 422 bodies, cancelled
- * requests, and a check that raw response text never reaches the message shown to people.
- */
+/** Edge cases for the API error normaliser: 404, odd 422 bodies, cancelled requests, no raw text in messages. */
 import { describe, expect, it } from 'vitest';
 
 import { normalizeError } from './errors.js';

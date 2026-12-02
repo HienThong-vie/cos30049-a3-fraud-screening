@@ -1,11 +1,7 @@
-"""Tests for the scoring service (task K04, ``app.services.scoring``).
+"""Tests for the scoring service (K04, ``app.services.scoring``): reference scores, the threshold rule at both
+budgets, absent fields, the model loaded once, and latency after a warm-up.
 
-The service must reproduce the stored reference scores one case at a time, apply the A2 threshold rule
-at both FPR budgets, treat an absent nullable field like ``null``, refuse an absent required field, use
-the model loaded once by the app lifespan, and answer quickly after a warm-up.
-
-Requirement links: FR004 (score and label), FR005 (threshold and notice), NFR001 (latency), OOS03
-(decision-support labels and notice).
+Requirement links: FR004, FR005, NFR001, OOS03.
 """
 
 from __future__ import annotations
