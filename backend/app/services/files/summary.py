@@ -74,16 +74,10 @@ def template_summary(
     truncated: bool = False,
     question: str | None = None,
 ) -> str:
-    """Build the summary from counts only.
+    """A few plain sentences built from counts only, never input values.
 
-    Args:
-        applications: The ``applications`` block of the response, or None.
-        signals: The signals found.
-        truncated: True when more than ``max_rows`` valid records were present.
-        question: The analyst's optional question; only used to pick a fixed refusal sentence.
-
-    Returns:
-        A few plain sentences with no input values.
+    ``applications`` is the response block (or None); ``truncated`` means more than ``max_rows`` valid records
+    were present; ``question`` only picks a fixed refusal sentence.
     """
     parts: list[str] = []
     refusal = question_refusal(question) if question else None
@@ -106,8 +100,7 @@ def template_summary(
             parts.append(f"Only the first {scored} valid records were scored.")
         common = applications.get("common_factors") or []
         if common:
-            top = common[0]
-            parts.append(f"The field that most often raised the model score of flagged rows is {top['label']}.")
+            parts.append(f"The field that most often raised the model score of flagged rows is {common[0]['label']}.")
     else:
         parts.append("No table or list of name-value lines in the file matches the model fields, so nothing was scored.")
     others = [signal for signal in signals if signal.id != INJECTION_ID]
@@ -129,14 +122,7 @@ def summarise(
     backend: FraudLMBackend | None = None,
     backend_status: FraudLMStatus | None = None,
 ) -> Summary:
-    """Return the template, or a FraudLM rewrite of it when model mode is on and the reply passes the guard.
-
-    Args:
-        template: The text from ``template_summary``.
-        fraudlm_enabled: The ``FRAUDLM_ENABLED`` setting.
-        backend: The loaded backend, or None.
-        backend_status: The loader status when no backend is ready.
-    """
+    """The template, or a FraudLM rewrite of it when model mode is on and the reply passes the guard."""
     if not fraudlm_enabled:
         return Summary(template)
     if backend is None:

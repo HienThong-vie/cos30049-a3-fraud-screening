@@ -10,8 +10,8 @@ Libraries: PyMuPDF for PDF, the ``csv`` module for CSV, openpyxl (read-only) for
 and python-pptx for PPTX. No parser writes to disk. PDF metadata is limited to the title: the author field
 is personal data and is never read into the result.
 
-Any library error on a damaged file becomes a 422 ``file_unreadable`` in ``parse``; the message never
-includes the library's text, which could quote the file.
+Any library error on a damaged file becomes a 422 ``file_unreadable`` in ``parse`` (one place for every
+parser); the message never includes the library's text, which could quote the file.
 """
 
 from __future__ import annotations
@@ -82,14 +82,12 @@ def _cell(value: Any) -> Any:
     return value
 
 
-def _table_from_grid(grid: list[list[Any]], where: str, row_label) -> Table | None:
-    """Build a ``Table`` from a grid whose first non-empty row is the header.
+def _table_from_grid(grid: list[list[Any]], where: str, row_label=None) -> Table | None:
+    """A ``Table`` from a grid whose first non-empty row is the header; None when the grid is blank.
 
-    Args:
-        grid: Rows of cells.
-        where: Location of the table, for example ``page 2, table 1``.
-        row_label: Function ``(data_index, grid_index) -> str`` giving each data row's location.
+    ``row_label(data_index, grid_index)`` gives each data row's location; the default is ``<where>, row <n>``.
     """
+    row_label = row_label or (lambda i, _g: f"{where}, row {i}")
     rows = [[_cell(value) for value in row] for row in grid]
     start = next((i for i, row in enumerate(rows) if any(value is not None for value in row)), None)
     if start is None:
@@ -116,11 +114,7 @@ def parse_pdf(data: bytes) -> ParsedFile:
     # find_tables prints a one-off hint about an optional layout package to stdout; the server log should
     # only hold request lines, so the hint is switched off.
     pymupdf.no_recommend_layout()
-    try:
-        doc = pymupdf.open(stream=data, filetype="pdf")
-    except Exception:
-        raise unreadable() from None
-    with doc:
+    with pymupdf.open(stream=data, filetype="pdf") as doc:
         if doc.needs_pass:
             raise FileRejected(422, "file_encrypted", "The PDF is password-protected. Remove the password and try again.")
         if doc.page_count > MAX_PAGES:
@@ -135,8 +129,7 @@ def parse_pdf(data: bytes) -> ParsedFile:
                 # An "external" header sits above the table body; otherwise the first row is the header.
                 if found.header.external:
                     grid = [found.header.names] + grid
-                where = f"page {number}, table {t_index}"
-                table = _table_from_grid(grid, where, lambda i, _g, w=where: f"{w}, row {i}")
+                table = _table_from_grid(grid, f"page {number}, table {t_index}")
                 if table:
                     parsed.tables.append(table)
     return parsed
@@ -171,16 +164,13 @@ def parse_csv(data: bytes) -> ParsedFile:
 def parse_xlsx(data: bytes) -> ParsedFile:
     """One table per sheet (values), plus the location of every formula cell.
 
-    openpyxl is opened twice in read-only mode: ``data_only=True`` gives the cached values, and
-    ``data_only=False`` shows which cells hold a formula. Only the formula locations are kept.
+    openpyxl opens the book twice, read-only: ``data_only=True`` gives cached values, ``data_only=False`` shows
+    which cells hold a formula (only their locations are kept).
     """
     from openpyxl import load_workbook
 
-    try:
-        values_book = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
-        formula_book = load_workbook(io.BytesIO(data), read_only=True, data_only=False)
-    except Exception:
-        raise unreadable() from None
+    values_book = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    formula_book = load_workbook(io.BytesIO(data), read_only=True, data_only=False)
     try:
         parsed = ParsedFile("xlsx", sheets=len(values_book.sheetnames))
         parsed.headings = [str(name) for name in values_book.sheetnames]
@@ -200,10 +190,6 @@ def parse_xlsx(data: bytes) -> ParsedFile:
                 for cell in row:
                     if isinstance(cell.value, str) and cell.value.startswith("="):
                         parsed.formulas.append(f"{name}!{cell.coordinate}")
-    except FileRejected:
-        raise
-    except Exception:
-        raise unreadable() from None
     finally:
         values_book.close()
         formula_book.close()
@@ -217,10 +203,7 @@ def parse_docx(data: bytes) -> ParsedFile:
     """Paragraphs (one block each), headings from the Title and Heading styles, and every table."""
     import docx
 
-    try:
-        document = docx.Document(io.BytesIO(data))
-    except Exception:
-        raise unreadable() from None
+    document = docx.Document(io.BytesIO(data))
     parsed = ParsedFile("docx")
     for number, paragraph in enumerate(document.paragraphs, start=1):
         text = paragraph.text.strip()
@@ -234,8 +217,7 @@ def parse_docx(data: bytes) -> ParsedFile:
         parsed.add_block(text, f"paragraph {number}")
     for t_index, doc_table in enumerate(document.tables, start=1):
         grid = [[cell.text for cell in row.cells] for row in doc_table.rows]
-        where = f"table {t_index}"
-        table = _table_from_grid(grid, where, lambda i, _g, w=where: f"{w}, row {i}")
+        table = _table_from_grid(grid, f"table {t_index}")
         if table:
             parsed.tables.append(table)
     return parsed
@@ -301,10 +283,7 @@ def parse_json(data: bytes) -> ParsedFile:
         parsed.headings = [str(key)[:100] for key in list(document)[:50]]
 
     def table_from_objects(objects: list[dict], path: str, single: bool = False) -> None:
-        """Add one table whose columns are the union of the objects' keys, in first-seen order.
-
-        ``single`` marks a lone top-level object: its one row is located at the path itself.
-        """
+        """Add a table of the objects' keys in first-seen order; ``single`` locates its one row at the path."""
         headers: list[str] = []
         for obj in objects:
             headers.extend(key for key in obj if key not in headers)
@@ -341,7 +320,7 @@ def parse_json(data: bytes) -> ParsedFile:
 def _shape_items(shapes):
     """Yield every shape, opening group shapes (they can nest)."""
     for shape in shapes:
-        if getattr(shape, "shape_type", None) is not None and shape.shape_type == 6:  # MSO_SHAPE_TYPE.GROUP
+        if getattr(shape, "shape_type", None) == 6:  # MSO_SHAPE_TYPE.GROUP
             yield from _shape_items(shape.shapes)
         else:
             yield shape
@@ -351,10 +330,7 @@ def parse_pptx(data: bytes) -> ParsedFile:
     """Text of every shape, slide titles as headings, tables and the speaker notes, slide by slide."""
     from pptx import Presentation
 
-    try:
-        deck = Presentation(io.BytesIO(data))
-    except Exception:
-        raise unreadable() from None
+    deck = Presentation(io.BytesIO(data))
     slides = list(deck.slides)
     if len(slides) > MAX_SLIDES:
         raise too_complex(f"The presentation has more than {MAX_SLIDES} slides.")
@@ -365,14 +341,13 @@ def parse_pptx(data: bytes) -> ParsedFile:
             parsed.headings.append(title_shape.text_frame.text.strip()[:200])
         t_index = 0
         for shape in _shape_items(slide.shapes):
-            if getattr(shape, "has_table", False) and shape.has_table:
+            if getattr(shape, "has_table", False):
                 t_index += 1
                 grid = [[cell.text for cell in row.cells] for row in shape.table.rows]
-                where = f"slide {number}, table {t_index}"
-                table = _table_from_grid(grid, where, lambda i, _g, w=where: f"{w}, row {i}")
+                table = _table_from_grid(grid, f"slide {number}, table {t_index}")
                 if table:
                     parsed.tables.append(table)
-            elif getattr(shape, "has_text_frame", False) and shape.has_text_frame:
+            elif getattr(shape, "has_text_frame", False):
                 parsed.add_block(shape.text_frame.text, f"slide {number}")
         if slide.has_notes_slide:
             parsed.add_block(slide.notes_slide.notes_text_frame.text, f"slide {number} notes")
@@ -391,11 +366,7 @@ PARSERS = {
 
 
 def parse(fmt: str, data: bytes) -> ParsedFile:
-    """Parse checked bytes of format ``fmt`` (from ``detect_format``).
-
-    Raises:
-        FileRejected: 422 for a damaged, encrypted or too complex file.
-    """
+    """Parse checked bytes of format ``fmt`` (from ``detect_format``); 422 for a damaged, encrypted or too complex file."""
     try:
         return PARSERS[fmt](data)
     except FileRejected:

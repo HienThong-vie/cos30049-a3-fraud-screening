@@ -112,16 +112,9 @@ def build_steps(
     invalid_count: int = 0,
     found: int = 0,
 ) -> list[dict[str, str]]:
-    """Build at most ``MAX_STEPS`` review steps in priority order.
+    """At most ``MAX_STEPS`` steps ``{id, text, why, source}`` in priority order, always ending with the closing steps.
 
-    Args:
-        common_factors: ``{field, label, direction, rows}`` for flagged rows, most rows first.
-        signals: Signals found in the text, already ordered.
-        invalid_count: Records that could not be scored.
-        found: Records read in total.
-
-    Returns:
-        Dicts ``{id, text, why, source}``; the closing steps are always kept.
+    ``common_factors`` are ``{field, label, direction, rows}`` of flagged rows; ``found`` counts all records read.
     """
     steps: list[dict[str, str]] = []
     seen: set[str] = set()

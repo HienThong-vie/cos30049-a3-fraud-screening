@@ -128,14 +128,10 @@ def _matches(rule: Rule, text: str) -> bool:
 
 
 def find_signals(blocks: list[Block]) -> tuple[list[Signal], int]:
-    """Run every rule over the text blocks.
+    """Run every rule over the text blocks (free text and text cells of non-model columns).
 
-    Args:
-        blocks: Free text and the text cells of non-model table columns, each with its location.
-
-    Returns:
-        The signals (most locations first, then by rule order) and the number of locations that mention a
-        protected topic (reported as ignored, never as a signal).
+    Returns the signals (most locations first, then rule order) and the number of locations that mention a
+    protected topic (reported as ignored, never as a signal).
     """
     hits: dict[str, list[str]] = {}
     protected_places: set[str] = set()
@@ -145,13 +141,11 @@ def find_signals(blocks: list[Block]) -> tuple[list[Signal], int]:
             continue
         if PROTECTED_TOPICS.search(text):
             protected_places.add(block.where)
-        for rule in RULES:
-            if _matches(rule, text):
-                places = hits.setdefault(rule.id, [])
-                if block.where not in places:
-                    places.append(block.where)
+        matched = [rule.id for rule in RULES if _matches(rule, text)]
         if has_injection(text) or _INJECTION_VI.search(text):
-            places = hits.setdefault(INJECTION_ID, [])
+            matched.append(INJECTION_ID)
+        for signal_id in matched:
+            places = hits.setdefault(signal_id, [])
             if block.where not in places:
                 places.append(block.where)
 

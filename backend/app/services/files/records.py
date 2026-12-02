@@ -146,15 +146,9 @@ def _number(raw: Any) -> Any:
 
 
 def coerce(name: str, raw: Any) -> Any:
-    """Convert one cell to the type ``check_field`` expects for field ``name``.
+    """Convert one parsed cell to the type ``check_field`` expects for field ``name``.
 
-    Args:
-        name: One of the 26 model fields.
-        raw: The cell as parsed (text, number, boolean or None).
-
-    Returns:
-        The coerced value; a value that cannot be converted is returned as it is, so validation refuses it
-        with the field's own message.
+    A value that cannot be converted is returned as it is, so validation refuses it with the field's message.
     """
     spec = load_fields()[name]
     kind = spec["kind"]
@@ -167,9 +161,9 @@ def coerce(name: str, raw: Any) -> Any:
                 return option["value"]
         return str(raw)
     if kind == "binary":
-        text = str(raw).strip().lower()
         if isinstance(raw, bool):
             return int(raw)
+        text = str(raw).strip().lower()
         if text in TRUE_TEXT:
             return 1
         if text in FALSE_TEXT:
@@ -281,21 +275,11 @@ def _kv_groups(blocks: list[Block]) -> Iterator[tuple[list[tuple[str, str]], str
 
 
 def extract_records(parsed: ParsedFile) -> RecordSet:
-    """Find, coerce and validate every application record in a parsed file.
-
-    Args:
-        parsed: The parser output.
-
-    Returns:
-        A ``RecordSet``; at most ``MAX_ROWS`` valid records are kept.
-    """
+    """Find, coerce and validate every application record in a parsed file (at most ``MAX_ROWS`` valid ones)."""
     collector = _Collector()
     result = collector.result
-    reading = True
-    for table in parsed.tables:
-        reading = _table_records(collector, table)
-        if not reading:
-            break
+    # all() stops at the first table where the row limit ends reading.
+    reading = all(_table_records(collector, table) for table in parsed.tables)
 
     block_number = 0
     for pairs, first, chars in _kv_groups(parsed.blocks):

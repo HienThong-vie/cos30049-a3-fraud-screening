@@ -1,20 +1,12 @@
-"""The file-analysis pipeline behind ``POST /api/files/analyze`` (task H12).
+"""The file-analysis pipeline behind ``POST /api/files/analyze`` (H12), run on bytes held in memory.
 
-``analyse_file`` runs fixed steps on bytes held in memory:
+Steps: ``detect_format`` (extension and content must agree, unsafe containers refused) -> ``parse`` ->
+``extract_records`` (coerced and validated per field) -> ONE ``score_records`` batch for all valid records,
+labelled with ``label_for`` as ``POST /api/predict`` does -> ONE ``explain_many`` call for the
+``MAX_FACTOR_ROWS`` highest scores -> ``find_signals`` -> ``build_steps`` -> ``summarise``.
 
-1. ``detect_format``: the extension and the content must agree; unsafe containers are refused;
-2. ``parse``: one ``ParsedFile`` for every format;
-3. ``extract_records``: application tables and key-value blocks, coerced and validated per field;
-4. ``score_records``: ONE batch call for all valid records (at most ``MAX_ROWS``), labelled with ``label_for``
-   against the full-precision threshold, exactly as ``POST /api/predict`` does;
-5. ``explain_many``: ONE SHAP call for the ``MAX_FACTOR_ROWS`` highest scores, top 3 factors each;
-6. ``find_signals``: fixed keyword rules over the free text;
-7. ``build_steps``: the fixed playbook;
-8. ``summarise``: the template summary, or FraudLM checked by the guard.
-
-The result is a plain dict in the ``FileAnalysisResponse`` shape. It holds counts, scores, labels, field
-names and locations, never a cell value or a sentence of the file (NFR004). Nothing is written to disk,
-logged or added to the prediction history.
+The result holds counts, scores, labels, field names and locations, never a cell value or a sentence of the
+file. Nothing is written to disk, logged or added to the prediction history (NFR004).
 """
 
 from __future__ import annotations
@@ -62,16 +54,10 @@ def safe_name(filename: str) -> str:
     return base if len(base) <= 120 else base[:117] + "..."
 
 
-def new_analysis_id() -> str:
-    """Random, non-sequential id for an analysis, e.g. ``f_3f9a1c2b7d10``."""
-    return "f_" + secrets.token_hex(6)
-
-
 def _content(parsed: ParsedFile, records: RecordSet) -> dict[str, Any]:
     """The ``content`` block: kind, text size, headings, table and formula counts, key-value lines."""
     other_text = max(parsed.text_chars - records.key_value_chars, 0)
-    has_records = records.has_sources
-    if has_records:
+    if records.has_sources:
         kind = "applications" if other_text < LITTLE_TEXT else "mixed"
     elif parsed.text_chars or parsed.tables:
         kind = "document"
@@ -109,12 +95,10 @@ def _applications(model: LoadedModel, records: RecordSet, fpr_budget: float) -> 
         # The application values are dropped here: the response never carries input values (NFR004).
         del row["_application"]
 
-    needs_review = sum(1 for row in rows if row["label"] == LABEL_REVIEW)
+    review_rows = [row for row in rows if row["label"] == LABEL_REVIEW]
     counts: Counter[str] = Counter()
     labels: dict[str, str] = {}
-    for row in rows:
-        if row["label"] != LABEL_REVIEW:
-            continue
+    for row in review_rows:
         for factor in row["factors"]:
             if factor["direction"] == "increases":
                 counts[factor["field"]] += 1
@@ -130,8 +114,8 @@ def _applications(model: LoadedModel, records: RecordSet, fpr_budget: float) -> 
     return {
         "found": records.found,
         "scored": len(rows),
-        "needs_review": needs_review,
-        "below_threshold": len(rows) - needs_review,
+        "needs_review": len(review_rows),
+        "below_threshold": len(rows) - len(review_rows),
         "fpr_budget": float(fpr_budget),
         "threshold": round(threshold, DISPLAY_DECIMALS),
         "rows": rows[:MAX_ROWS_RETURNED],
@@ -155,21 +139,10 @@ def analyse_file(
     backend: FraudLMBackend | None = None,
     backend_status: FraudLMStatus | None = None,
 ) -> dict[str, Any]:
-    """Analyse one uploaded file and return the response body.
+    """Analyse one uploaded file (at most ``MAX_BYTES``) and return the response body.
 
-    Args:
-        data: The file's bytes (at most ``MAX_BYTES``), held only for this call.
-        filename: The name sent by the browser.
-        fpr_budget: 0.05 or 0.01.
-        model: The champion loaded once at start-up.
-        question: The analyst's optional question; it only selects a fixed refusal sentence and is never
-            sent to the language model.
-        fraudlm_enabled: The ``FRAUDLM_ENABLED`` setting.
-        backend: The loaded FraudLM backend, or None.
-        backend_status: The loader status when no backend is ready.
-
-    Raises:
-        FileRejected: For a file that cannot be analysed (mapped to 413, 415 or 422 by the route).
+    ``question`` only picks a fixed refusal sentence and is never sent to the language model. Raises
+    ``FileRejected`` for a file that cannot be analysed (413, 415 or 422 at the route).
     """
     fmt = detect_format(filename, data)
     parsed = parse(fmt, data)
@@ -191,7 +164,7 @@ def analyse_file(
     summary = summarise(template, fraudlm_enabled=fraudlm_enabled, backend=backend, backend_status=backend_status)
 
     return {
-        "id": new_analysis_id(),
+        "id": "f_" + secrets.token_hex(6),  # random, non-sequential
         "analysed_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "file": {
             "name": safe_name(filename),

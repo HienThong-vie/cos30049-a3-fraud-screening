@@ -1,34 +1,25 @@
-"""Factor explanations for one scored application: CatBoost SHAP values mapped back to the 26 raw fields.
+"""Factor explanations: CatBoost SHAP values for one scored application, mapped back to the 26 raw fields.
 
-CatBoost computes exact tree SHAP values with ``get_feature_importance(type='ShapValues')``. For one row it
-returns one value per model column (the 44 columns CatBoost receives after ``FeatureScreen`` and
-``NativeFrame``) plus the expected value in the last position. In raw model output (log-odds) units:
+``get_feature_importance(type='ShapValues')`` gives one value per column CatBoost receives (44, after
+``FeatureScreen`` and ``NativeFrame``) plus the expected value last. In log-odds units:
 
     expected_value + sum(feature contributions) == raw model output, and sigmoid(raw) == model score.
 
-An analyst does not enter engineered features, so each of the 44 columns is mapped back to the raw field or
-fields it is built from (``FEATURE_SOURCES``):
+Each column is mapped back to the raw field or fields it is built from (``FEATURE_SOURCES``):
 
-- a raw field maps to itself;
-- ``<field>_missing`` and ``<field>_log1p`` map to ``<field>``;
-- a feature built from two fields (the two velocity ratios, ``device_emails_foreign``,
-  ``phone_both_invalid`` and ``payment_device``) is split **equally** between them, because tree SHAP gives one
-  value for the combined column and has no basis for a finer split;
-- ``missing_numeric_count`` is split equally between the fields that are missing in this application; when none
-  is missing, it is split equally between the six fields that can be missing, since all six together set the
-  count of zero.
+- a raw field maps to itself; ``<field>_missing`` and ``<field>_log1p`` map to ``<field>``;
+- a feature built from two fields (the velocity ratios, ``device_emails_foreign``, ``phone_both_invalid``,
+  ``payment_device``) is split **equally**, since tree SHAP gives one value per column and no finer split;
+- ``missing_numeric_count`` is split equally between the fields missing in this application, or, when none is
+  missing, between the six fields that can be missing (all six together set a count of zero).
 
-Every split keeps the total, so the 26 per-field contributions plus the expected value still sum to the raw
-output. The provider returns the top fields by absolute contribution with their schema labels and direction.
-Protected attributes (``customer_age``, ``income``, ``employment_status``) are not model inputs and can never
-appear as a factor (OOS07); the module checks this at import time and again on every result.
-
-The mapping table is documented in ``model/MODEL_CARD.md`` (section "Factor explanations").
+Every split keeps the total, so the per-field values plus the expected value still sum to the raw output.
+Protected attributes are not model inputs and can never be a factor (OOS07); this is checked at import and
+on every result. The mapping table is in ``model/MODEL_CARD.md`` ("Factor explanations").
 """
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
@@ -38,15 +29,15 @@ import numpy as np
 from catboost import Pool
 
 from model.bundle import PROTECTED_FIELDS, RAW_FIELDS, LoadedModel, catboost_frame
-from model.validation import SCHEMA_PATH
+from model.validation import load_fields
 
-#: Default number of factors returned with a prediction (contract: "top non-protected factors").
+#: Number of factors returned with a prediction (contract: "top non-protected factors").
 TOP_FACTORS = 5
 
 #: Engineered column holding the number of missing numeric fields in the application.
 MISSING_COUNT_FIELD = "missing_numeric_count"
 
-#: Engineered features (not raw fields) and the raw fields they are built from (``baf_features``).
+#: Engineered features and the raw fields they are built from (``baf_features``).
 #: ``missing_numeric_count`` is resolved per application (see ``sources_for``), so it is listed empty here.
 ENGINEERED_SOURCES: dict[str, tuple[str, ...]] = {
     "prev_address_months_count_missing": ("prev_address_months_count",),
@@ -84,13 +75,9 @@ class ExplanationError(RuntimeError):
 
 @dataclass(frozen=True)
 class Explanation:
-    """SHAP values for one application, per model column and per raw field (log-odds units).
+    """SHAP values for one application in log-odds units; the model score is ``sigmoid(raw_output)``.
 
-    Attributes:
-        expected_value: CatBoost's base value (the raw output before any feature is known).
-        raw_output: ``expected_value`` plus all contributions; the model score is ``sigmoid(raw_output)``.
-        by_feature: Contribution of each of the 44 model columns.
-        by_field: Contribution of each of the 26 raw fields after mapping (sums to the same total).
+    ``by_feature`` holds the 44 model columns, ``by_field`` the 26 raw fields; both sum to the same total.
     """
 
     expected_value: float
@@ -101,33 +88,19 @@ class Explanation:
 
 @lru_cache(maxsize=1)
 def field_labels() -> dict[str, str]:
-    """Human-readable label for each of the 26 fields, read once from ``schema.json``."""
-    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
-    return {item["name"]: item["label"] for item in schema["fields"]}
+    """Schema label of each of the 26 fields."""
+    return {name: spec["label"] for name, spec in load_fields().items()}
 
 
 def check_mapping(columns: Sequence[str]) -> None:
-    """Raise ``ExplanationError`` if any model column has no mapping to raw fields.
-
-    Args:
-        columns: The columns CatBoost receives (44 for the v4 champion).
-    """
+    """Raise ``ExplanationError`` if any model column has no mapping to raw fields."""
     unmapped = [name for name in columns if name not in FEATURE_SOURCES]
     if unmapped:
         raise ExplanationError(f"No raw-field mapping for model columns: {', '.join(unmapped)}")
 
 
 def sources_for(feature: str, missing_fields: Sequence[str], countable_fields: Sequence[str]) -> tuple[str, ...]:
-    """Raw fields that share one model column's contribution.
-
-    Args:
-        feature: A model column name.
-        missing_fields: Fields missing in this application (from its ``*_missing`` flags).
-        countable_fields: Fields that can be missing at all (they feed ``missing_numeric_count``).
-
-    Returns:
-        One or more raw field names; the contribution is split equally between them.
-    """
+    """Raw fields that share one model column's contribution equally."""
     if feature == MISSING_COUNT_FIELD:
         # The count is driven by the fields that are missing; a count of zero by all of them being present.
         return tuple(missing_fields) or tuple(countable_fields)
@@ -135,20 +108,9 @@ def sources_for(feature: str, missing_fields: Sequence[str], countable_fields: S
 
 
 def explain_many(model: LoadedModel, applications: Sequence[Mapping[str, Any]]) -> list[Explanation]:
-    """Compute the SHAP contributions of several completed 26-field applications with ONE CatBoost call.
+    """SHAP contributions of several completed 26-field applications with ONE CatBoost call (same values, faster).
 
-    File analysis (H12) explains up to 50 rows at once; one ``get_feature_importance`` call on the whole
-    frame is much faster than one call per row and gives the same values.
-
-    Args:
-        model: The champion loaded once at start-up.
-        applications: The 26 fields of each application (missing values as ``None``).
-
-    Returns:
-        One ``Explanation`` per application, in the same order.
-
-    Raises:
-        ExplanationError: For an unmapped model column or a per-field total that does not match.
+    Raises ``ExplanationError`` for an unmapped model column or a per-field total that does not match.
     """
     applications = list(applications)
     if not applications:
@@ -183,43 +145,17 @@ def explain_many(model: LoadedModel, applications: Sequence[Mapping[str, Any]]) 
         # The split must keep the total; a mismatch means the mapping lost or doubled a contribution.
         if not np.isclose(sum(by_field.values()), total, rtol=0.0, atol=1e-9):
             raise ExplanationError("Per-field contributions do not add up to the model output")
-        explanations.append(Explanation(
-            expected_value=expected_value,
-            raw_output=expected_value + total,
-            by_feature=by_feature,
-            by_field=by_field,
-        ))
+        explanations.append(Explanation(expected_value, expected_value + total, by_feature, by_field))
     return explanations
 
 
 def explain(model: LoadedModel, application: Mapping[str, Any]) -> Explanation:
-    """Compute the SHAP contributions of one completed 26-field application.
-
-    Args:
-        model: The champion loaded once at start-up.
-        application: The 26 fields (missing values as ``None``), as produced by ``complete_application``.
-
-    Returns:
-        An ``Explanation`` with per-column and per-field contributions.
-
-    Raises:
-        ExplanationError: For an unmapped model column or a per-field total that does not match.
-    """
+    """SHAP contributions of one completed 26-field application (from ``complete_application``)."""
     return explain_many(model, [application])[0]
 
 
 def factors_from(explanation: Explanation, top_n: int = TOP_FACTORS) -> list[dict[str, Any]]:
-    """Top raw fields by absolute contribution, in the ``Factor`` shape of the API contract.
-
-    Fields with a zero contribution are left out because they have no direction.
-
-    Args:
-        explanation: The result of ``explain``.
-        top_n: How many factors to return.
-
-    Returns:
-        Dicts ``{field, label, direction, contribution}``, largest absolute contribution first.
-    """
+    """Top raw fields by absolute contribution as ``{field, label, direction, contribution}``; zeros are left out."""
     labels = field_labels()
     ranked = sorted(
         ((name, value) for name, value in explanation.by_field.items() if value != 0.0),
@@ -242,13 +178,5 @@ def factors_from(explanation: Explanation, top_n: int = TOP_FACTORS) -> list[dic
 
 
 def top_factors(model: LoadedModel, application: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """Factor provider for ``score_application``: the top ``TOP_FACTORS`` fields of one application.
-
-    Args:
-        model: The champion loaded once at start-up.
-        application: The completed 26-field record.
-
-    Returns:
-        The factor dicts for the response and the history summary.
-    """
+    """Factor provider for ``score_application``: the top ``TOP_FACTORS`` fields of one application."""
     return factors_from(explain(model, application), TOP_FACTORS)

@@ -2,13 +2,11 @@
 
 The extension picks the format; the content must then match it:
 
-- PDF starts with ``%PDF-`` (within the first 1024 bytes, as the PDF specification allows);
-- XLSX, DOCX and PPTX are zip containers (``PK\\x03\\x04``) holding their main part. The zip is refused when
-  it has a VBA macro part (``vbaProject.bin``), an encrypted entry, more than ``MAX_ZIP_ENTRIES`` entries or
-  more than ``MAX_ZIP_UNCOMPRESSED`` bytes once unpacked (a zip bomb). A password-protected Office file is
-  stored in an OLE container instead of a zip, so that signature is reported as encrypted;
-- CSV, TXT and JSON must be text: no NUL byte, no PDF or zip signature, and decodable as UTF-8 (with or
-  without a byte-order mark) or Windows-1252.
+- PDF starts with ``%PDF-`` within the first 1024 bytes (the PDF specification allows leading bytes);
+- XLSX, DOCX and PPTX are zip containers holding their main part. The zip is refused when it has a VBA macro
+  part, an encrypted entry, more than ``MAX_ZIP_ENTRIES`` entries or more than ``MAX_ZIP_UNCOMPRESSED`` bytes
+  once unpacked (a zip bomb). A password-protected Office file is an OLE container, reported as encrypted;
+- CSV, TXT and JSON must be text: no NUL byte, no PDF or zip signature, decodable as UTF-8 or Windows-1252.
 
 Every refusal is a ``FileRejected`` with the HTTP status, the 422 ``type`` and a safe message that never
 repeats the file's content.
@@ -30,20 +28,16 @@ OLE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 MACRO_EXTENSIONS = {".xlsm", ".docm", ".pptm", ".xltm", ".dotm", ".potm"}
 #: The part every valid file of each zip format must contain.
 MAIN_PARTS = {"xlsx": "xl/workbook.xml", "docx": "word/document.xml", "pptx": "ppt/presentation.xml"}
-TEXT_FORMATS = {"csv", "txt", "json"}
 TEXT_ENCODINGS = ("utf-8-sig", "cp1252")
 
 ACCEPTED = ", ".join(sorted(EXTENSION_FORMATS))
+MISMATCH = "The file's content does not match its extension."
+ENCRYPTED = "The file is password-protected. Remove the password and try again."
 
 
 class FileRejected(Exception):
-    """An upload that cannot be analysed, with the status and safe message for the API.
-
-    Attributes:
-        status: 413, 415 or 422.
-        kind: The 422 ``type`` (``file_empty``, ``file_unreadable``, ...) or the code for 413/415.
-        message: Safe text for the analyst; never includes file content.
-    """
+    """An upload that cannot be analysed: ``status`` (413, 415 or 422), ``kind`` (the 422 ``type`` or the
+    413/415 code) and a safe ``message`` that never includes file content."""
 
     def __init__(self, status: int, kind: str, message: str) -> None:
         """Keep the status, type and safe message for the route to turn into the API error."""
@@ -73,11 +67,6 @@ def too_complex(message: str) -> FileRejected:
     return FileRejected(422, "file_too_complex", message)
 
 
-def extension_of(filename: str) -> str:
-    """Lower-case extension of the file name, with the dot (``""`` when there is none)."""
-    return PurePath(filename or "").suffix.lower()
-
-
 def _check_zip(data: bytes, fmt: str) -> None:
     """Refuse a zip container that is damaged, macro-enabled, encrypted, a zip bomb or not this format."""
     try:
@@ -95,17 +84,13 @@ def _check_zip(data: bytes, fmt: str) -> None:
         raise FileRejected(422, "file_has_macros", "The file contains macros. Save it without macros and try again.")
     # Bit 0 of the general-purpose flags marks an encrypted zip entry.
     if any(entry.flag_bits & 0x1 for entry in entries):
-        raise FileRejected(422, "file_encrypted", "The file is password-protected. Remove the password and try again.")
+        raise FileRejected(422, "file_encrypted", ENCRYPTED)
     if MAIN_PARTS[fmt] not in names:
-        raise unsupported("The file's content does not match its extension.")
+        raise unsupported(MISMATCH)
 
 
 def decode_text(data: bytes) -> str:
-    """Decode text as UTF-8 (a byte-order mark is dropped) or, failing that, Windows-1252.
-
-    Raises:
-        FileRejected: 422 ``file_unreadable`` when neither encoding fits.
-    """
+    """Decode text as UTF-8 (a byte-order mark is dropped) or Windows-1252; 422 ``file_unreadable`` otherwise."""
     for encoding in TEXT_ENCODINGS:
         try:
             return data.decode(encoding)
@@ -115,21 +100,12 @@ def decode_text(data: bytes) -> str:
 
 
 def detect_format(filename: str, data: bytes) -> str:
-    """Return the format name (``pdf``, ``csv``, ...) after checking that the content matches the extension.
-
-    Args:
-        filename: The name sent by the browser; only its extension is used.
-        data: The whole file (at most ``MAX_BYTES``).
-
-    Raises:
-        FileRejected: For an empty, oversized, unsupported, mismatched, macro-enabled, encrypted or
-            zip-bomb file.
-    """
+    """The format name (``pdf``, ``csv``, ...) once the content matches the extension; else ``FileRejected``."""
     if not data:
         raise FileRejected(422, "file_empty", "The file is empty.")
     if len(data) > MAX_BYTES:
         raise too_large()
-    ext = extension_of(filename)
+    ext = PurePath(filename or "").suffix.lower()
     if ext in MACRO_EXTENSIONS:
         raise FileRejected(422, "file_has_macros", "Macro-enabled files are not accepted. Save it without macros.")
     fmt = EXTENSION_FORMATS.get(ext)
@@ -138,15 +114,14 @@ def detect_format(filename: str, data: bytes) -> str:
 
     if fmt == "pdf":
         if PDF_MAGIC not in data[:1024]:
-            raise unsupported("The file's content does not match its extension.")
+            raise unsupported(MISMATCH)
     elif fmt in MAIN_PARTS:
         if data.startswith(OLE_MAGIC):
-            raise FileRejected(422, "file_encrypted", "The file is password-protected. Remove the password and try again.")
+            raise FileRejected(422, "file_encrypted", ENCRYPTED)
         if not data.startswith(ZIP_MAGIC):
-            raise unsupported("The file's content does not match its extension.")
+            raise unsupported(MISMATCH)
         _check_zip(data, fmt)
-    else:
-        # A binary file renamed to .csv/.txt/.json: refuse it as a mismatch, not as unreadable text.
-        if b"\x00" in data or data.startswith((PDF_MAGIC, ZIP_MAGIC, OLE_MAGIC)):
-            raise unsupported("The file's content does not match its extension.")
+    # A binary file renamed to .csv/.txt/.json: refuse it as a mismatch, not as unreadable text.
+    elif b"\x00" in data or data.startswith((PDF_MAGIC, ZIP_MAGIC, OLE_MAGIC)):
+        raise unsupported(MISMATCH)
     return fmt

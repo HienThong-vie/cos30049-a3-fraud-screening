@@ -1,25 +1,21 @@
-"""Load the frozen A2 v4 champion and score raw BAF applications exactly as the A2 worker did.
-
-This module is the only place that touches ``champion.joblib``. The model service (K04) calls
-``load_bundle()`` once in the FastAPI lifespan and keeps the returned ``LoadedModel``; every request then
-calls ``score_records()`` on the in-memory object. Nothing here retrains, re-tunes or re-picks a threshold.
+"""Load the frozen A2 v4 champion once and score raw BAF applications exactly as the A2 worker did.
 
 Scoring path (same steps and order as ``baf/experiment_suite/utils/worker.py`` in the A2 repository):
 
-1. the 26 raw fields, with missing values as ``None``/NaN (the old ``-1`` codes are also accepted);
+1. the 26 raw fields, missing values as ``None``/NaN (the old ``-1`` codes are also accepted);
 2. ``replace_missing_sentinels``: ``-1`` codes, and any negative ``intended_balcon_amount``, become missing;
 3. ``baf_features``: 60 candidate features;
 4. the pipeline: ``FeatureScreen`` keeps 44 columns, ``NativeFrame`` prepares them, CatBoost scores;
 5. the fraud-class score is rounded to the bundle's ``prediction_decimals`` (12), as A2 did.
 
-A score is flagged for review when ``score >= threshold`` (A2 rule), using the full-precision threshold
-stored in the bundle for the chosen FPR budget.
+A score needs review when ``score >= threshold`` (A2 rule), using the bundle's full-precision threshold.
+Nothing here retrains, re-tunes or re-picks a threshold.
 """
 from __future__ import annotations
 
 import hashlib
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
@@ -32,8 +28,7 @@ from .vendor.ai4cyber.data import replace_missing_sentinels
 
 MODEL_DIR = Path(__file__).resolve().parent
 CHAMPION_PATH = MODEL_DIR / 'champion.joblib'
-# SHA-256 of evaluation/baf/feature_policy_v4/champion.joblib in the A2 repository
-# (also frozen in A2 configs/final_models.json). A different file must never be served.
+# SHA-256 of evaluation/baf/feature_policy_v4/champion.joblib in the A2 repository; no other file is served.
 CHAMPION_SHA256 = '6655ca84af79c1a6bbdf8b5a61e5fd8178320476ef257c34da7b4f1f8a2927a3'
 
 # The 26 model inputs, in the order of the bundle's first 26 feature columns.
@@ -50,11 +45,10 @@ CATEGORY_FIELDS = frozenset({'payment_type', 'housing_status', 'source', 'device
 PROTECTED_FIELDS = ('customer_age', 'income', 'employment_status')
 # Budgets A3 serves, mapped to the bundle's policy keys ('point' policy, no review-capacity limit).
 SERVED_BUDGETS: dict[float, str] = {0.05: 'point|0.05|none', 0.01: 'point|0.01|none'}
-HEADLINE_BUDGET = 0.05
 
 
 class ModelPackageError(RuntimeError):
-    """The model file is missing, altered or does not have the structure the A2 worker relied on."""
+    """The model file is missing, altered or not shaped as the A2 worker expected."""
 
 
 @dataclass(frozen=True)
@@ -68,7 +62,6 @@ class LoadedModel:
     selected_model: str
     variant: str
     sha256: str
-    extra: dict[str, Any] = field(default_factory=dict)
 
     def threshold(self, fpr_budget: float) -> float:
         """Full-precision review threshold for a served FPR budget (0.05 or 0.01)."""
@@ -79,7 +72,7 @@ class LoadedModel:
 
 
 def file_sha256(path: Path) -> str:
-    """Hex SHA-256 of a file, read in chunks."""
+    """Hex SHA-256 of a file, read in 1 MB chunks."""
     digest = hashlib.sha256()
     with Path(path).open('rb') as stream:
         for chunk in iter(lambda: stream.read(1 << 20), b''):
@@ -87,28 +80,16 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def register_pickle_aliases() -> None:
-    """Make ``import upgrade_support`` resolve to the vendored module.
-
-    The pickle stores its pipeline steps as ``upgrade_support.FeatureScreen`` and
-    ``upgrade_support.NativeFrame``; unpickling fails unless that top-level name exists.
-    """
-    sys.modules['upgrade_support'] = upgrade_support
-
-
 def load_bundle(path: Path | str = CHAMPION_PATH, expected_sha256: str | None = CHAMPION_SHA256) -> LoadedModel:
-    """Verify, unpickle and check the champion bundle. Call once per process (FastAPI lifespan).
-
-    Raises ``ModelPackageError`` when the file is missing, its hash differs, or the bundle lacks
-    the keys and policies the A2 worker used.
-    """
+    """Verify, unpickle and check the champion; raises ``ModelPackageError`` on any mismatch. Call once per process."""
     path = Path(path)
     if not path.is_file():
         raise ModelPackageError(f'Model file not found: {path.name}')
     sha = file_sha256(path)
     if expected_sha256 is not None and sha != expected_sha256:
         raise ModelPackageError('Model file hash differs from the frozen A2 champion')
-    register_pickle_aliases()
+    # The pickle names its steps ``upgrade_support.FeatureScreen``/``NativeFrame``: alias the vendored module.
+    sys.modules['upgrade_support'] = upgrade_support
     bundle = joblib.load(path)
 
     pipeline = bundle.get('model', bundle.get('pipeline'))
@@ -135,16 +116,11 @@ def load_bundle(path: Path | str = CHAMPION_PATH, expected_sha256: str | None = 
         selected_model=str(bundle.get('selected_model', 'catboost')),
         variant=str(bundle.get('variant', '')),
         sha256=sha,
-        extra={'history_assumptions': list(bundle.get('history_assumptions', []))},
     )
 
 
 def build_features(records: Iterable[Mapping[str, Any]]) -> pd.DataFrame:
-    """Turn raw application records (26 fields each) into the 60-column A2 feature frame.
-
-    Missing values may be ``None``/NaN or the BAF ``-1`` code; both become NaN. Extra keys (including any
-    protected attribute) are ignored here; the API layer rejects them before this point.
-    """
+    """The 60-column A2 feature frame for raw records; extra keys are ignored (the API rejects them earlier)."""
     records = list(records)
     if not records:
         raise ValueError('No records to score')
@@ -168,9 +144,6 @@ def score_records(model: LoadedModel, records: Iterable[Mapping[str, Any]]) -> n
 
 
 def catboost_frame(model: LoadedModel, records: Iterable[Mapping[str, Any]]) -> pd.DataFrame:
-    """The 44-column frame CatBoost actually receives (after FeatureScreen and NativeFrame).
-
-    Explanations (H11) need it: ``get_feature_importance(type='ShapValues')`` must run on this frame.
-    """
+    """The 44-column frame CatBoost receives (after FeatureScreen and NativeFrame); SHAP runs on it."""
     features = build_features(records)[list(model.feature_columns)]
     return model.pipeline[:-1].transform(features)
