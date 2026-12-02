@@ -12,11 +12,7 @@ import { History } from './icons.js';
 import { NAV_ITEMS, isCurrent } from './navItems.js';
 import { Button } from './ui/button.jsx';
 
-/**
- * Text links for the four destinations; the current one is ink with an underline bar.
- *
- * @returns {JSX.Element} The main navigation.
- */
+/** Text links for the four destinations; the current one is ink with an underline bar. */
 function TopNav() {
   const { pathname } = useLocation();
   return (
@@ -51,12 +47,8 @@ function TopNav() {
 }
 
 /**
- * @param {object} props
- * @param {{state: string, retry: () => void}} props.health Result of useHealth().
- * @param {(panel: 'history'|'chat') => void} props.onOpenPanel Opens a side panel.
- * @param {number|null} [props.historyCount] Predictions in this session, or null when unknown.
- * @param {boolean} props.wide True on screens 900 px and wider, where the navigation lives here.
- * @returns {JSX.Element} The top bar.
+ * The top bar. `health` is the result of useHealth(); `onOpenPanel('history'|'chat')` opens a side
+ * panel; `historyCount` is null when unknown; `wide` (900 px and up) puts the navigation here.
  */
 export default function TopBar({ health, onOpenPanel, historyCount = null, wide }) {
   const countText = historyCount === null ? '' : ` (${historyCount})`;

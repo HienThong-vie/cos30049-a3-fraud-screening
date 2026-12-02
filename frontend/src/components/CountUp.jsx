@@ -10,14 +10,8 @@ import useCountUp from '../hooks/useCountUp.js';
 import useMotionAllowed from '../hooks/useMotion.js';
 
 /**
- * @param {object} props
- * @param {number} props.value Final value from an API response.
- * @param {(n: number) => string} props.format Turns a frame value into display text.
- * @param {number} [props.duration] Length of each count in ms.
- * @param {number} [props.delay] Wait before the first count, in ms.
- * @param {boolean} [props.fromZero] False shows the first value as is and counts only changes.
- * @param {string} [props.className] Classes for the wrapping span.
- * @returns {JSX.Element} The figure.
+ * The figure. `format(n)` turns a frame value into text; `duration` and `delay` are in ms;
+ * `fromZero` false shows the first value as is and counts only changes.
  */
 export default function CountUp({ value, format, duration, delay, fromZero, className }) {
   const ref = useRef(null);

@@ -27,17 +27,6 @@ export const T = {
   chartGrid: '#EFEDE8',
 };
 
-/** Font stacks. Geist for text, Geist Mono for scores, thresholds, IDs and counts. */
+/** Font stacks for the charts: Geist for text, Geist Mono for scores, thresholds, IDs and counts. */
 export const SANS = '"Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif';
 export const MONO = '"Geist Mono Variable", ui-monospace, Menlo, Consolas, monospace';
-/** Editorial serif used for page titles and the headline score. */
-export const DISPLAY = '"Instrument Serif", Georgia, "Times New Roman", serif';
-
-/** Layout sizes in px. */
-export const LAYOUT = {
-  topBarHeight: 64,
-  bottomNavHeight: 64,
-  sidebarWidth: 232,
-  contentMaxWidth: 1200,
-  drawerWidth: 440,
-};

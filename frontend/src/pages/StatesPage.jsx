@@ -15,12 +15,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Skeleton } from '../components/ui/skeleton.jsx';
 import useToast from '../hooks/useToast.js';
 
-/**
- * One labelled example in the gallery.
- *
- * @param {{code: string, title: string, when: string, children: import('react').ReactNode}} props Content.
- * @returns {JSX.Element} A card holding the example.
- */
+/** One labelled example in the gallery, as a card. */
 function Example({ code, title, when, children }) {
   const id = `state-${code}`;
   return (
@@ -37,9 +32,7 @@ function Example({ code, title, when, children }) {
   );
 }
 
-/**
- * @returns {JSX.Element} The states page.
- */
+/** The states reference page. */
 export default function StatesPage() {
   const toast = useToast();
   /** Example recovery action: real screens repeat the request; here it only confirms the click. */

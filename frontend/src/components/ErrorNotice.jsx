@@ -20,14 +20,8 @@ const COPY = {
 };
 
 /**
- * @param {object} props
- * @param {import('../api/errors.js').UiError} props.error Normalised error.
- * @param {string} [props.what] What was being done, e.g. "load the form".
- * @param {() => void} [props.onRetry] Retry action; the button is hidden when absent.
- * @param {string} [props.note] Extra sentence, e.g. "Your entries are kept."
- * @param {string} [props.className] Layout classes from the caller.
- * @param {string} [props.role] ARIA role; "alert" announces it at once, "note" suits static examples.
- * @returns {JSX.Element} The notice.
+ * The notice for a normalised `error`. `what` names the action ("load the form"), `onRetry` shows
+ * the Retry button, `note` adds a sentence, and `role` is "alert" (announced) or "note" (static).
  */
 export default function ErrorNotice({ error, what, onRetry, note, className, role = 'alert' }) {
   const [title, body] = COPY[error.kind] ?? COPY.unknown;

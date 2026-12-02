@@ -5,7 +5,7 @@
  */
 import { Navigate, useLocation } from 'react-router-dom';
 
-/** @returns {JSX.Element} A replace-navigation to "/insights" carrying the current search and hash. */
+/** Replace-navigates to "/insights", carrying the current search and hash. */
 export default function OverviewRedirect() {
   const { search, hash } = useLocation();
   return <Navigate to={{ pathname: '/insights', search, hash }} replace />;

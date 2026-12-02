@@ -54,13 +54,7 @@ const TERMS = [
   ['FPR budget', 'The share of genuine applications we accept flagging by mistake: 5% (default) or 1% (stricter, flags fewer).'],
 ];
 
-/**
- * One large figure with a caption, used in the "What it learned from" strip. It rises into view
- * with the others, one step apart.
- *
- * @param {{value: import('react').ReactNode, caption: string, loading: boolean, index: number}} props Content.
- * @returns {JSX.Element} The figure.
- */
+/** One large figure with a caption for the "What it learned from" strip; `index` staggers its rise. */
 function Fact({ value, caption, loading, index }) {
   return (
     <Reveal index={index} className="flex flex-col gap-2 border-t border-foreground/80 pt-4">
@@ -72,9 +66,7 @@ function Fact({ value, caption, loading, index }) {
   );
 }
 
-/**
- * @returns {JSX.Element} The home page.
- */
+/** The home page. */
 export default function HomePage() {
   const navigate = useNavigate();
   const { schema } = useSchema();
@@ -92,8 +84,6 @@ export default function HomePage() {
   /**
    * Score one example and open its result. The example also becomes the in-memory draft, so
    * "Edit and resubmit", the budget switch and the what-if panel work on it.
-   *
-   * @param {(typeof EXAMPLES)[number]} example The example card.
    */
   const scoreExample = async (example) => {
     setFailure(null);

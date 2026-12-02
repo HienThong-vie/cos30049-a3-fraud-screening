@@ -12,14 +12,7 @@ import { motionAllowed } from '../hooks/useMotion.js';
 /** Share of the window height a block must start below to be revealed rather than shown. */
 const FOLD = 0.92;
 
-/**
- * @param {object} props
- * @param {keyof JSX.IntrinsicElements} [props.as] Element to render (div by default).
- * @param {number} [props.index] Stagger position: each step adds 90 ms of delay.
- * @param {object} [props.style] Inline styles, merged with the stagger variable.
- * @param {import('react').ReactNode} props.children Content.
- * @returns {JSX.Element} The element.
- */
+/** Render `as` (div by default); each `index` step adds 90 ms of stagger delay. */
 export default function Reveal({ as: Tag = 'div', index = 0, style, children, ...rest }) {
   const ref = useRef(null);
 

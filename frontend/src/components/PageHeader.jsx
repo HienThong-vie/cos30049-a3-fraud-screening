@@ -4,14 +4,7 @@
  * (see AppShell), so it has tabIndex -1 (NFR005).
  */
 
-/**
- * @param {object} props
- * @param {string} props.title Page title (h1).
- * @param {string} [props.eyebrow] Small label above the title.
- * @param {import('react').ReactNode} [props.description] One paragraph under the title.
- * @param {import('react').ReactNode} [props.action] Buttons on the right.
- * @returns {JSX.Element} The header.
- */
+/** The header: `title` (h1), small `eyebrow` above, `description` under, `action` buttons on the right. */
 export default function PageHeader({ title, eyebrow, description, action }) {
   return (
     <header className="animate-rise mb-10 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-4 sm:pt-8">

@@ -17,16 +17,13 @@ import { fmtInt } from '../../utils/overviewStats.js';
 /** Three decimals, as the result page shows thresholds. */
 const fmt3 = (value) => Number(value).toFixed(3);
 
-/** @param {number} x Position from 0 to 1. @returns {string} The same position as a CSS percentage. */
+/** A position from 0 to 1 as a CSS percentage. */
 const pct = (x) => `${Math.min(1, Math.max(0, x)) * 100}%`;
 
 /**
  * The split scale. On first paint the notch slides out from 0 while its figure counts up to the
  * same value; afterwards a budget change moves the zone, notch and figure together (CSS
  * transitions plus a count of the same length).
- *
- * @param {{threshold: number, label: string}} props Threshold and its budget label.
- * @returns {JSX.Element} The scale.
  */
 function SplitScale({ threshold, label }) {
   return (
@@ -78,12 +75,8 @@ function SplitScale({ threshold, label }) {
 }
 
 /**
- * @param {object} props
- * @param {object|null} props.model GET /api/model body, or null while loading or failed.
- * @param {'loading'|'ready'|'error'} props.status Request state of the model card.
- * @param {unknown} [props.error] Normalised error when the request failed.
- * @param {() => void} props.onRetry Fetches the model card again.
- * @returns {JSX.Element} The panel.
+ * The panel. `model` is the GET /api/model body (null while loading or failed), `status` the
+ * request state ('loading', 'ready', 'error'), and `onRetry` fetches the model card again.
  */
 export default function ReviewLine({ model, status, error, onRetry }) {
   // Strictest budget last, so the default (5%) is first in the switch.

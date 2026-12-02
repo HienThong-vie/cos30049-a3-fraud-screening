@@ -8,7 +8,6 @@ export { ArrowClockwiseIcon as RotateCw } from '@phosphor-icons/react/dist/csr/A
 export { ArrowClockwiseIcon as RefreshCw } from '@phosphor-icons/react/dist/csr/ArrowClockwise';
 export { ArrowCounterClockwiseIcon as RotateCcw } from '@phosphor-icons/react/dist/csr/ArrowCounterClockwise';
 export { ArrowDownIcon as ArrowDown } from '@phosphor-icons/react/dist/csr/ArrowDown';
-export { ArrowLeftIcon as ArrowLeft } from '@phosphor-icons/react/dist/csr/ArrowLeft';
 export { ArrowRightIcon as ArrowRight } from '@phosphor-icons/react/dist/csr/ArrowRight';
 export { ArrowRightIcon as MoveRight } from '@phosphor-icons/react/dist/csr/ArrowRight';
 export { ArrowUpIcon as ArrowUp } from '@phosphor-icons/react/dist/csr/ArrowUp';
@@ -17,7 +16,6 @@ export { ArrowUUpLeftIcon as Undo2 } from '@phosphor-icons/react/dist/csr/ArrowU
 export { CaretDownIcon as ChevronDown } from '@phosphor-icons/react/dist/csr/CaretDown';
 export { CaretDownIcon as ChevronDownIcon } from '@phosphor-icons/react/dist/csr/CaretDown';
 export { ChartBarIcon as ChartColumn } from '@phosphor-icons/react/dist/csr/ChartBar';
-export { ChatCircleTextIcon as MessageSquareText } from '@phosphor-icons/react/dist/csr/ChatCircleText';
 export { CheckIcon } from '@phosphor-icons/react/dist/csr/Check';
 export { CheckCircleIcon as CircleCheck } from '@phosphor-icons/react/dist/csr/CheckCircle';
 export { CircleNotchIcon as LoaderCircle } from '@phosphor-icons/react/dist/csr/CircleNotch';
@@ -25,21 +23,17 @@ export { CircleNotchIcon as Loader2Icon } from '@phosphor-icons/react/dist/csr/C
 export { ClipboardTextIcon as ClipboardList } from '@phosphor-icons/react/dist/csr/ClipboardText';
 export { ClockCounterClockwiseIcon as History } from '@phosphor-icons/react/dist/csr/ClockCounterClockwise';
 export { CloudSlashIcon as CloudOff } from '@phosphor-icons/react/dist/csr/CloudSlash';
-export { DatabaseIcon as Database } from '@phosphor-icons/react/dist/csr/Database';
 export { DatabaseIcon as DatabaseZap } from '@phosphor-icons/react/dist/csr/Database';
 export { DownloadSimpleIcon as Download } from '@phosphor-icons/react/dist/csr/DownloadSimple';
 export { DownloadSimpleIcon as ImageDown } from '@phosphor-icons/react/dist/csr/DownloadSimple';
 export { FileTextIcon as FileText } from '@phosphor-icons/react/dist/csr/FileText';
 export { FilePlusIcon as FilePlus2 } from '@phosphor-icons/react/dist/csr/FilePlus';
 export { FlagIcon as Flag } from '@phosphor-icons/react/dist/csr/Flag';
-export { GaugeIcon as Gauge } from '@phosphor-icons/react/dist/csr/Gauge';
 export { HouseIcon as House } from '@phosphor-icons/react/dist/csr/House';
 export { InfoIcon as Info } from '@phosphor-icons/react/dist/csr/Info';
-export { ListBulletsIcon as LayoutList } from '@phosphor-icons/react/dist/csr/ListBullets';
 export { MagnifyingGlassIcon as SearchX } from '@phosphor-icons/react/dist/csr/MagnifyingGlass';
 export { MinusIcon as Minus } from '@phosphor-icons/react/dist/csr/Minus';
 export { MinusCircleIcon as CircleMinus } from '@phosphor-icons/react/dist/csr/MinusCircle';
-export { PaperPlaneRightIcon as SendHorizontal } from '@phosphor-icons/react/dist/csr/PaperPlaneRight';
 export { PencilSimpleIcon as PencilLine } from '@phosphor-icons/react/dist/csr/PencilSimple';
 export { PlusIcon as Plus } from '@phosphor-icons/react/dist/csr/Plus';
 export { SparkleIcon as Bot } from '@phosphor-icons/react/dist/csr/Sparkle';

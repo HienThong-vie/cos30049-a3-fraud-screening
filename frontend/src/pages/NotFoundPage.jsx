@@ -6,9 +6,7 @@ import { Link } from 'react-router-dom';
 import PageHeader from '../components/PageHeader.jsx';
 import { Button } from '../components/ui/button.jsx';
 
-/**
- * @returns {JSX.Element} The not-found page.
- */
+/** The not-found page. */
 export default function NotFoundPage() {
   return (
     <PageHeader

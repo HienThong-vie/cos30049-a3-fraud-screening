@@ -4,10 +4,7 @@
  * the product name is always written next to it.
  */
 
-/**
- * @param {{className?: string}} props Size and spacing classes.
- * @returns {JSX.Element} The mark as inline SVG.
- */
+/** The mark as inline SVG; `className` sets size and spacing. */
 export default function BrandMark({ className = 'size-7' }) {
   return (
     <svg viewBox="0 0 28 28" aria-hidden focusable="false" className={className}>

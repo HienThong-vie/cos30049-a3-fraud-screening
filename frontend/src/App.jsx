@@ -14,11 +14,7 @@ import NotFoundPage from './pages/NotFoundPage.jsx';
 import ResultPage from './pages/ResultPage.jsx';
 import StatesPage from './pages/StatesPage.jsx';
 
-/**
- * Render the page that matches the current URL.
- *
- * @returns {JSX.Element} The routed page inside the shell.
- */
+/** Render the page that matches the current URL, inside the shell. */
 export default function App() {
   return (
     <Routes>

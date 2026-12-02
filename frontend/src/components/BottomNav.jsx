@@ -10,8 +10,6 @@ import { NAV_ITEMS, isCurrent } from './navItems.js';
 /**
  * Plain links so Tab and Enter work as for any link and the current page is exposed with
  * aria-current. The current item is ink with a filled icon and a top bar, not colour alone.
- *
- * @returns {JSX.Element} The bottom navigation.
  */
 export default function BottomNav() {
   const { pathname } = useLocation();

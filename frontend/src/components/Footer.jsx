@@ -6,9 +6,7 @@ import { Link } from 'react-router-dom';
 
 import { REFERENCE_ITEM } from './navItems.js';
 
-/**
- * @returns {JSX.Element} The footer.
- */
+/** The page footer. */
 export default function Footer() {
   return (
     <footer className="mt-24 flex flex-col gap-2 border-t pt-6 pb-2 text-xs text-muted-foreground sm:flex-row sm:items-start sm:justify-between sm:gap-8">

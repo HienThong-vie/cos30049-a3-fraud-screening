@@ -30,22 +30,13 @@ const ASSISTANT_IN_PAGE = ['/assistant', '/result'];
 /** Pages without the floating bar: those above, and the form, whose sticky submit bar uses that spot. */
 const NO_ASK_BAR = [...ASSISTANT_IN_PAGE, '/assess'];
 
-/**
- * True when a key press happens while the user is typing, so "/" must type a slash.
- *
- * @param {EventTarget|null} target Event target.
- * @returns {boolean} Whether the target takes text.
- */
+/** True when the key press target takes text, so "/" must type a slash. */
 function isTyping(target) {
   if (!(target instanceof HTMLElement)) return false;
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
 }
 
-/**
- * Lay out the shell around the routed page (`<Outlet />`).
- *
- * @returns {JSX.Element} The shell.
- */
+/** Lay out the shell around the routed page (`<Outlet />`). */
 export default function AppShell() {
   const health = useHealth();
   // Count for the top-bar "History (n)" label; it refreshes when a prediction is recorded or deleted.
@@ -62,7 +53,7 @@ export default function AppShell() {
   const [params, setParams] = useSearchParams();
   const panel = params.get('panel');
   const first = useRef(true);
-  /** @param {string[]} list Paths. @returns {boolean} Whether the current path is in the list. */
+  /** Whether the current path is one of the listed paths or below one. */
   const onPath = (list) => list.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const assistantInPage = onPath(ASSISTANT_IN_PAGE);
 
@@ -85,7 +76,6 @@ export default function AppShell() {
   // "/" opens the assistant from anywhere (focuses its box on pages that show it), unless the
   // user is typing or a drawer is already open.
   useEffect(() => {
-    /** @param {KeyboardEvent} e Key press. */
     const onKey = (e) => {
       if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target) || panel) return;
       e.preventDefault();

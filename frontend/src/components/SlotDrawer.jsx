@@ -10,16 +10,7 @@ import { cn } from '@/lib/utils';
 import { Button } from './ui/button.jsx';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './ui/sheet.jsx';
 
-/**
- * @param {object} props
- * @param {boolean} props.open Whether the panel is shown.
- * @param {string} props.title Heading text (the dialog's accessible name).
- * @param {string} [props.description] One line under the title.
- * @param {() => void} props.onClose Close handler.
- * @param {import('react').ReactNode} props.children Panel body.
- * @param {boolean} [props.flush] True when the body manages its own padding and scrolling (chat).
- * @returns {JSX.Element} The sheet.
- */
+/** The sheet. `title` is the dialog's name; `flush` means the body handles its own padding and scrolling (chat). */
 export default function SlotDrawer({ open, title, description, onClose, children, flush = false }) {
   // The element that had focus when the panel opened (the History or Ask button).
   const openerRef = useRef(null);

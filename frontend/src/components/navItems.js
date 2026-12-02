@@ -19,13 +19,7 @@ export const NAV_ITEMS = [
 /** Reference screen (S05), linked from the footer. */
 export const REFERENCE_ITEM = { to: '/states', label: 'States and errors', title: 'States and errors' };
 
-/**
- * Whether a nav item is the current destination.
- *
- * @param {{to: string, end?: boolean, also?: string[]}} item Nav item.
- * @param {string} pathname Current path.
- * @returns {boolean} True when the item should show as current.
- */
+/** Whether `item` ({to, end?, also?}) is the current destination for `pathname`. */
 export function isCurrent(item, pathname) {
   const match = (base) => (base === '/' ? pathname === '/' : pathname === base || pathname.startsWith(`${base}/`));
   if (item.end) return pathname === item.to;
