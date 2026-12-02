@@ -135,15 +135,7 @@ async def get_formats() -> FileFormatsResponse:
     },
 )
 async def analyze_file(request: Request, model: LoadedModel = Depends(get_loaded_model)) -> FileAnalysisResponse:
-    """Validate the multipart form, read the file and run the analysis pipeline in a worker thread.
-
-    Args:
-        request: The multipart request; ``app.state`` gives the settings and the FraudLM backend.
-        model: The champion loaded once at start-up (503 when it is not loaded).
-
-    Returns:
-        The analysis; it holds no input values.
-    """
+    """Validate the multipart form, read the file and run the analysis in a worker thread (no input values returned)."""
     # Why a length is required: a chunked body has no Content-Length, so its size is only known while it is
     # parsed, and Starlette would spool a part larger than spool_max_size to disk (NFR004). Browsers always
     # send the length with a FormData upload.

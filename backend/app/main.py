@@ -20,17 +20,7 @@ from app.services.model_service import load_model_into_state
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Run start-up and shut-down work around the server's life.
-
-    The champion model is loaded here exactly once, so no request pays the loading cost. A load
-    failure leaves ``app.state.model`` as None and the API runs in degraded mode.
-
-    Args:
-        app: The application being started.
-
-    Yields:
-        Control back to FastAPI while the server is running.
-    """
+    """Load the champion model once at start-up (a failure leaves ``app.state.model`` None: degraded mode)."""
     load_model_into_state(app)
     # The history starts empty on every start (NFR004); it is exposed on app.state for inspection.
     history.store.clear()
@@ -43,14 +33,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
-    """Build and configure a FastAPI application.
-
-    Args:
-        settings: Optional settings override, mainly for tests. Defaults to the cached settings.
-
-    Returns:
-        The configured ``FastAPI`` instance.
-    """
+    """Build the FastAPI app; ``settings`` overrides the cached ones (used by tests)."""
     settings = settings or get_settings()
     configure_logging(settings.log_level)
 
@@ -73,13 +56,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     add_request_logging(app)
     register_exception_handlers(app)
-    app.include_router(health.router)
-    app.include_router(model.router)
-    app.include_router(predict.router)
-    app.include_router(predictions.router)
-    app.include_router(stats.router)
-    app.include_router(chat.router)
-    app.include_router(files.router)
+    for module in (health, model, predict, predictions, stats, chat, files):
+        app.include_router(module.router)
     return app
 
 

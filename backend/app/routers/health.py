@@ -16,15 +16,10 @@ router = APIRouter(prefix="/api", tags=["health"])
     description="Reports whether the API is up, whether the model is loaded and the FraudLM chat status.",
 )
 def read_health(request: Request) -> HealthResponse:
-    """Return the current service health.
+    """Status is ``ok`` when the model is loaded, else ``degraded``.
 
-    Args:
-        request: The request, used to read the model and chat backend held on ``app.state``.
-
-    Returns:
-        A ``HealthResponse``: status ``ok`` when the model is loaded, ``degraded`` when it is not.
-        ``fraudlm_status`` is "off", "loading", "ready" or "failed"; ``fraudlm_enabled`` is true only when
-        it is "ready", so the front end knows chat answers are templates whenever it is false.
+    ``fraudlm_status`` is "off", "loading", "ready" or "failed"; ``fraudlm_enabled`` is true only when
+    it is "ready", so the front end knows chat answers are templates whenever it is false.
     """
     state = request.app.state
     _, fraudlm_status = current_backend(state)

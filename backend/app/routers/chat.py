@@ -41,13 +41,7 @@ async def _watch_disconnect(request: Request, cancel: threading.Event) -> None:
 
 
 def _context_from_request(body: ChatRequest) -> dict[str, Any] | None:
-    """Return the case summary the answer should use.
-
-    Args:
-        body: The validated request.
-
-    Returns:
-        The sent context, the stored history summary for ``prediction_id``, or None.
+    """Return the sent context, the stored summary for ``prediction_id``, or None.
 
     Raises:
         HTTPException: 404 when ``prediction_id`` is not in the history.
@@ -83,14 +77,6 @@ async def post_chat(body: ChatRequest, request: Request) -> ChatResponse | Respo
     otherwise block the event loop), while a watcher task waits for the client to disconnect. On a
     disconnect it sets the cancel event, the engine stops at its next token and releases its lock, and an
     empty 499 response is returned, which the departed client never receives.
-
-    Args:
-        body: The validated question and optional context.
-        request: Used to read the settings and backend held on ``app.state`` and to watch the connection.
-
-    Returns:
-        The reply, how it was produced, its sources and the decision-support disclaimer; or an empty 499
-        response when the client has gone.
     """
     state = request.app.state
     backend, status = chat.current_backend(state)

@@ -23,14 +23,7 @@ router = APIRouter(prefix="/api", tags=["predictions"])
 async def list_predictions(
     limit: int | None = Query(default=None, ge=1, le=history.MAX_HISTORY, description="Return only the newest N items."),
 ) -> PredictionList:
-    """Return the stored history, newest first.
-
-    Args:
-        limit: Optional cap on the number of items returned (1 to 200).
-
-    Returns:
-        The items and their count.
-    """
+    """Return the stored history, newest first, capped at ``limit`` (1 to 200)."""
     items = history.store.list(limit)
     return PredictionList(items=items, count=len(items))
 

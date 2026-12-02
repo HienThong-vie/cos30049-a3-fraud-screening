@@ -44,19 +44,11 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        """Split ``cors_origins`` into a clean list.
-
-        Returns:
-            The configured origins with surrounding spaces and empty entries removed.
-        """
+        """The configured origins, trimmed, without empty entries."""
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
 
 @lru_cache
 def get_settings() -> Settings:
-    """Build the settings once and reuse them for the life of the process.
-
-    Returns:
-        The cached ``Settings`` instance.
-    """
+    """Build the settings once and reuse them."""
     return Settings()
