@@ -11,12 +11,7 @@ import { fmtInt, fmtPercent } from '../../utils/overviewStats.js';
 /** Whole numbers while a figure counts, with thousands separators. */
 const fmtCount = (n) => fmtInt(Math.round(n));
 
-/**
- * One cell: label, figure and a note.
- *
- * @param {{label: string, value: import('react').ReactNode, note: string, loading: boolean}} props Cell content.
- * @returns {JSX.Element} A term and its description inside the definition list.
- */
+/** One cell of the definition list: label, figure and a note. */
 function Cell({ label, value, note, loading }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5 bg-card px-5 py-5">
@@ -32,14 +27,8 @@ function Cell({ label, value, note, loading }) {
 }
 
 /**
- * @param {object} props
- * @param {object|null} props.totals Result of summariseMonthlyTotals, or null while loading or failed.
- * @param {object|null} props.schema GET /api/schema body, or null.
- * @param {boolean} props.loadingStats True while the monthly stats load.
- * @param {boolean} props.loadingSchema True while the schema loads.
- * @param {object|null} [props.model] GET /api/model body, or null while loading or failed.
- * @param {boolean} [props.loadingModel] True while the model card loads.
- * @returns {JSX.Element} The six cells.
+ * The six cells. `totals` is summariseMonthlyTotals output, `schema` and `model` are the API
+ * bodies; each is null while loading or failed.
  */
 export default function FactStrip({ totals, schema, loadingStats, loadingSchema, model = null, loadingModel = false }) {
   // Headline budget row: its tp and fraud_cases give "found of total"; PR-AUC is the same at every budget.

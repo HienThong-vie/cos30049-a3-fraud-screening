@@ -17,14 +17,7 @@ import Plot from './Plot.js';
 /** Counter that hands out revision numbers (module level so every chart gets unique ones). */
 let lastRevision = 0;
 
-/**
- * @param {object} props
- * @param {object[]} props.data Plotly traces (memoised by the caller).
- * @param {object} props.layout Plotly layout (memoised by the caller).
- * @param {object} props.config Plotly config (use `plotConfig(name)`, which is cached).
- * @param {number} [props.height] Plot height in px.
- * @returns {JSX.Element} The plot, filling its container width.
- */
+/** The plot, full container width. `data`, `layout` and `config` must be memoised or cached by the caller. */
 export default function ChartPlot({ data, layout, config, height = 300 }) {
   const wrapRef = useRef(null);
   const graphRef = useRef(null);

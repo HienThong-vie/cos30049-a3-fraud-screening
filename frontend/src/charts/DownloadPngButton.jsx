@@ -11,14 +11,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '../components/ui/button.jsx';
 import { pngFileName } from './chartTheme.js';
 
-/**
- * Save the first Plotly graph inside `containerRef` as a PNG.
- *
- * @param {object} props
- * @param {{current: HTMLElement|null}} props.containerRef Element that contains the plot.
- * @param {string} props.name Short chart name used in the file name.
- * @returns {JSX.Element} The button.
- */
+/** Saves the first Plotly graph inside `containerRef` as a PNG named after `name`. */
 export default function DownloadPngButton({ containerRef, name }) {
   const [failed, setFailed] = useState(false);
 

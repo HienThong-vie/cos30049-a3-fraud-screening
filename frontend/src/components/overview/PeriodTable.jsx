@@ -9,10 +9,7 @@ import { fmtInt, fmtPercent } from '../../utils/overviewStats.js';
 /** Column headings; the last three hold figures and are right-aligned. */
 const HEADS = ['Period', 'Months', 'Applications', 'Confirmed fraud', 'Fraud rate'];
 
-/**
- * @param {{totals: object}} props Result of summariseMonthlyTotals.
- * @returns {JSX.Element} The table.
- */
+/** The table; `totals` is summariseMonthlyTotals output. */
 export default function PeriodTable({ totals }) {
   const rows = [
     ['Development', totals.devRange, totals.dev],

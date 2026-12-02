@@ -24,10 +24,7 @@ import ChartPlot from './ChartPlot.jsx';
 /**
  * Plot plus text summary and table toggle for one case's factors. The caller supplies the error
  * boundary and Suspense fallback (ResultPage), so none is added here.
- *
- * @param {object} props
- * @param {Array<{field:string,label:string,direction:string,contribution:number}>} props.factors Factors from the predict response.
- * @returns {JSX.Element} The chart block (meant to sit inside the "Why this score" panel).
+ * `factors` come from the predict response.
  */
 export default function FactorChart({ factors }) {
   const [showTable, setShowTable] = useState(false);

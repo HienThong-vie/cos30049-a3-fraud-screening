@@ -10,14 +10,7 @@ import { COLORS, axis, baseLayout } from './chartTheme.js';
 /** Hatched slate fill used for the legitimate class (hatch = legitimate, style guide section 8). */
 const HATCH = { color: T.line, line: { color: T.below.solid, width: 1 }, pattern: { shape: '/', fgcolor: T.below.solid, bgcolor: T.line, size: 5 } };
 
-/**
- * Build the Plotly traces and layout for the score chart.
- *
- * @param {object} dist Score-distribution response.
- * @param {Array} items Newest-first history items (already capped).
- * @param {boolean} narrow True on phone widths: shorter threshold labels.
- * @returns {{traces: object[], layout: object}} Plot inputs.
- */
+/** Traces and layout for the score chart; `items` are newest-first history, `narrow` shortens labels. */
 export function buildScoreFigure(dist, items, narrow) {
   const bins = binShares(dist);
   const ax = logShareAxis([...bins.fraud, ...bins.legit]);
@@ -69,12 +62,7 @@ export function buildScoreFigure(dist, items, narrow) {
   return { traces, layout };
 }
 
-/**
- * Build the Plotly traces and layout for the factor chart.
- *
- * @param {Array<{label:string,direction:string,contribution:number}>} sorted Factors, largest first.
- * @returns {{traces: object[], layout: object}} Plot inputs.
- */
+/** Traces and layout for the factor chart; `sorted` is largest factor first. */
 export function buildFactorFigure(sorted) {
   const trace = (up) => {
     const rows = sorted.filter((f) => (f.direction === 'increases') === up);

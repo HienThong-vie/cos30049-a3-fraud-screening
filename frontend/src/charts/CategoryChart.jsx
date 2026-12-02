@@ -31,14 +31,7 @@ import useStatsQuery from './useStatsQuery.js';
 /** Month tick labels under the range slider. */
 const MONTH_MARKS = [0, 1, 2, 3, 4, 5, 6, 7];
 
-/**
- * Build the Plotly traces and layout for the category chart (horizontal bars, highest on top).
- *
- * @param {object} data Category response.
- * @param {string} kind Feature kind, used for level labels.
- * @param {string} featureLabel Axis title for the groups.
- * @returns {{traces: object[], layout: object}} Plot inputs.
- */
+/** Traces and layout for the category chart (horizontal bars, highest on top). */
 function buildCategoryFigure(data, kind, featureLabel) {
   const rows = sortByRate(data.levels);
   const labels = rows.map((r) => levelLabel(r.level, kind));
@@ -69,9 +62,7 @@ function buildCategoryFigure(data, kind, featureLabel) {
   return { traces, layout };
 }
 
-/**
- * @returns {JSX.Element} The category panel with its own filter controls.
- */
+/** The category panel with its own filter controls. */
 export default function CategoryChart() {
   const [feature, setFeature] = useState(DEFAULT_FEATURE);
   const [months, setMonths] = useState(DEFAULT_MONTHS);       // committed range, drives the request

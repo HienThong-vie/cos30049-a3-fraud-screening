@@ -11,22 +11,18 @@ import { resetFailedCharts } from './lazy.jsx';
 
 /** Catches render and import errors from its children and offers a retry. */
 export default class ChartBoundary extends Component {
-  /**
-   * @param {object} props Component props.
-   * @param {import('react').ReactNode} props.children The lazy chart.
-   * @param {string} [props.what] Name used in the message.
-   */
+  // Props: children (the lazy chart) and `what` (name used in the message).
   constructor(props) {
     super(props);
     this.state = { failed: false, attempt: 0 };
   }
 
-  /** @returns {{failed: boolean}} State used after a child throws. */
+  /** State used after a child throws. */
   static getDerivedStateFromError() {
     return { failed: true };
   }
 
-  /** @returns {JSX.Element} The children, or the error message with Retry. */
+  /** The children, or the error message with Retry. */
   render() {
     const { failed, attempt } = this.state;
     const { children, what = 'This chart' } = this.props;

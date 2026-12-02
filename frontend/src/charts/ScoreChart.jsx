@@ -29,9 +29,7 @@ import useStatsQuery from './useStatsQuery.js';
 /** Most live markers drawn at once (keeps the plot readable and fast). */
 const MAX_MARKERS = 50;
 
-/**
- * @returns {JSX.Element} The score-distribution panel, fetching its own data and the live history.
- */
+/** The score-distribution panel, fetching its own data and the live history. */
 export default function ScoreChart() {
   const { status, data, retry } = useStatsQuery(getScoreDistribution);
   const feed = usePredictionFeed({ limit: MAX_MARKERS });

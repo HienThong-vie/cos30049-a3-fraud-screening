@@ -15,23 +15,8 @@ import { Skeleton } from '../components/ui/skeleton.jsx';
 import DownloadPngButton from './DownloadPngButton.jsx';
 
 /**
- * @param {object} props
- * @param {string} props.title Panel heading (h2).
- * @param {string} props.question One-line question the chart answers.
- * @param {'loading'|'refreshing'|'success'|'error'} props.status Request state.
- * @param {boolean} [props.empty] True when the request worked but there is nothing to draw.
- * @param {string} [props.emptyText] Message for the empty state.
- * @param {() => void} props.onRetry Called by the Retry button of the error state.
- * @param {() => void} [props.onEmptyAction] Called by the empty-state action (for example Reset).
- * @param {string} [props.emptyActionLabel] Label of the empty-state action.
- * @param {string} props.summary Text summary of the chart, built from the data.
- * @param {string} props.caption One-line "how to read" note.
- * @param {string} props.source Data source note.
- * @param {import('react').ReactNode} [props.controls] Filter controls shown above the chart.
- * @param {import('react').ReactNode} props.chart The plot.
- * @param {import('react').ReactNode} props.table The same data as an HTML table.
- * @param {string} [props.exportName] Short name for the PNG file; adds a "Download PNG" button (T06).
- * @returns {JSX.Element} The chart panel.
+ * The chart card. `status` is 'loading' | 'refreshing' | 'success' | 'error'; `empty` means the
+ * request worked but there is nothing to draw; `exportName` adds a "Download PNG" button (T06).
  */
 export default function ChartPanel({
   title, question, status, empty = false, emptyText = 'No data for this selection.', onRetry,

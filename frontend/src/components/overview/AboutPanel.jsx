@@ -15,9 +15,7 @@ const FACTS = [
   ['Licence', 'CC BY-NC-SA 4.0, non-commercial educational use.'],
 ];
 
-/**
- * @returns {JSX.Element} The panel.
- */
+/** The about-the-data panel. */
 export default function AboutPanel() {
   return (
     <Card role="region" aria-labelledby="about-heading">

@@ -37,9 +37,6 @@ const SECTIONS = [
 /**
  * A titled page section with an eyebrow number and an optional one-line intro. It rises into
  * view the first time it is scrolled to.
- *
- * @param {{id: string, index: number, title: string, intro?: string, children: import('react').ReactNode}} props Content.
- * @returns {JSX.Element} The section.
  */
 function Section({ id, index, title, intro, children }) {
   return (
@@ -54,9 +51,7 @@ function Section({ id, index, title, intro, children }) {
   );
 }
 
-/**
- * @returns {JSX.Element} The data and model page.
- */
+/** The data and model page. */
 export default function InsightsPage() {
   const model = useApiResource(getModelCard);
   const monthly = useApiResource(getMonthlyStats);

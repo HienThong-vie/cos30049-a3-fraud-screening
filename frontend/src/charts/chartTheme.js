@@ -17,19 +17,14 @@ export const COLORS = {
 };
 
 /** Plotly config: responsive, no logo, PNG export kept at 2x, selection tools and the cloud-share button removed. */
-export const PLOT_CONFIG = {
+const PLOT_CONFIG = {
   responsive: true,
   displaylogo: false,
   modeBarButtonsToRemove: ['lasso2d', 'select2d', 'sendChartToCloud'],
   toImageButtonOptions: { format: 'png', scale: 2, filename: 'fraud-screening-chart' },
 };
 
-/**
- * Plot config whose modebar "Download plot as a png" button saves a named file (T06).
- *
- * @param {string} name Short chart name, e.g. "monthly-rate".
- * @returns {object} Config for the Plot `config` prop.
- */
+/** Plot config whose modebar PNG button saves a named file (T06); `name` is e.g. "monthly-rate". */
 export function plotConfig(name) {
   // Cached so a chart gets the same object on every render and Plotly does not redraw for a "new" config.
   if (!configCache.has(name)) {
@@ -41,23 +36,14 @@ export function plotConfig(name) {
   return configCache.get(name);
 }
 
-/** @type {Map<string, object>} */
 const configCache = new Map();
 
-/**
- * @param {string} name Short chart name.
- * @returns {string} File stem such as "fraud-screening-monthly-rate" (Plotly adds ".png").
- */
+/** File stem such as "fraud-screening-monthly-rate" (Plotly adds ".png"). */
 export function pngFileName(name) {
   return `fraud-screening-${name}`;
 }
 
-/**
- * Build a base layout; callers pass their own axes, shapes and annotations in `extra`.
- *
- * @param {object} [extra] Layout fields to merge in.
- * @returns {object} A Plotly layout object.
- */
+/** Base Plotly layout; callers pass their own axes, shapes and annotations in `extra`. */
 export function baseLayout(extra = {}) {
   return {
     autosize: true,
@@ -76,13 +62,7 @@ export function baseLayout(extra = {}) {
   };
 }
 
-/**
- * Axis style shared by every chart.
- *
- * @param {string} title Axis title including the unit.
- * @param {object} [extra] Extra axis fields.
- * @returns {object} A Plotly axis object.
- */
+/** Axis style shared by every chart; `title` includes the unit. */
 export function axis(title, extra = {}) {
   return {
     title: { text: title, standoff: 8, font: { size: 12, color: T.ink2 } },

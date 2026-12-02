@@ -20,15 +20,10 @@ export function resetFailedCharts() {
   resetters.forEach((reset) => reset());
 }
 
-/**
- * Wrap `React.lazy` so a failed import can be retried.
- *
- * @param {() => Promise<{default: import('react').ComponentType<any>}>} importer Dynamic import.
- * @returns {import('react').ComponentType<any>} A component that renders the lazy module.
- */
+/** Wrap `React.lazy` around a dynamic import so a failed import can be retried. */
 export function lazyWithRetry(importer) {
   let failed = false;
-  /** @returns {import('react').LazyExoticComponent<any>} A fresh lazy component. */
+  /** A fresh lazy component. */
   const make = () => lazy(() => importer().catch((error) => {
     failed = true; // keep the rejected component until Retry, so React does not loop on a dead chunk
     throw error;
@@ -61,11 +56,7 @@ export function prefetchCharts() {
   import('./Plot.js').catch(() => { prefetched = false; });
 }
 
-/**
- * Schedule `prefetchCharts` for when the browser is idle after the first paint.
- *
- * @returns {() => void} Cancels the scheduled prefetch.
- */
+/** Schedule `prefetchCharts` for when the browser is idle; returns a cancel function. */
 export function prefetchChartsWhenIdle() {
   if (typeof window.requestIdleCallback === 'function') {
     const id = window.requestIdleCallback(prefetchCharts, { timeout: 4000 });
