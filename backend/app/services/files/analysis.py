@@ -184,7 +184,10 @@ def analyse_file(
         found=records.found,
     )
     template = template_summary(applications, signals, truncated=records.truncated, question=question)
-    summary = summarise(template, fraudlm_enabled=fraudlm_enabled, backend=backend, backend_status=backend_status)
+    # FraudLM only rewrites scored results: with no scored record it has no facts to add, it made up a model
+    # score for a file that had none, and the analyst waited ~15 s for a reply the guard then refused.
+    use_model = fraudlm_enabled and bool(applications and applications["scored"])
+    summary = summarise(template, fraudlm_enabled=use_model, backend=backend, backend_status=backend_status)
 
     return {
         "id": "f_" + secrets.token_hex(6),  # random, non-sequential
@@ -207,16 +210,17 @@ def import_file(data: bytes, filename: str, fpr_budget: float, model: LoadedMode
     Same pipeline as ``analyse_file`` without signals, steps or a summary. Raises ``FileRejected`` for a file
     that is not CSV or XLSX (415) or cannot be read (413 or 422 at the route).
     """
-    fmt = detect_format(filename, data)
-    if fmt not in ("csv", "xlsx"):
+    if PurePath((filename or "").replace("\\", "/")).suffix.lower() not in (".csv", ".xlsx"):
         raise FileRejected(
             415, "UNSUPPORTED_FILE_TYPE", "Import takes a CSV or XLSX file. Attach other files in the assistant."
         )
+    fmt = detect_format(filename, data)
     parsed = parse(fmt, data)
     records = extract_records(parsed)
     return {
         "file": _file_info(fmt, filename, data, parsed),
         "applications": _applications(model, records, fpr_budget, keep_values=True),
+        "truncated": records.truncated,
         "ignored_columns": list(records.ignored.values()),
         "notice": NOTICE,
     }

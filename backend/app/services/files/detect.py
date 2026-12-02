@@ -29,6 +29,8 @@ MACRO_EXTENSIONS = {".xlsm", ".docm", ".pptm", ".xltm", ".dotm", ".potm"}
 #: The part every valid file of each zip format must contain.
 MAIN_PARTS = {"xlsx": "xl/workbook.xml", "docx": "word/document.xml", "pptx": "ppt/presentation.xml"}
 TEXT_ENCODINGS = ("utf-8-sig", "cp1252")
+#: Byte-order marks of UTF-16 text; such files hold NUL bytes but are not binary.
+UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
 
 ACCEPTED = ", ".join(sorted(EXTENSION_FORMATS))
 MISMATCH = "The file's content does not match its extension."
@@ -90,8 +92,8 @@ def _check_zip(data: bytes, fmt: str) -> None:
 
 
 def decode_text(data: bytes) -> str:
-    """Decode text as UTF-8 (a byte-order mark is dropped) or Windows-1252; 422 ``file_unreadable`` otherwise."""
-    for encoding in TEXT_ENCODINGS:
+    """Decode text as UTF-16 (with its BOM), UTF-8 (BOM dropped) or Windows-1252; 422 ``file_unreadable`` otherwise."""
+    for encoding in ("utf-16",) if data.startswith(UTF16_BOMS) else TEXT_ENCODINGS:
         try:
             return data.decode(encoding)
         except UnicodeDecodeError:
@@ -122,6 +124,6 @@ def detect_format(filename: str, data: bytes) -> str:
             raise unsupported(MISMATCH)
         _check_zip(data, fmt)
     # A binary file renamed to .csv/.txt/.json: refuse it as a mismatch, not as unreadable text.
-    elif b"\x00" in data or data.startswith((PDF_MAGIC, ZIP_MAGIC, OLE_MAGIC)):
+    elif (b"\x00" in data and not data.startswith(UTF16_BOMS)) or data.startswith((PDF_MAGIC, ZIP_MAGIC, OLE_MAGIC)):
         raise unsupported(MISMATCH)
     return fmt

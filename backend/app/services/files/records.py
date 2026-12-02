@@ -135,11 +135,20 @@ def classify_header(name: Any) -> tuple[str, str | None]:
     return "unknown", None
 
 
+#: A number written with a decimal comma, as Vietnamese and European Excel exports write "0,5".
+DECIMAL_COMMA = re.compile(r"-?(\d+),(\d+)")
+
+
 def _number(raw: Any) -> Any:
     """Parse numeric text; booleans and unparsable text are returned unchanged for ``check_field`` to refuse."""
     if isinstance(raw, str):
+        text = raw.replace(" ", "")
+        match = DECIMAL_COMMA.fullmatch(text)
+        # "1,200" may be a thousands separator, so three digits after the comma only count as decimals after a 0.
+        if match and (len(match[2]) != 3 or match[1] == "0"):
+            text = text.replace(",", ".")
         try:
-            return float(raw.replace(" ", ""))
+            return float(text)
         except ValueError:
             return raw
     return raw

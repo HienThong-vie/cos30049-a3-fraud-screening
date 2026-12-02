@@ -170,7 +170,8 @@ export default function FileImport({ fields, budget, onBudget, onOpen }) {
 
   const template = () => downloadText(buildTemplateCsv(fields), 'application-template.csv');
 
-  const apps = result?.applications;
+  // A file with the right headers but no rows gets the empty state too.
+  const apps = result?.applications?.found ? result.applications : null;
   const busy = status === 'uploading';
   const openAction = { label: 'Open in form', Icon: PencilLine, onClick: onOpen };
 
@@ -217,6 +218,9 @@ export default function FileImport({ fields, budget, onBudget, onOpen }) {
             <div className="flex flex-col gap-2">
               <h3 className="text-sm font-semibold">Scored rows, highest model score first</h3>
               <RowsTable rows={apps.rows} truncated={apps.rows_truncated} action={openAction} />
+              {result.truncated && (
+                <p className="text-xs text-muted-foreground">Reading stopped after 1,000 valid rows; later rows in the file were not scored.</p>
+              )}
               <Button
                 variant="outline"
                 size="sm"

@@ -113,4 +113,22 @@ describe('FileImport', () => {
     await user.click(await screen.findByRole('button', { name: /^Retry/ }));
     expect(await screen.findByRole('table')).toBeInTheDocument();
   });
+
+  it('shows the empty state for a file with the headers but no rows', async () => {
+    const user = userEvent.setup();
+    const none = imported();
+    vi.mocked(importFile).mockResolvedValueOnce({ ...none, applications: { ...none.applications, found: 0, scored: 0, rows: [] } });
+    const { picker } = setup();
+    await user.upload(picker, csv());
+    expect(await screen.findByText('No application rows found')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Results')).not.toBeInTheDocument();
+  });
+
+  it('says when reading stopped at the row limit', async () => {
+    const user = userEvent.setup();
+    vi.mocked(importFile).mockResolvedValueOnce(imported({ truncated: true }));
+    const { picker } = setup();
+    await user.upload(picker, csv());
+    expect(await screen.findByText(/Reading stopped after 1,000 valid rows/)).toBeInTheDocument();
+  });
 });

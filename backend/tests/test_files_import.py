@@ -51,7 +51,7 @@ def test_counts_match_analyze(api, files, name):
     assert [(r["row"], r["score"], r["label"]) for r in body["applications"]["rows"]] == [
         (r["row"], r["score"], r["label"]) for r in other["applications"]["rows"]]
     assert body["file"] == other["file"] and body["notice"] == other["notice"]
-    assert set(body) == {"file", "applications", "ignored_columns", "notice"}
+    assert set(body) == {"file", "applications", "truncated", "ignored_columns", "notice"}
 
 
 @pytest.mark.parametrize("name", SAMPLES)

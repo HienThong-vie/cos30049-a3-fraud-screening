@@ -184,5 +184,6 @@ class FileImportResponse(BaseModel):
     applications: ImportApplications | None = Field(
         description="Null when no table or key-value block maps to the model fields."
     )
+    truncated: bool = Field(description="True when reading stopped after 1,000 valid rows; later rows were not read.")
     ignored_columns: list[IgnoredColumn]
     notice: str
