@@ -52,7 +52,7 @@ QUESTIONS = [
 
 
 def peak_memory_mb(process: psutil.Process) -> float:
-    """Return the process's peak memory in MB (peak working set on Windows, max RSS elsewhere)."""
+    """Peak memory in MB (peak working set on Windows, max RSS elsewhere)."""
     info = process.memory_info()
     peak = getattr(info, "peak_wset", None)
     if peak is None:
@@ -63,7 +63,7 @@ def peak_memory_mb(process: psutil.Process) -> float:
 
 
 def scored_contexts(client: TestClient) -> dict[str, dict]:
-    """Score two reference cases, one at or above and one below the 5% threshold if available."""
+    """Score the reference cases; keep one needing review and one below the threshold if available."""
     results = []
     for case in CASES["valid"]:
         body = client.post("/api/predict", json={"application": case["application"], "fpr_budget": 0.05}).json()

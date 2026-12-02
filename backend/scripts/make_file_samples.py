@@ -1,6 +1,4 @@
-"""Write small sample files for the assistant's file analysis (H12) into ``docs/samples/``.
-
-One file per supported format, so the feature can be shown and tested without real data:
+"""Write one small sample file per supported format into ``docs/samples/`` (H12, no real data):
 
 - ``applications.csv`` and ``applications.xlsx``: the ten valid H02 reference cases
   (``tests/fixtures/reference_cases.json``, hand-written synthetic cases), with a protected ``income`` or
@@ -66,7 +64,7 @@ def load_cases() -> list[dict[str, Any]]:
 
 
 def _cell(value: Any) -> Any:
-    """Blank for a missing value, as a spreadsheet or CSV would show it."""
+    """Blank for a missing value."""
     return "" if value is None else value
 
 
@@ -91,21 +89,18 @@ def build_xlsx(cases: list[dict[str, Any]]) -> bytes:
     book = Workbook()
     sheet = book.active
     sheet.title = "Applications"
-    labels = [fields[name]["label"] for name in RAW_FIELDS]
-    sheet.append(labels + ["customer_age", "Velocity ratio (6h/24h)"])
-    col6 = RAW_FIELDS.index("velocity_6h") + 1
-    col24 = RAW_FIELDS.index("velocity_24h") + 1
+    sheet.append([fields[name]["label"] for name in RAW_FIELDS] + ["customer_age", "Velocity ratio (6h/24h)"])
+    letter6 = sheet.cell(row=1, column=RAW_FIELDS.index("velocity_6h") + 1).column_letter
+    letter24 = sheet.cell(row=1, column=RAW_FIELDS.index("velocity_24h") + 1).column_letter
     for row, case in enumerate(cases, start=2):
         values = []
         for name in RAW_FIELDS:
             value = case[name]
             spec = fields[name]
-            # Show option labels for categories ("Windows", "Internet (browser)") as an analyst might type them.
+            # Category options show their labels ("Windows"), as an analyst might type them.
             if spec["kind"] == "category" and value is not None:
                 value = next(o["label"] for o in spec["options"] if o["value"] == value)
             values.append(value)
-        letter6 = sheet.cell(row=1, column=col6).column_letter
-        letter24 = sheet.cell(row=1, column=col24).column_letter
         sheet.append(values + [35, f"={letter6}{row}/{letter24}{row}"])
     notes = book.create_sheet("Notes")
     notes.append(["Note"])
@@ -116,7 +111,7 @@ def build_xlsx(cases: list[dict[str, Any]]) -> bytes:
 
 
 def _kv_lines(case: dict[str, Any]) -> list[str]:
-    """``name: value`` lines for one case; a missing value is written as an empty value."""
+    """``name: value`` lines for one case; a missing value is left empty."""
     return [f"{name}: {'' if case[name] is None else case[name]}" for name in RAW_FIELDS]
 
 

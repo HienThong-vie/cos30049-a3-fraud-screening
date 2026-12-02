@@ -54,7 +54,7 @@ def observed(base: pd.DataFrame) -> dict[str, dict]:
 
 
 def schema_problems(schema: dict, facts: dict[str, dict]) -> list[str]:
-    """Ways in which real Base rows would fail the schema (empty list means every row passes)."""
+    """Ways real Base rows would fail the schema (empty means every row passes)."""
     problems = []
     fields = {f['name']: f for f in schema['fields']}
     if set(fields) != set(RAW_FIELDS):
