@@ -84,7 +84,7 @@ def format_prompt(instruction: str, input: str = "") -> str:  # noqa: A002 - nam
     return "\n".join(parts)
 
 
-def _score_strings(score: float, threshold: float) -> tuple[str, str]:
+def score_strings(score: float, threshold: float) -> tuple[str, str]:
     """Format score and threshold to 4 decimals (training layout), adding decimals only if they would tie.
 
     Why: a score just under the threshold must never print equal to it while the result says otherwise.
@@ -111,7 +111,7 @@ def case_input(context: Mapping[str, Any]) -> str:
 
     Factor values are not in the chat context (NFR004), so each factor line names the field and direction only.
     """
-    score, threshold = _score_strings(float(context["score"]), float(context["threshold"]))
+    score, threshold = score_strings(float(context["score"]), float(context["threshold"]))
     budget = f"{round(float(context['fpr_budget']) * 100):d}%"
     lines = [
         SYSTEM_RULES,

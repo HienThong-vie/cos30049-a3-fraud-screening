@@ -11,12 +11,14 @@ template answer as fact lines). Its reply is used only when it passes ``check_re
 number, no factor outside the grounding or with its direction reversed, the case's label, no protected
 attribute, no decision wording and no "probability" for the score. Every failure (still loading, busy,
 too slow, failed check) returns the template reply with ``mode="template"`` and a note; the chat never
-returns 503.
+returns 503. A reply that passes shows the case's score and threshold as the page does (3 decimals), not
+as the 4-decimal prompt the adapter was trained on.
 """
 
 from __future__ import annotations
 
 import logging
+import re
 import threading
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -27,7 +29,7 @@ from app.services.chat import templates
 from app.services.chat.backend import BackendBusy, FraudLMBackend, FraudLMStatus, GenerationCancelled, Grounding
 from app.services.chat.intents import classify, feature_name_only
 from app.services.fraudlm.guard import check_general_reply, check_reply, question_refusal
-from app.services.fraudlm.prompt import build_input
+from app.services.fraudlm.prompt import build_input, score_strings
 from model.validation import load_fields
 
 LOGGER = logging.getLogger("fraud_api")
@@ -68,6 +70,20 @@ class ChatAnswer:
 def _schema_labels() -> dict[str, str]:
     """Return the form label of each of the 26 fields (cached; schema.json never changes while running)."""
     return {name: spec["label"] for name, spec in load_fields().items()}
+
+
+def page_numbers(reply: str, context: Mapping[str, Any] | None) -> str:
+    """Rewrite the case's score and threshold from the prompt's 4 decimals to the 3 the page shows.
+
+    Why: the adapter was trained on 4-decimal scores, so it echoes "0.3778" while the result says "0.378".
+    The guard has already checked these numbers against the prompt, so only their display changes.
+    """
+    if not context:
+        return reply
+    score, threshold = float(context["score"]), float(context["threshold"])
+    shown = dict(zip(score_strings(score, threshold), templates.score_pair(score, threshold)))
+    pattern = "|".join(re.escape(text) for text in shown)
+    return re.sub(rf"(?<![\d.])(?:{pattern})(?!\d)", lambda m: shown[m.group(0)], reply)
 
 
 def reply_problems(reply: str, question: str, grounding: Grounding) -> list[str]:
@@ -144,4 +160,4 @@ def answer(
         return result
     if general:
         return ChatAnswer(reply.strip(), "fraudlm", intent, [], NOTE_GENERAL)
-    return ChatAnswer(reply.strip(), "fraudlm", intent, template.sources)
+    return ChatAnswer(page_numbers(reply.strip(), ctx), "fraudlm", intent, template.sources)
