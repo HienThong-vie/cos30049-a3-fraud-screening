@@ -142,7 +142,7 @@ describe('Assess form', () => {
     await screen.findByRole('heading', { name: 'Applicant' });
     await user.selectOptions(screen.getByLabelText('More reference cases'), 'V01');
     await user.click(screen.getByRole('button', { name: 'Get model score' }));
-    expect(await screen.findByText(/The service rejected 1 field\. Nothing was scored\./)).toBeInTheDocument();
+    expect(await screen.findByText(/Check 1 field and try again\./)).toBeInTheDocument();
     await openAll(user);
     // Once in the summary and once inline under the field.
     expect(screen.getAllByText(/zip_count_4w must be a whole number between 1 and 6700\./).length).toBeGreaterThan(1);
@@ -159,7 +159,7 @@ describe('Assess form', () => {
     await user.selectOptions(screen.getByLabelText('More reference cases'), 'V01');
     await user.click(screen.getByRole('button', { name: 'Get model score' }));
     expect(await screen.findByText('Service not reachable')).toBeInTheDocument();
-    expect(screen.getByText(/Your entries are kept/)).toBeInTheDocument();
+    expect(screen.getByText(/Your entries are still here/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Retry/ }));
     expect(await screen.findByText(/Result score 0.2/)).toBeInTheDocument();
   });

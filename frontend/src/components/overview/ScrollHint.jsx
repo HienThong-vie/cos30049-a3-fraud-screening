@@ -5,5 +5,5 @@
 
 /** The hint; hidden from 600 px up. */
 export default function ScrollHint() {
-  return <p className="mt-1 text-xs text-muted-foreground sm:hidden">Scroll sideways to see every column.</p>;
+  return <p className="mt-1 text-xs text-muted-foreground sm:hidden">Scroll sideways for more columns.</p>;
 }

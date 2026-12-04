@@ -92,7 +92,7 @@ describe('Data and model page', () => {
   it('states what the tool does not do, the synthetic-data notice and the input groups', async () => {
     setup();
     expect(await screen.findByText(/never approves, rejects or blocks/i)).toBeInTheDocument();
-    expect(screen.getByText(/Nothing you enter is stored/)).toBeInTheDocument();
+    expect(screen.getByText(/It never saves form entries/)).toBeInTheDocument();
     expect(screen.getByText(/Age, income and employment status are not model inputs/)).toBeInTheDocument();
     expect(await screen.findByText(schemaFixture.sections[0].title)).toBeInTheDocument();
   });
@@ -124,7 +124,7 @@ describe('Data and model page', () => {
     setup();
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Service not reachable');
-    expect(screen.getByRole('heading', { level: 1, name: 'What the model learned, and how well it works' })).toBeInTheDocument(); // header stays
+    expect(screen.getByRole('heading', { level: 1, name: 'Data and model performance' })).toBeInTheDocument(); // header stays
     await user.click(screen.getByRole('button', { name: 'Retry: load the data and model figures' }));
     expect(await screen.findByText('1,000')).toBeInTheDocument();
   });

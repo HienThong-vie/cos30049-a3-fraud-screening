@@ -141,10 +141,10 @@ export default function ResultPage() {
     <div className="flex flex-col gap-2">
       <BudgetSwitch value={result.fpr_budget} onChange={rescore} busy={busy} unavailable={!canRescore} />
       {busy && slow && (
-        <p role="status" className="text-ui text-muted-foreground">Still working. The service is slower than usual…</p>
+        <p role="status" className="text-ui text-muted-foreground">Updating the cutoff…</p>
       )}
       {error && (
-        <ErrorNotice error={error} what="update the budget" onRetry={() => rescore(pendingBudget.current)} note="The previous result is still shown." />
+        <ErrorNotice error={error} what="update the cutoff" onRetry={() => rescore(pendingBudget.current)} note="The previous result is still shown." />
       )}
     </div>
   );
@@ -193,7 +193,7 @@ export default function ResultPage() {
           <ResultNotices notice={result.notice} />
           <Button asChild variant="outline" className="self-start">
             <RouterLink to="/insights#charts">
-              See where this score sits
+              Compare scores in Insights
               <ArrowRight data-icon="inline-end" aria-hidden />
             </RouterLink>
           </Button>

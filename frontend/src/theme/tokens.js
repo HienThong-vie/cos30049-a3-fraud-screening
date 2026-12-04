@@ -7,9 +7,9 @@
 
 /** Colour tokens. `review` is the ochre "Needs review" family; `below` is the warm-grey one. */
 export const T = {
-  primary: '#1A1917',
-  primaryHover: '#34322E',
-  primaryTint: '#F6F1E6',
+  primary: '#465437',
+  primaryHover: '#39442C',
+  primaryTint: '#E7EAD9',
   ink: '#1A1917',
   ink2: '#44423D',
   ink3: '#6A6862',

@@ -93,7 +93,7 @@ describe('ScoreChart', () => {
     getPredictions.mockResolvedValue([rec('p1', 0.41)]);
     render(<ScoreChart />);
     await screen.findByTestId('plot');
-    await userEvent.click(screen.getByRole('button', { name: 'View as table: Where a case sits' }));
+    await userEvent.click(screen.getByRole('button', { name: 'View as table: Score distribution' }));
     expect(screen.getByRole('table', { name: 'Model score distribution' })).toBeInTheDocument();
     expect(await screen.findByRole('table', { name: 'Your scored cases' })).toBeInTheDocument();
   });

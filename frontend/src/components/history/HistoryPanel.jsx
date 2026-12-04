@@ -21,7 +21,7 @@ import HistoryItem from './HistoryItem.jsx';
 const NOTICE_TONE = { success: ['default', CircleCheck], info: ['muted', Info], error: ['destructive', Info] };
 
 /** `onNavigate` is called when a link inside the panel is used (closes the panel). */
-export default function HistoryPanel({ onNavigate }) {
+export default function HistoryPanel({ onNavigate, onAskResult }) {
   const { status, items, error, reload, remove } = useHistory();
   const [notice, setNotice] = useState(null);
   const toast = useToast();
@@ -78,8 +78,8 @@ export default function HistoryPanel({ onNavigate }) {
         <Empty role="status" className="border border-dashed p-6 md:p-6">
           <EmptyHeader>
             <EmptyMedia variant="icon"><History aria-hidden /></EmptyMedia>
-            <EmptyTitle role="heading" aria-level={3}>No predictions yet in this session</EmptyTitle>
-            <EmptyDescription>Scored applications will be listed here, newest first.</EmptyDescription>
+            <EmptyTitle role="heading" aria-level={3}>No results yet</EmptyTitle>
+            <EmptyDescription>Score an application to add it here.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button asChild size="sm">
@@ -90,7 +90,7 @@ export default function HistoryPanel({ onNavigate }) {
       )}
       {status === 'ready' && items.length > 0 && (
         <ul aria-label="Session predictions" className="flex flex-col">
-          {items.map((it) => <HistoryItem key={it.id} item={it} onDelete={onDelete} />)}
+          {items.map((it) => <HistoryItem key={it.id} item={it} onDelete={onDelete} onAskResult={onAskResult} />)}
         </ul>
       )}
       <p className="text-xs text-muted-foreground">

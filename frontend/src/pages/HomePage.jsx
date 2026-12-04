@@ -33,16 +33,16 @@ const fmtCount = (n) => fmtInt(Math.round(n));
 /** The three steps of a check, in plain words. */
 const STEPS = [
   {
-    title: 'Describe an application',
-    text: 'Fill in the 26 details recorded when someone applies, such as time at their address, the device used and how busy their email has been. Age, income and job are left out on purpose.',
+    title: 'Enter application details',
+    text: 'Fill in the form with test data or load an example. Age, income and employment status are excluded from scoring.',
   },
   {
     title: 'Get a model score',
-    text: 'The model compares the application with patterns from past fraud and gives a score from 0 to 1. At or above the review threshold it is marked "Needs review".',
+    text: 'The model gives the application a score from 0 to 1. Scores at or above the cutoff are marked "Needs review".',
   },
   {
-    title: 'Understand it, then decide',
-    text: 'See which details pushed the score up or down, ask the assistant to explain, and make the call yourself. The tool never approves or rejects anyone.',
+    title: 'Review the result',
+    text: 'See what raised or lowered the score. Ask the assistant to explain the result.',
   },
 ];
 
@@ -109,16 +109,15 @@ export default function HomePage() {
         <div className="flex flex-col gap-7">
           <p className="type-eyebrow animate-rise text-muted-foreground">Bank account opening · Fraud screening</p>
           <h1 id="home-title" tabIndex={-1} className="type-display animate-rise text-[3.25rem] outline-none sm:text-7xl lg:text-[5.25rem]" style={{ '--i': 1 }}>
-            Does this new account need a{' '}
+            Check a bank account{' '}
             <em className="relative inline-block whitespace-nowrap text-review">
-              second look?
+              application
               {/* A hand-drawn feel: the accent line draws in under the words after the title rises. */}
               <span aria-hidden className="animate-grow-x absolute inset-x-0 bottom-[0.04em] h-[0.05em] rounded-full bg-review/60" style={{ '--motion-delay': '700ms' }} />
             </em>
           </h1>
           <p className="animate-rise max-w-xl text-lg leading-8 text-ink-2" style={{ '--i': 2 }}>
-            Score an account application with a fraud model trained on a million synthetic applications. See the
-            result in about a second, see why, and ask the assistant anything about it.
+            Check a test application for signs of fraud and see what influenced the score.
           </p>
           <div className="animate-rise flex flex-wrap items-center gap-3" style={{ '--i': 3 }}>
             <Button asChild size="lg">
@@ -126,13 +125,13 @@ export default function HomePage() {
             </Button>
             <Button asChild size="lg" variant="outline">
               <Link to="/assess">
-                Check my own application
+                Enter an application
                 <ArrowRight data-icon="inline-end" aria-hidden />
               </Link>
             </Button>
           </div>
           <p className="animate-rise text-ui text-muted-foreground" style={{ '--i': 4 }}>
-            Decision support only: a fraud analyst makes every call. Synthetic data, nothing you enter is stored.
+            Use synthetic data only. A fraud analyst makes the final decision.
           </p>
         </div>
 
@@ -150,8 +149,7 @@ export default function HomePage() {
             <p className="type-eyebrow text-muted-foreground">Start here</p>
             <h2 id="examples-title" className="type-display text-4xl sm:text-5xl">Try an example application</h2>
             <p className="text-base leading-7 text-ink-2">
-              Three synthetic applications, each built to test a different kind of case. Score one to see the full
-              result, then change it to see what moves the score.
+              Pick an example to see its score. You can edit it and check how the score changes.
             </p>
           </div>
           <Link to="/assess" className="text-ui text-ink-2 underline decoration-line-strong underline-offset-4 hover:decoration-foreground">
@@ -204,7 +202,7 @@ export default function HomePage() {
       <section aria-labelledby="how-title" className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
         <Reveal className="flex flex-col gap-3">
           <p className="type-eyebrow text-muted-foreground">How it works</p>
-          <h2 id="how-title" className="type-display text-4xl sm:text-5xl">Three steps, one decision that stays yours</h2>
+          <h2 id="how-title" className="type-display text-4xl sm:text-5xl">How to check an application</h2>
         </Reveal>
         <ol className="flex flex-col">
           {STEPS.map((s, i) => (
@@ -222,7 +220,7 @@ export default function HomePage() {
       <Reveal as="section" aria-labelledby="terms-title" className="rounded-2xl border bg-card p-6 sm:p-10">
         <div className="mb-8 flex flex-col gap-3">
           <p className="type-eyebrow text-muted-foreground">Words you will see</p>
-          <h2 id="terms-title" className="type-display text-3xl sm:text-4xl">Four terms explain every result</h2>
+          <h2 id="terms-title" className="type-display text-3xl sm:text-4xl">Understanding the result</h2>
         </div>
         <dl className="grid gap-x-12 gap-y-8 md:grid-cols-2">
           {TERMS.map(([term, text]) => (
@@ -239,7 +237,7 @@ export default function HomePage() {
         <Reveal className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div className="flex max-w-2xl flex-col gap-3">
             <p className="type-eyebrow text-muted-foreground">What it learned from</p>
-            <h2 id="facts-title" className="type-display text-4xl sm:text-5xl">The data behind every score</h2>
+            <h2 id="facts-title" className="type-display text-4xl sm:text-5xl">Dataset summary</h2>
           </div>
           <Button asChild variant="outline">
             <Link to="/insights">

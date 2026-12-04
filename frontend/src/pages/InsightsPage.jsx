@@ -65,8 +65,8 @@ export default function InsightsPage() {
     <>
       <PageHeader
         eyebrow="Data & model"
-        title="What the model learned, and how well it works"
-        description="BAF Base is a synthetic set of one million bank account applications. Look at how fraud is spread across months and groups, where scores fall, and what the model can and cannot do."
+        title="Data and model performance"
+        description="Explore fraud rates and compare your scores with the test data."
       />
       {/* In-page index: plain anchor links, so each section is one keypress away. */}
       <nav aria-label="On this page" className="animate-rise mb-12 flex flex-wrap gap-2" style={{ '--i': 1 }}>
@@ -86,7 +86,7 @@ export default function InsightsPage() {
         <ErrorNotice error={model.error} what="load the data and model figures" onRetry={retryAll} />
       ) : (
         <div className="flex flex-col gap-20">
-          <Section id="dataset" index={1} title="The dataset in figures">
+          <Section id="dataset" index={1} title="Dataset summary">
             <div className="flex flex-col gap-4">
               <FactStrip
                 totals={totals}
@@ -146,7 +146,7 @@ export default function InsightsPage() {
             </div>
           </Section>
 
-          <Section id="inputs" index={4} title="What the model reads">
+          <Section id="inputs" index={4} title="Model inputs">
             <InputGroups status={schema.status} schema={schema.data} error={schema.error} onRetry={schema.retry} />
           </Section>
         </div>

@@ -70,10 +70,10 @@ beforeEach(() => {
 describe('Home page', () => {
   it('says what the tool is and offers both ways in', async () => {
     setup();
-    expect(screen.getByRole('heading', { level: 1, name: 'Does this new account need a second look?' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Check a bank account application' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Try an example' })).toHaveAttribute('href', '#examples');
-    expect(screen.getByRole('link', { name: 'Check my own application' })).toHaveAttribute('href', '/assess');
-    expect(screen.getByText(/a fraud analyst makes every call/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Enter an application' })).toHaveAttribute('href', '/assess');
+    expect(screen.getByText(/a fraud analyst makes the final decision/i)).toBeInTheDocument();
     await screen.findByText('1,000');
   });
 
@@ -144,7 +144,7 @@ describe('Home page', () => {
     setup();
     await screen.findByText('1,000');
     const text = document.body.textContent;
-    expect(text).toMatch(/Age, income and job are left out on purpose/);
+    expect(text).toMatch(/Age, income and employment status are excluded from scoring/);
     expect(text).not.toMatch(/because of (the )?(age|income|employment)/i);
   });
 });

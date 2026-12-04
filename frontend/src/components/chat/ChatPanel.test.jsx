@@ -26,9 +26,9 @@ const result = {
 };
 
 /** Host that owns the chat state the way AppShell does. */
-function Host({ open = null }) {
+function Host({ open = null, predictionId }) {
   const chat = useChat();
-  return <ChatPanel chat={chat} result={open} />;
+  return <ChatPanel chat={chat} result={open} predictionId={predictionId} />;
 }
 
 const setup = (open) => render(<Host open={open} />);
@@ -43,8 +43,13 @@ describe('Chat panel', () => {
     const user = userEvent.setup();
     setup();
     expect(screen.getByRole('log')).toHaveAttribute('aria-live', 'polite');
+    const beforeSend = Date.now();
     await user.type(screen.getByLabelText('Your question'), 'What is the threshold?{Enter}');
     expect(sendChat).toHaveBeenCalledWith({ message: 'What is the threshold?' }, expect.anything());
+    const timestamp = screen.getByText('You', { exact: true }).parentElement.querySelector('time');
+    expect(timestamp).toHaveTextContent(/\d{2}:\d{2}/);
+    expect(Date.parse(timestamp.dateTime)).toBeGreaterThanOrEqual(beforeSend);
+    expect(Date.parse(timestamp.dateTime)).toBeLessThanOrEqual(Date.now());
     expect(await screen.findByText('The model score ranks applications.')).toBeInTheDocument();
     expect(screen.getByText('Prepared answer')).toBeInTheDocument();
     expect(screen.getByLabelText('Your question')).toHaveValue('');
@@ -86,6 +91,28 @@ describe('Chat panel', () => {
     expect(screen.queryByRole('button', { name: 'Ask about my last result' })).not.toBeInTheDocument();
   });
 
+  it('keeps a selected history result attached to follow-up questions', async () => {
+    const user = userEvent.setup();
+    render(<Host open={result} predictionId="hist-1" />);
+    expect(screen.getByText('Score 0.412 · Cutoff 0.301')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Why this result?' }));
+    await screen.findByText(reply.reply);
+    await user.type(screen.getByLabelText('Your question'), 'Which factors raised the score?{Enter}');
+    expect(vi.mocked(sendChat).mock.calls.map(([request]) => request)).toEqual([
+      { message: 'Why this result?', prediction_id: 'hist-1' },
+      { message: 'Which factors raised the score?', prediction_id: 'hist-1' },
+    ]);
+  });
+
+  it('explains when a selected screening has expired from history', async () => {
+    vi.mocked(sendChat).mockRejectedValueOnce({ kind: 'unknown', status: 404 });
+    const user = userEvent.setup();
+    render(<Host predictionId="missing" />);
+    await user.click(screen.getByRole('button', { name: 'Why this result?' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('This result is no longer in session history.');
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+  });
+
   it('sends the latest history id for "Ask about my last result" and no context', async () => {
     vi.mocked(getPredictions).mockResolvedValue([{ id: 'hist-1' }]);
     const user = userEvent.setup();
@@ -99,7 +126,7 @@ describe('Chat panel', () => {
     const user = userEvent.setup();
     setup();
     await user.click(screen.getByRole('button', { name: 'Ask about my last result' }));
-    expect(await screen.findByText(/no result in this session yet/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Score an application first/i)).toBeInTheDocument();
     expect(sendChat).not.toHaveBeenCalled();
   });
 
@@ -108,7 +135,7 @@ describe('Chat panel', () => {
     const user = userEvent.setup();
     setup();
     await user.type(screen.getByLabelText('Your question'), 'Hello{Enter}');
-    expect(await screen.findByRole('alert')).toHaveTextContent('could not be reached');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check that the server is running');
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('The model score ranks applications.')).toBeInTheDocument();
     expect(sendChat).toHaveBeenCalledTimes(2);
@@ -125,7 +152,7 @@ describe('Chat panel', () => {
     await user.type(screen.getByLabelText('Your question'), 'Hi{Enter}');
     expect(await screen.findByText(/threshold does not match/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
-    expect(screen.getByText(/Shorten or reword the question/)).toBeInTheDocument();
+    expect(screen.getByText(/500 characters or fewer/)).toBeInTheDocument();
   });
 
   it('shows the disclaimer under each reply', async () => {
@@ -148,7 +175,7 @@ describe('Chat panel', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
   });
 
-  it('shows Still working after 3 seconds', async () => {
+  it('explains when a reply takes longer than usual', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       vi.mocked(sendChat).mockReturnValueOnce(new Promise(() => {}));
@@ -156,7 +183,7 @@ describe('Chat panel', () => {
       setup();
       await user.type(screen.getByLabelText('Your question'), 'Hi{Enter}');
       await vi.advanceTimersByTimeAsync(3100);
-      expect(screen.getByText(/Still working/)).toBeInTheDocument();
+      expect(screen.getByText(/taking longer than usual/)).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

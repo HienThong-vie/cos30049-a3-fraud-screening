@@ -76,7 +76,7 @@ describe('History panel', () => {
   it('shows the empty state with a way forward', async () => {
     vi.mocked(getPredictions).mockResolvedValue([]);
     setup();
-    expect(await screen.findByText('No predictions yet in this session')).toBeInTheDocument();
+    expect(await screen.findByText('No results yet')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Check an application' })).toHaveAttribute('href', '/assess');
     expect(screen.getByRole('button', { name: /Export CSV/ })).toBeDisabled();
   });

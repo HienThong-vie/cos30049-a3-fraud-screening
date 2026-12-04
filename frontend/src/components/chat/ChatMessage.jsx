@@ -13,11 +13,11 @@ import FileTypeIcon from './file/FileTypeIcon.jsx';
 
 /** Safe copy per normalised error kind. */
 const ERROR_COPY = {
-  network: 'The service could not be reached. Check that it is running, then try again.',
-  timeout: 'No answer within two minutes. Try again, or ask a shorter question.',
+  network: 'Check that the server is running, then try again.',
+  timeout: 'The reply took too long. Try again or ask a shorter question.',
   model_unavailable: 'The answer service is not available right now. Try again shortly.',
   server: 'The service had an unexpected problem. Try again.',
-  unknown: 'The question did not go through. Try again.',
+  unknown: 'Couldn’t send your question. Try again.',
   file_too_large: 'The file is larger than the service accepts. Attach a smaller file, or try again.',
   unsupported_file: 'The service cannot read this type of file. Attach a PDF, CSV, Excel, Word, text, JSON or PowerPoint file.',
   file_unreadable: 'The file could not be read. Check that it is not empty, encrypted or damaged, then try again.',
@@ -28,6 +28,8 @@ const SOURCE = {
   fraudlm: { label: 'FraudLM model answer', Icon: Bot },
   template: { label: 'Prepared answer', Icon: FileText },
 };
+
+const messageTime = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
 
 /** Round decorative mark in front of every assistant entry, so answers stand out in a long log. */
 export function AssistantMark() {
@@ -53,10 +55,14 @@ export default function ChatMessage({ message, onRetry, disabled, onAsk, onAttac
   }
 
   if (message.role === 'user') {
+    const sentAt = message.sentAt == null ? null : new Date(message.sentAt);
     return (
       <div className="flex justify-end">
         <div className="flex max-w-[85%] flex-col items-end gap-1">
-          <p className="sr-only">You</p>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span>You</span>
+            {sentAt && <time dateTime={sentAt.toISOString()} className="tabular-nums">{messageTime.format(sentAt)}</time>}
+          </div>
           {message.attachment && (
             <p className="flex max-w-full items-center gap-2 rounded-xl border bg-card px-3 py-1.5 text-xs">
               <FileTypeIcon name={message.attachment.name} className="size-4 shrink-0" />
@@ -91,6 +97,11 @@ export default function ChatMessage({ message, onRetry, disabled, onAsk, onAttac
     const { error } = message;
     const issues = error.kind === 'validation' ? error.issues : [];
     const isFile = message.request?.kind === 'file';
+    const resultExpired = error.status === 404 && Boolean(message.request?.prediction_id);
+    let errorText = ERROR_COPY[error.kind] ?? ERROR_COPY.unknown;
+    if (isFile && error.kind === 'timeout') errorText = 'The file took too long to process. Try a smaller file.';
+    if (isFile && error.kind === 'file_unreadable') errorText = error.message;
+    if (resultExpired) errorText = 'This result is no longer in session history. Open History to choose a result.';
     return (
       <div className="flex gap-3">
         <AssistantMark />
@@ -101,13 +112,13 @@ export default function ChatMessage({ message, onRetry, disabled, onAsk, onAttac
               {issues.map((i) => <li key={`${i.field}-${i.message}`}>{i.field ? `${i.field}: ` : ''}{i.message}</li>)}
             </ul>
           ) : (
-            <p>{isFile && error.kind === 'file_unreadable' ? error.message : (ERROR_COPY[error.kind] ?? ERROR_COPY.unknown)}</p>
+            <p>{errorText}</p>
           )}
           {error.kind === 'validation' && !isFile && (
-            <p>Shorten or reword the question (500 characters at most, plain text) and send it again.</p>
+            <p>Use plain text and keep your question to 500 characters or fewer.</p>
           )}
           {/* Why: a rejected question fails again unchanged, so only transient errors offer Retry. */}
-          {(error.kind !== 'validation' || isFile) && (
+          {!resultExpired && (error.kind !== 'validation' || isFile) && (
             <Button variant="outline" size="xs" className="mt-1 self-start" disabled={disabled} onClick={() => onRetry(message.id)}>
               <RotateCw data-icon="inline-start" aria-hidden />
               Retry
