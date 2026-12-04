@@ -35,7 +35,7 @@ export default function ChartPanel({
     body = (
       <Alert variant="destructive">
         <CircleAlert aria-hidden />
-        <AlertDescription><p>This chart could not be loaded. Check that the service is running, then retry.</p></AlertDescription>
+        <AlertDescription><p>Check that the server is running, then try again.</p></AlertDescription>
         <AlertAction>
           <Button variant="outline" size="sm" onClick={onRetry}>
             <RotateCw data-icon="inline-start" aria-hidden />

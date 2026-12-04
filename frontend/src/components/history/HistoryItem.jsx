@@ -19,7 +19,7 @@ function timeOf(iso) {
 }
 
 /** One history item; `onDelete(id)` is called after the user confirms. */
-export default function HistoryItem({ item, onDelete }) {
+export default function HistoryItem({ item, onDelete, onAskResult }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const short = String(item.id).slice(0, 8);
@@ -63,6 +63,11 @@ export default function HistoryItem({ item, onDelete }) {
             );
           })}
         </ul>
+      )}
+      {onAskResult && !confirming && (
+        <Button variant="outline" size="xs" className="self-start" onClick={() => onAskResult(item.id)}>
+          Ask about this result
+        </Button>
       )}
       {confirming && (
         <div role="group" aria-label={`Confirm delete ${short}`} className="flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2">

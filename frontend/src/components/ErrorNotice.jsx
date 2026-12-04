@@ -9,14 +9,14 @@ import { Button } from './ui/button.jsx';
 
 /** Copy per error kind: title and what the user can do. */
 const COPY = {
-  network: ['Service not reachable', 'Check that the service is running, then try again.'],
-  timeout: ['The service is slow to answer', 'The request timed out. Try again in a moment.'],
-  model_unavailable: ['Model not available', 'The scoring model is not loaded. Try again shortly.'],
+  network: ['Service not reachable', 'Check that the server is running, then try again.'],
+  timeout: ['The service is slow to answer', 'Try again in a moment.'],
+  model_unavailable: ['Model not available', 'Try again once the scoring model has loaded.'],
   file_too_large: ['File too large', 'Attach a smaller file, or split it, then try again.'],
   unsupported_file: ['File type not supported', 'Attach a PDF, CSV, Excel, Word, text, JSON or PowerPoint file.'],
   file_unreadable: ['The file could not be read', 'Check that it is not empty, encrypted or damaged, or attach another file.'],
-  server: ['Something went wrong on the service', 'Try again. If it keeps failing, tell the team.'],
-  unknown: ['The request did not complete', 'Try again.'],
+  server: ['Server error', 'Try again. If it keeps failing, tell the team.'],
+  unknown: ['Request failed', 'Try again.'],
 };
 
 /**

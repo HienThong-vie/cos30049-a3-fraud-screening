@@ -26,10 +26,10 @@ beforeEach(() => {
 
 describe('Chat answer mode', () => {
   it.each([
-    ['ready', 'FraudLM model', /written by the FraudLM language model/],
-    ['loading', 'Model loading…', /Until it is ready, answers come from prepared text/],
-    ['failed', 'Prepared answers', /could not be loaded/],
-    ['off', 'Prepared answers', /built from the model card/],
+    ['ready', 'FraudLM model', /FraudLM replies can take up to a minute/],
+    ['loading', 'Model loading…', /prepared answers in the meantime/],
+    ['failed', 'Prepared answers', /Chat is using prepared answers/],
+    ['off', 'Prepared answers', /uses prepared answers about the model and dataset/],
   ])('shows the %s state as "%s" with an explanation', (state, label, text) => {
     render(<Host fraudlm={state} />);
     expect(screen.getByRole('status', { name: `Answer mode: ${label}` })).toHaveTextContent(label);

@@ -40,7 +40,7 @@ afterEach(() => {
 describe('Assistant page', () => {
   it('shows topic cards and hides the model-only questions when FraudLM is off', () => {
     render(<Host fraudlm="off" />);
-    expect(screen.getByRole('heading', { level: 1, name: 'What would you like to know?' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Ask about fraud screening' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'The model' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Fraud in general' })).toBeNull();
     expect(screen.getByRole('status', { name: 'Answer mode: Prepared answers' })).toBeInTheDocument();
@@ -66,12 +66,12 @@ describe('Assistant page', () => {
     // A result opened earlier in the session, then the result page was left.
     act(() => { setCurrentResult(result); setCurrentResult(null); });
     render(<Host fraudlm="off" />);
-    expect(screen.getByText('Answers use this result:')).toBeInTheDocument();
+    expect(screen.getByText('Selected result')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Why this result?' }));
     const body = vi.mocked(sendChat).mock.calls[0][0];
     expect(Object.keys(body.context).sort()).toEqual(['factors', 'fpr_budget', 'label', 'score', 'threshold']);
     await user.click(screen.getByRole('button', { name: 'Stop using it' }));
-    expect(screen.queryByText('Answers use this result:')).toBeNull();
+    expect(screen.queryByText('Selected result')).toBeNull();
     expect(screen.getByRole('link', { name: 'check an application' })).toHaveAttribute('href', '/assess');
   });
 });

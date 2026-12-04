@@ -45,22 +45,22 @@ const MODES = {
   ready: {
     label: 'FraudLM model',
     Icon: Bot,
-    text: 'Replies are written by the FraudLM language model and can take 20 to 60 seconds. You can cancel a slow reply.',
+    text: 'FraudLM replies can take up to a minute. Select Cancel to stop waiting.',
   },
   loading: {
     label: 'Model loading…',
     Icon: null,
-    text: 'The FraudLM language model is starting. Until it is ready, answers come from prepared text.',
+    text: 'FraudLM is starting. You’ll see prepared answers in the meantime.',
   },
   failed: {
     label: 'Prepared answers',
     Icon: FileText,
-    text: 'The FraudLM language model could not be loaded, so answers come from prepared text.',
+    text: 'FraudLM couldn’t start. Chat is using prepared answers.',
   },
   off: {
     label: 'Prepared answers',
     Icon: FileText,
-    text: 'Answers come from prepared text built from the model card and the dataset figures. They arrive at once.',
+    text: 'Chat uses prepared answers about the model and dataset.',
   },
 };
 
@@ -103,9 +103,11 @@ export function ModeLine({ fraudlm, compact = false }) {
 function ResultChip({ result, onClear }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-line-strong px-3 py-2 text-xs text-ink-2">
-      <span>Answers use this result:</span>
-      <LabelBadge label={result.label} />
-      <span className="font-mono">score {Number(result.score).toFixed(3)}</span>
+      <span>Selected result</span>
+      {result?.label && <LabelBadge label={result.label} />}
+      {result?.score != null && (
+        <span className="font-mono">Score {result.score.toFixed(3)} · Cutoff {result.threshold.toFixed(3)}</span>
+      )}
       {onClear && (
         <Button variant="ghost" size="xs" className="ml-auto" onClick={onClear}>
           <X data-icon="inline-start" aria-hidden />
@@ -120,13 +122,16 @@ function ResultChip({ result, onClear }) {
  * The conversation. `chat` is useChat(), `result` the result to answer about (or null),
  * `fraudlm` the model state from useHealth, `variant` the layout (see the module comment).
  */
-export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'drawer', onClearResult }) {
+export default function ChatPanel({ chat, result, predictionId, fraudlm = 'off', variant = 'drawer', onClearResult }) {
   const { messages, busy, startedAt, upload, ask, analyze, retry, cancel } = chat;
   const slow = useSlowFlag(busy);
   const logRef = useRef(null);
   const composerRef = useRef(null);
   const endRef = useRef(null);
   const [lastError, setLastError] = useState(null);
+  const [pickedResult, setPickedResult] = useState(null);
+  const selectedId = predictionId ?? (result ? undefined : pickedResult?.id);
+  const selectedResult = result ?? (predictionId ? null : pickedResult);
   const context = buildChatContext(result);
   const modelMode = fraudlm === 'ready';
   const started = messages.length > 0 || busy;
@@ -146,7 +151,8 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
 
   /** Ask a question, attaching the result's summary when there is one. */
   const send = (text, file) => {
-    if (file) return analyze(file, text, { fprBudget: context?.fpr_budget ?? 0.05 });
+    if (file) return analyze(file, text, { fprBudget: selectedResult?.fpr_budget ?? 0.05 });
+    if (selectedId) return ask(text, { prediction_id: selectedId });
     return ask(text, context ? { context } : {});
   };
 
@@ -159,9 +165,10 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
     try {
       const items = await getPredictions({ limit: 1 });
       if (items.length === 0) {
-        setLastError('There is no result in this session yet. Check an application first.');
+        setLastError('Score an application first to ask about its result.');
         return;
       }
+      setPickedResult(items[0]);
       ask('Why this result?', { prediction_id: items[0].id });
     } catch (err) {
       setLastError(`Could not read the latest result. ${normalizeError(err).message}`);
@@ -170,10 +177,16 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
 
   const topics = TOPICS.filter((t) => !t.modelOnly || modelMode);
   const flat = isInline ? RESULT_QUESTIONS : topics.flatMap((t) => t.questions);
-  const lastResultButton = !result && !isInline && (
+  const lastResultButton = !selectedResult && !selectedId && !isInline && (
     <Button variant="outline" size="sm" className="border-foreground font-normal" onClick={askLast} disabled={busy}>
       Ask about my last result
     </Button>
+  );
+  const resultChip = (selectedResult || selectedId) && (
+    <ResultChip
+      result={selectedResult}
+      onClear={onClearResult ?? (pickedResult ? () => setPickedResult(null) : undefined)}
+    />
   );
 
   // Before the first question the page shows topic cards; afterwards, and in the smaller
@@ -269,7 +282,7 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
           <p className="text-xs text-muted-foreground">
             {modelMode
               ? 'The model is writing a reply. This usually takes 20 to 60 seconds.'
-              : 'Still working. The service is slower than usual…'}
+              : 'This reply is taking longer than usual…'}
           </p>
         )}
       </div>
@@ -291,7 +304,7 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
     >
       {!started && !isPage && (
         <p className="text-ui text-muted-foreground">
-          {isInline ? 'Pick a question above or type your own.' : 'No questions yet. Pick one above or type your own.'}
+          Choose a question above or write your own.
         </p>
       )}
       {/* Each entry rises in once when it is added (T17); re-renders do not replay it. */}
@@ -321,7 +334,7 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
     return (
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-4">
-          {result && <ResultChip result={result} onClear={onClearResult} />}
+          {resultChip}
           {suggestions}
           {lastResultButton && <div>{lastResultButton}</div>}
           {lastError && <p role="status" className="text-ui text-error-fg">{lastError}</p>}
@@ -337,15 +350,15 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
 
   return (
     <div className={cn('flex min-h-0 flex-col', !isInline && 'h-full')}>
-      <div className={cn('flex flex-col gap-3', isInline ? 'pb-4' : 'border-b px-5 py-4')}>
+      <div className={cn('flex flex-col gap-3', isInline ? 'pb-4' : 'max-h-[60%] shrink-0 overflow-y-auto overscroll-contain border-b px-5 py-4')}>
         {!isInline && <ModeLine fraudlm={fraudlm} />}
-        {result && !isInline && <ResultChip result={result} onClear={onClearResult} />}
+        {!isInline && resultChip}
         {suggestions}
         {lastResultButton && <div>{lastResultButton}</div>}
         {lastError && <p role="status" className="text-ui text-error-fg">{lastError}</p>}
       </div>
       {log}
-      <div className={cn(isInline ? 'pt-4' : 'border-t bg-card px-4 py-3')}>{composer}</div>
+      <div className={cn(isInline ? 'pt-4' : 'shrink-0 border-t bg-card px-4 py-3')}>{composer}</div>
     </div>
   );
 }

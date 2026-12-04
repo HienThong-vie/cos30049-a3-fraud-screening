@@ -161,7 +161,7 @@ export default function AssessPage() {
         form.setServerErrors(mapped);
         openErrorSections(Object.keys(mapped));
         const n = Object.keys(mapped).length + general.length;
-        setSummary({ title: `The service rejected ${n} field${n === 1 ? '' : 's'}. Nothing was scored.`, general, tick: Date.now() });
+        setSummary({ title: `Check ${n} field${n === 1 ? '' : 's'} and try again.`, general, tick: Date.now() });
       } else {
         setSubmitError(err);
       }
@@ -307,7 +307,7 @@ export default function AssessPage() {
           ))}
           </div>
           {submitError && (
-            <ErrorNotice error={submitError} what="score this application" onRetry={send} note="Your entries are kept." />
+            <ErrorNotice error={submitError} what="score this application" onRetry={send} note="Your entries are still here." />
           )}
           <SubmitBar
             budget={form.budget}
@@ -327,8 +327,8 @@ export default function AssessPage() {
     <>
       <PageHeader
         eyebrow="Check an application"
-        title="Describe the application"
-        description="Start from an example and change what you like, or fill in the 26 details yourself. You can also import a CSV or Excel file and open one row in the form. Each value is checked as you leave the field and again by the service. Use synthetic values only; nothing you enter is stored."
+        title="Check an application"
+        description="Use a sample, enter test data, or import a row from a CSV or Excel file."
       />
       <p role="status" aria-live="polite" className="sr-only">{announce}</p>
       <TabSwitch tab={tab} onChange={setTab} />

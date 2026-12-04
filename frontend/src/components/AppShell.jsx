@@ -52,6 +52,7 @@ export default function AppShell() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const panel = params.get('panel');
+  const predictionId = panel === 'chat' ? params.get('prediction') : null;
   const first = useRef(true);
   /** Whether the current path is one of the listed paths or below one. */
   const onPath = (list) => list.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -68,9 +69,18 @@ export default function AppShell() {
   }, [pathname]);
 
   /** Open a panel by setting ?panel=, which keeps the current screen mounted. */
-  const openPanel = useCallback((name) => setParams((p) => { p.set('panel', name); return p; }), [setParams]);
+  const openPanel = useCallback((name, id) => setParams((p) => {
+    p.set('panel', name);
+    if (id) p.set('prediction', id);
+    else p.delete('prediction');
+    return p;
+  }), [setParams]);
   /** Close any panel by removing ?panel=. */
-  const closePanel = () => setParams((p) => { p.delete('panel'); return p; });
+  const closePanel = () => setParams((p) => {
+    p.delete('panel');
+    p.delete('prediction');
+    return p;
+  });
   const openDrawer = useCallback(() => openPanel('chat'), [openPanel]);
 
   // "/" opens the assistant from anywhere (focuses its box on pages that show it), unless the
@@ -90,7 +100,7 @@ export default function AppShell() {
 
   const assistant = useMemo(() => ({ chat, fraudlm: health.fraudlm, openDrawer }), [chat, health.fraudlm, openDrawer]);
   // The drawer answers about the open result, or else the latest one, which the analyst can drop.
-  const drawerResult = openResult ?? lastResult;
+  const drawerResult = predictionId ? history.items.find((item) => item.id === predictionId) : openResult ?? lastResult;
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -114,17 +124,18 @@ export default function AppShell() {
             <SlotDrawer
               open={panel === 'history'}
               title="Session history"
-              description="Kept in service memory for this session only. Input values are never stored."
+              description="Result summaries for this session. Form entries aren’t saved."
               onClose={closePanel}
             >
-              <HistoryPanel onNavigate={closePanel} />
+              <HistoryPanel onNavigate={closePanel} onAskResult={(id) => openPanel('chat', id)} />
             </SlotDrawer>
             <SlotDrawer open={panel === 'chat'} title="Ask the assistant" onClose={closePanel} flush>
               <ChatPanel
                 chat={chat}
                 result={drawerResult}
+                predictionId={predictionId}
                 fraudlm={health.fraudlm}
-                onClearResult={openResult ? undefined : clearLastResult}
+                onClearResult={predictionId ? openDrawer : openResult ? undefined : clearLastResult}
               />
             </SlotDrawer>
           </div>

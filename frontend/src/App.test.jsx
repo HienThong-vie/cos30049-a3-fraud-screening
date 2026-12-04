@@ -38,13 +38,13 @@ beforeEach(() => {
 
 describe('routes', () => {
   it.each([
-    ['/', 'Does this new account need a second look?'],
-    ['/assess', 'Describe the application'],
+    ['/', 'Check a bank account application'],
+    ['/assess', 'Check an application'],
     ['/result', 'Screening result'],
     ['/result/abc123', 'Screening result'],
-    ['/assistant', 'What would you like to know?'],
-    ['/insights', 'What the model learned, and how well it works'],
-    ['/states', 'States and errors'],
+    ['/assistant', 'Ask about fraud screening'],
+    ['/insights', 'Data and model performance'],
+    ['/states', 'Demo error states'],
   ])('renders %s', async (path, title) => {
     renderAt(path);
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('shell', () => {
     const link = nav.querySelector('a[href="/assess"]');
     link.focus();
     await user.keyboard('{Enter}');
-    const h1 = await screen.findByRole('heading', { level: 1, name: 'Describe the application' });
+    const h1 = await screen.findByRole('heading', { level: 1, name: 'Check an application' });
     expect(h1).toHaveFocus();
     expect(nav.querySelector('a[href="/assess"]')).toHaveAttribute('aria-current', 'page');
   });
@@ -131,7 +131,7 @@ describe('shell', () => {
     renderAt('/insights');
     await screen.findByText('Service ready');
     await user.keyboard('/');
-    expect(await screen.findByRole('heading', { level: 1, name: 'What would you like to know?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ask about fraud screening' })).toBeInTheDocument();
   });
 
   it('hides the floating Ask bar where the page shows the assistant or the form', async () => {

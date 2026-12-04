@@ -24,12 +24,12 @@ export default function AssistantPage() {
         <p className="type-eyebrow text-muted-foreground">Assistant</p>
         {/* Once a conversation starts the header shrinks, so the answers sit higher on the screen. */}
         <h1 tabIndex={-1} className={started ? 'type-display text-3xl outline-none' : 'type-display text-[2.5rem] outline-none sm:text-[3.25rem]'}>
-          {started ? 'Your conversation' : 'What would you like to know?'}
+          {started ? 'Your conversation' : 'Ask about fraud screening'}
         </h1>
         <p className={started ? 'max-w-2xl text-ui text-muted-foreground' : 'max-w-2xl text-base leading-7 text-ink-2'}>
           {started
-            ? 'Answers explain and support your review; they never approve or reject an application.'
-            : 'Ask how the tool works, what a result means or how the model performs. Answers explain and support your review; they never approve or reject an application. Age, income and employment status are not model inputs and are never given as reasons.'}
+            ? 'A fraud analyst makes the final decision.'
+            : 'Ask how the model works or what a result means. A fraud analyst makes the final decision.'}
         </p>
         <ModeLine fraudlm={fraudlm} compact={started} />
         {!last && (
@@ -39,7 +39,7 @@ export default function AssistantPage() {
               check an application
               <ArrowRight aria-hidden className="size-3.5" />
             </Link>{' '}
-            first. Its result is then offered here.
+            first.
           </p>
         )}
       </header>

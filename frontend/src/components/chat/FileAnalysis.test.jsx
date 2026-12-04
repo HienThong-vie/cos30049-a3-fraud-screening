@@ -192,8 +192,8 @@ describe('Analysing a file', () => {
     ['file_too_large', /larger than the service accepts/],
     ['unsupported_file', /cannot read this type of file/],
     ['model_unavailable', /not available right now/],
-    ['network', /could not be reached/],
-    ['timeout', /No answer within two minutes/],
+    ['network', /Check that the server is running/],
+    ['timeout', /The file took too long to process/],
   ])('shows a %s error with Retry that sends the file again', async (kind, text) => {
     vi.mocked(analyzeFile).mockRejectedValueOnce({ kind, status: null, message: 'x', issues: [] });
     const user = await attachAndSend();

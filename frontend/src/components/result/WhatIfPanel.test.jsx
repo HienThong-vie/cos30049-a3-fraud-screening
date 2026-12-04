@@ -108,7 +108,7 @@ describe('What-if panel', () => {
     setup(10);
     await change(user, 'velocity_6h', 'Application velocity (6 hours)', '3');
     expect(await screen.findByText('The service is slow to answer')).toBeInTheDocument();
-    expect(screen.getByText(/The submitted result is untouched/)).toBeInTheDocument();
+    expect(screen.getByText(/Your original result is still here/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Retry/ }));
     expect(await screen.findByTestId('delta')).toBeInTheDocument();
   });
@@ -126,7 +126,7 @@ describe('What-if panel', () => {
 
   it('explains when the submitted entries are gone', () => {
     render(<WhatIfPanel result={original} fields={schema.fields} draft={null} />);
-    expect(screen.getByText(/no longer in this tab/)).toBeInTheDocument();
+    expect(screen.getByText(/application details have been cleared/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Input to change')).toBeNull();
   });
 });

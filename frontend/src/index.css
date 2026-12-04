@@ -23,10 +23,10 @@
   --popover: #ffffff;
   --popover-foreground: #1a1917;
 
-  /* Primary actions are ink: one dark, quiet button style. White on ink is 17.57:1. */
-  --primary: #1a1917;
+  /* Olive buttons and warm neutral surfaces. */
+  --primary: #465437;
   --primary-foreground: #ffffff;
-  --primary-hover: #34322e;
+  --primary-hover: #39442c;
 
   /* Warm neutral fills. muted-foreground on subtle is 4.93:1. */
   --secondary: #f2f1ed;
@@ -36,7 +36,7 @@
   --ink-2: #44423d;             /* body text on panels: 10.04:1 on white */
 
   /* Warm tint for selected items and the analyst's chat bubble (ink-2 on tint is 8.91:1). */
-  --accent: #f6f1e6;
+  --accent: #e7ead9;
   --accent-foreground: #1a1917;
 
   /* Errors are red; "Needs review" is never red. */
@@ -65,11 +65,11 @@
   --border: #e7e5e0;
   --line-strong: #d3d0c8;
   --input: #8a877f;
-  --ring: #1a1917;
+  --ring: #465437;
   --chart-grid: #efede8;
 
   /* Chart series (Plotly reads these through chartTheme.js). */
-  --chart-1: #1a1917;
+  --chart-1: #465437;
   --chart-2: #a16207;
   --chart-3: #6a6862;
   --chart-4: #44423d;

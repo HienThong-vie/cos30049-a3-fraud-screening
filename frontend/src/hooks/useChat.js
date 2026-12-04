@@ -22,7 +22,7 @@ const newId = () => `m${nextId++}`;
  *   analyze: (file: File, message?: string, opts?: {fprBudget?: number}) => Promise<void>,
  *   retry: (id: string) => Promise<void>, cancel: () => void}} Conversation state and actions.
  *   A message is `{id, role: 'user'|'assistant'|'error'|'cancelled', text, source?, note?,
- *   disclaimer?, error?, request?}`; a user message may carry `attachment: {name, size}`, and a
+ *   disclaimer?, error?, request?, sentAt?}`; a user message may carry `attachment: {name, size}`, and a
  *   finished analysis is `{role: 'file-analysis', analysis}`. `startedAt` is the time the pending request was sent.
  */
 export default function useChat() {
@@ -77,7 +77,8 @@ export default function useChat() {
   const ask = useCallback(async (message, extra = {}) => {
     const text = message.trim();
     if (!text || busy) return;
-    setMessages((m) => [...m, { id: newId(), role: 'user', text }]);
+    const sentAt = Date.now();
+    setMessages((m) => [...m, { id: newId(), role: 'user', text, sentAt }]);
     await run({ message: text, ...extra });
   }, [busy, run]);
 
@@ -85,8 +86,9 @@ export default function useChat() {
   const analyze = useCallback(async (file, message = '', { fprBudget = 0.05 } = {}) => {
     if (!file || busy) return;
     const text = message.trim();
+    const sentAt = Date.now();
     setMessages((m) => [...m, {
-      id: newId(), role: 'user', text, attachment: { name: file.name, size: file.size },
+      id: newId(), role: 'user', text, sentAt, attachment: { name: file.name, size: file.size },
     }]);
     await run({ kind: 'file', file, fprBudget, question: text || undefined });
   }, [busy, run]);
