@@ -12,7 +12,7 @@ import { History } from './icons.js';
 import { NAV_ITEMS, isCurrent } from './navItems.js';
 import { Button } from './ui/button.jsx';
 
-/** Text links for the four destinations; the current one is ink with an underline bar. */
+/** Text links for the five destinations; the current one is ink with an underline bar. */
 function TopNav() {
   const { pathname } = useLocation();
   return (

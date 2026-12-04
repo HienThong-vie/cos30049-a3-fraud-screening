@@ -15,7 +15,7 @@ import ChartBoundary from '../charts/ChartBoundary.jsx';
 import { CategoryChart, MonthlyChart, ScoreChart } from '../charts/lazy.jsx';
 import ErrorNotice from '../components/ErrorNotice.jsx';
 import PageHeader from '../components/PageHeader.jsx';
-import Reveal from '../components/Reveal.jsx';
+import Section from '../components/PageSection.jsx';
 import AboutPanel from '../components/overview/AboutPanel.jsx';
 import FactStrip from '../components/overview/FactStrip.jsx';
 import InputGroups from '../components/overview/InputGroups.jsx';
@@ -33,23 +33,6 @@ const SECTIONS = [
   ['model', 'The model'],
   ['inputs', 'What it reads'],
 ];
-
-/**
- * A titled page section with an eyebrow number and an optional one-line intro. It rises into
- * view the first time it is scrolled to.
- */
-function Section({ id, index, title, intro, children }) {
-  return (
-    <Reveal as="section" id={id} aria-labelledby={`${id}-title`} className="scroll-mt-28">
-      <div className="mb-6 flex flex-col gap-2 border-t pt-8">
-        <p className="type-eyebrow text-muted-foreground">{String(index).padStart(2, '0')}</p>
-        <h2 id={`${id}-title`} className="type-display text-3xl sm:text-4xl">{title}</h2>
-        {intro && <p className="max-w-2xl leading-7 text-ink-2">{intro}</p>}
-      </div>
-      {children}
-    </Reveal>
-  );
-}
 
 /** The data and model page. */
 export default function InsightsPage() {

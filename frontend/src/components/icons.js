@@ -44,6 +44,7 @@ export { TrashIcon as Trash2 } from '@phosphor-icons/react/dist/csr/Trash';
 export { TrendDownIcon as TrendingDown } from '@phosphor-icons/react/dist/csr/TrendDown';
 export { TrendUpIcon as TrendingUp } from '@phosphor-icons/react/dist/csr/TrendUp';
 export { UserCheckIcon as UserRoundCheck } from '@phosphor-icons/react/dist/csr/UserCheck';
+export { UsersThreeIcon as Users } from '@phosphor-icons/react/dist/csr/UsersThree';
 export { WarningIcon as TriangleAlert } from '@phosphor-icons/react/dist/csr/Warning';
 export { WarningCircleIcon as CircleAlert } from '@phosphor-icons/react/dist/csr/WarningCircle';
 export { XIcon as X } from '@phosphor-icons/react/dist/csr/X';

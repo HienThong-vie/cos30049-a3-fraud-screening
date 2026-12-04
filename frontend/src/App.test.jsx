@@ -81,12 +81,12 @@ describe('shell', () => {
     expect(nav.querySelector('a[href="/assess"]')).toHaveAttribute('aria-current', 'page');
   });
 
-  it('names the four destinations in the main navigation', async () => {
+  it('names the five destinations in the main navigation', async () => {
     setWideScreen();
     renderAt('/');
     const nav = screen.getByRole('navigation', { name: 'Main' });
     const names = [...nav.querySelectorAll('a')].map((a) => a.textContent.trim());
-    expect(names).toEqual(['Home', 'Check an application', 'Assistant', 'Data & model']);
+    expect(names).toEqual(['Home', 'Check an application', 'Assistant', 'Data & model', 'About']);
     expect(nav.querySelector('a[href="/"]')).toHaveAttribute('aria-current', 'page');
     await screen.findByText('Service ready');
   });
@@ -101,7 +101,7 @@ describe('shell', () => {
   it('uses short labels in the bottom navigation on phones', async () => {
     renderAt('/');
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect([...nav.querySelectorAll('a')].map((a) => a.textContent.trim())).toEqual(['Home', 'Check', 'Assistant', 'Data']);
+    expect([...nav.querySelectorAll('a')].map((a) => a.textContent.trim())).toEqual(['Home', 'Check', 'Assistant', 'Data', 'About']);
     await screen.findByText('Service ready');
   });
 
