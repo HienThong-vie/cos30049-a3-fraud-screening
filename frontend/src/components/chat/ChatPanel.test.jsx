@@ -131,7 +131,7 @@ describe('Chat panel', () => {
     const user = userEvent.setup();
     setup();
     await user.click(screen.getByRole('button', { name: 'Ask about my last result' }));
-    expect(await screen.findByText(/no result in this session yet/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Score an application first/i)).toBeInTheDocument();
     expect(sendChat).not.toHaveBeenCalled();
   });
 
@@ -140,7 +140,7 @@ describe('Chat panel', () => {
     const user = userEvent.setup();
     setup();
     await user.type(screen.getByLabelText('Your question'), 'Hello{Enter}');
-    expect(await screen.findByRole('alert')).toHaveTextContent('could not be reached');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check that the server is running');
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('The model score ranks applications.')).toBeInTheDocument();
     expect(sendChat).toHaveBeenCalledTimes(2);
@@ -157,7 +157,7 @@ describe('Chat panel', () => {
     await user.type(screen.getByLabelText('Your question'), 'Hi{Enter}');
     expect(await screen.findByText(/threshold does not match/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
-    expect(screen.getByText(/Shorten or reword the question/)).toBeInTheDocument();
+    expect(screen.getByText(/500 characters or fewer/)).toBeInTheDocument();
   });
 
   it('shows the disclaimer under each reply', async () => {
@@ -180,7 +180,7 @@ describe('Chat panel', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
   });
 
-  it('shows Still working after 3 seconds', async () => {
+  it('explains when a reply takes longer than usual', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       vi.mocked(sendChat).mockReturnValueOnce(new Promise(() => {}));
@@ -188,7 +188,7 @@ describe('Chat panel', () => {
       setup();
       await user.type(screen.getByLabelText('Your question'), 'Hi{Enter}');
       await vi.advanceTimersByTimeAsync(3100);
-      expect(screen.getByText(/Still working/)).toBeInTheDocument();
+      expect(screen.getByText(/taking longer than usual/)).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

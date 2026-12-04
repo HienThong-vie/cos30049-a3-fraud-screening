@@ -77,7 +77,7 @@ describe('Result page', () => {
     const label = screen.getByText('Below review threshold');
     expect(label.parentElement.querySelector('svg')).not.toBeNull();
     expect(screen.queryByText(/safe/i)).toBeNull();
-    expect(screen.getByText('No single input stood out for this application.')).toBeInTheDocument();
+    expect(screen.getByText('No factors are available for this score.')).toBeInTheDocument();
   });
 
   it('switches budget with record:false and updates in place', async () => {

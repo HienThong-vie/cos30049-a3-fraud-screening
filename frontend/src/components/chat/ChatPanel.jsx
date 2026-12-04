@@ -35,22 +35,22 @@ const MODES = {
   ready: {
     label: 'FraudLM model',
     Icon: Bot,
-    text: 'Replies are written by the FraudLM language model and can take 20 to 60 seconds. You can cancel a slow reply.',
+    text: 'FraudLM replies can take up to a minute. Select Cancel to stop waiting.',
   },
   loading: {
     label: 'Model loading…',
     Icon: null,
-    text: 'The FraudLM language model is starting. Until it is ready, answers come from prepared templates.',
+    text: 'FraudLM is starting. You’ll see prepared answers in the meantime.',
   },
   failed: {
     label: 'Template answers',
     Icon: FileText,
-    text: 'The FraudLM language model could not be loaded, so answers come from prepared templates.',
+    text: 'FraudLM couldn’t start. Chat is using prepared answers.',
   },
   off: {
     label: 'Template answers',
     Icon: FileText,
-    text: 'Answers come from prepared text built from the model card and the dataset figures.',
+    text: 'Chat uses prepared answers about the model and dataset.',
   },
 };
 
@@ -104,7 +104,7 @@ export default function ChatPanel({ chat, result, predictionId, onSelectPredicti
     try {
       const items = await getPredictions({ limit: 1 });
       if (items.length === 0) {
-        setLastError('There is no result in this session yet. Assess an application first.');
+        setLastError('Score an application first to ask about its result.');
         return;
       }
       const id = items[0].id;
@@ -115,8 +115,8 @@ export default function ChatPanel({ chat, result, predictionId, onSelectPredicti
     }
   };
 
-  let waitText = 'The service is slower than usual…';
-  if (modelMode) waitText = 'The model is writing a reply. This usually takes 20 to 60 seconds.';
+  let waitText = 'This reply is taking longer than usual…';
+  if (modelMode) waitText = 'FraudLM is writing a reply. This usually takes 20 to 60 seconds.';
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -130,12 +130,11 @@ export default function ChatPanel({ chat, result, predictionId, onSelectPredicti
         </div>
         <p className="text-xs text-ink-2">{mode.text}</p>
         <p className="rounded-md bg-muted px-2.5 py-2 text-xs text-ink-2">
-          Answers explain how the tool and the latest result work. They support a review and do not decide
-          anything about an application. Age, income and employment status are not model inputs and are never given as reasons.
+          Ask about screening results or how the model works. A fraud analyst makes the decision.
         </p>
         {(result || predictionId) && (
           <div className="rounded-lg border bg-accent px-3 py-2.5 text-xs text-accent-foreground">
-            <p className="font-semibold">Discussing a screening result</p>
+            <p className="font-semibold">Selected result</p>
             {result && (
               <p className="mt-0.5 text-ink-2">
                 {result.label} · Score {result.score.toFixed(3)} · Cutoff {result.threshold.toFixed(3)}
@@ -175,7 +174,7 @@ export default function ChatPanel({ chat, result, predictionId, onSelectPredicti
         className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain bg-background px-4 py-4"
       >
         {messages.length === 0 && (
-          <p className="text-ui text-muted-foreground">No questions yet. Pick one above or type your own.</p>
+          <p className="text-ui text-muted-foreground">Choose a question above or write your own.</p>
         )}
         {messages.map((m) => <ChatMessage key={m.id} message={m} onRetry={retry} disabled={busy} />)}
         {busy && (
@@ -190,7 +189,7 @@ export default function ChatPanel({ chat, result, predictionId, onSelectPredicti
               </Button>
             </p>
             {(slow || modelMode) && (
-              <p className="text-xs text-muted-foreground">{modelMode ? waitText : `Still working. ${waitText}`}</p>
+              <p className="text-xs text-muted-foreground">{waitText}</p>
             )}
           </div>
         )}

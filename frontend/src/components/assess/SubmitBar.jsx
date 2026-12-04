@@ -17,15 +17,15 @@ import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group.jsx';
  * @returns {JSX.Element} The bar.
  */
 export default function SubmitBar({ budget, onBudget, submitting, slow, onClear }) {
-  let status = 'The result supports your review. You make the final decision.';
-  if (submitting) status = slow ? 'Still working. The service is slower than usual…' : 'Scoring… usually under 3 seconds.';
+  let status = 'A fraud analyst makes the final decision.';
+  if (submitting) status = slow ? 'Scoring is taking longer than usual…' : 'Scoring application…';
   return (
     <div className="mt-4 flex flex-col gap-4 rounded-lg border bg-card p-4">
       <details className="text-ui">
         <summary className="cursor-pointer font-semibold">Advanced options</summary>
         <FieldSet className="mt-3 gap-1.5">
           <FieldLegend variant="label" className="mb-0.5 text-ui">Review budget</FieldLegend>
-          <p className="text-muted-foreground">The 1% setting uses a stricter cutoff and flags fewer cases.</p>
+          <p className="text-muted-foreground">Choose 1% to flag fewer applications for review.</p>
           <ToggleGroup
             type="single"
             variant="outline"

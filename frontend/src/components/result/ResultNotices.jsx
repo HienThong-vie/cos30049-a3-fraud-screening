@@ -16,18 +16,17 @@ export default function ResultNotices({ notice }) {
     <div className="flex flex-col gap-3">
       <Alert role="note">
         <UserRoundCheck aria-hidden />
-        <AlertTitle>A person decides</AlertTitle>
+        <AlertTitle>Review decision</AlertTitle>
         <AlertDescription>
-          <p>{notice || 'Decision support only. This tool never approves, rejects or blocks an application. A fraud analyst reviews the case and makes the decision.'}</p>
+          <p>{notice || 'A fraud analyst makes the final decision on each application.'}</p>
         </AlertDescription>
       </Alert>
       <Alert role="note" variant="muted">
         <DatabaseZap aria-hidden />
-        <AlertTitle>Synthetic data, nothing stored</AlertTitle>
+        <AlertTitle>Session privacy</AlertTitle>
         <AlertDescription>
           <p>
-            The service keeps only the score, label and top factors for this session; your entries are kept in
-            memory on this page only and are cleared when you reload or start a New application.
+            History keeps the result summary for this session. Reloading or starting a new application clears the form.
           </p>
         </AlertDescription>
       </Alert>

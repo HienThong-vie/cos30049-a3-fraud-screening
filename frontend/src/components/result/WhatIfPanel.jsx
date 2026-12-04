@@ -25,7 +25,7 @@ import { Skeleton } from '../ui/skeleton.jsx';
  * @returns {JSX.Element} The list.
  */
 function TopFactors({ factors }) {
-  if (!factors?.length) return <p className="text-ui text-muted-foreground">No single input stood out.</p>;
+  if (!factors?.length) return <p className="text-ui text-muted-foreground">No factors are available.</p>;
   return (
     <ul className="flex flex-col gap-0.5">
       {factors.slice(0, 3).map((f) => {
@@ -97,13 +97,13 @@ export default function WhatIfPanel({ result, fields, draft, delayMs }) {
       <CardHeader>
         <CardTitle id="whatif-heading" role="heading" aria-level={2}>Try a change</CardTitle>
         <CardDescription>
-          What would the model score be if one of the entries were different? Pick up to {MAX_EDITS} inputs.
+          Change up to {MAX_EDITS} fields and compare the new score with the original.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {!draft ? (
           <p role="status" className="text-ui">
-            The submitted entries are no longer in this tab, so a change cannot be tried. Use Edit and resubmit to enter the application again.
+            The application details have been cleared. Use Edit and resubmit to enter them again.
           </p>
         ) : (
           <>
@@ -161,7 +161,7 @@ export default function WhatIfPanel({ result, fields, draft, delayMs }) {
             <div aria-live="polite" className="flex flex-col gap-2">
               {status === 'pending' && !next && <Skeleton aria-label="Re-scoring" className="h-28 rounded-md" />}
               {status === 'error' && (
-                <ErrorNotice error={error} what="re-score" onRetry={w.retry} note="The submitted result is untouched." />
+                <ErrorNotice error={error} what="re-score" onRetry={w.retry} note="Your original result is still here." />
               )}
               {next && status !== 'error' && (
                 <>
@@ -183,7 +183,7 @@ export default function WhatIfPanel({ result, fields, draft, delayMs }) {
       {draft && (
         <CardFooter className="justify-between border-t">
           <p className="max-w-prose text-xs text-muted-foreground">
-            Re-scores shortly after you stop typing. What-if scores are not added to the history and the entries are not stored.
+            The score updates as you edit. History keeps the original result.
           </p>
           {w.edits.length > 0 && (
             <Button variant="outline" size="sm" onClick={() => { w.reset(); setTouched({}); }}>

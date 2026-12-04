@@ -73,7 +73,7 @@ export default function AppShell() {
           <SkipLink />
           <TopBar health={health} onOpenPanel={openPanel} historyCount={historyCount} />
           <aside aria-label="Data notice" className="border-b bg-muted px-4 py-1 text-xs text-ink-2 md:hidden">
-            Synthetic data only · decision support, not a decision
+            Synthetic data only
           </aside>
           <div className="flex">
             {wide && <SideNav />}
@@ -92,7 +92,7 @@ export default function AppShell() {
           <SlotDrawer
             open={panel === 'history'}
             title="Session history"
-            description="Kept in service memory for this session only. Input values are never stored."
+            description="Result summaries for this session. Form entries aren’t saved."
             onClose={closePanel}
           >
             <HistoryPanel onNavigate={closePanel} onAskResult={openHistoryChat} />

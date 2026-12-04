@@ -18,7 +18,7 @@ export default function InsightsPage() {
     <>
       <PageHeader
         title="Data insights"
-        description="See how fraud varies across the dataset and compare the scores from this session. Each chart has a table view."
+        description="See how often fraud occurred and compare your scores with the test data. Select View as table for exact values."
       />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <ChartBoundary what="The monthly chart">

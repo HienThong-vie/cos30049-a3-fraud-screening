@@ -9,11 +9,11 @@ import { Button } from './ui/button.jsx';
 
 /** Copy per error kind: title and what the user can do. */
 const COPY = {
-  network: ['Service not reachable', 'Check that the service is running, then try again.'],
-  timeout: ['The service is slow to answer', 'The request timed out. Try again in a moment.'],
-  model_unavailable: ['Model not available', 'The scoring model is not loaded. Try again shortly.'],
-  server: ['Something went wrong on the service', 'Try again. If it keeps failing, tell the team.'],
-  unknown: ['The request did not complete', 'Try again.'],
+  network: ['Service not reachable', 'Check that the server is running, then try again.'],
+  timeout: ['The service is slow to answer', 'Try again in a moment.'],
+  model_unavailable: ['Model not available', 'Try again once the scoring model has loaded.'],
+  server: ['Server error', 'Try again. If it keeps failing, tell the team.'],
+  unknown: ['Request failed', 'Try again.'],
 };
 
 /**

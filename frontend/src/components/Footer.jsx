@@ -14,7 +14,8 @@ export default function Footer() {
     <footer className="mt-10 flex flex-col gap-2 pb-2">
       <Separator />
       <p className="text-xs text-muted-foreground">
-        BAF data: Jesus et al. 2022, CC BY-NC-SA 4.0. Synthetic data only. Decision support, not a decision.
+        Synthetic data from the Bank Account Fraud dataset (Jesus et al., 2022, CC BY-NC-SA 4.0).
+        {' '}A fraud analyst makes the final decision.
       </p>
       <p className="text-xs">
         <Link to="/states" className="text-primary underline underline-offset-4">Demo error states</Link>

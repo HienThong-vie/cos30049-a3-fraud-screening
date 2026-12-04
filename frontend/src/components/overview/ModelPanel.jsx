@@ -42,7 +42,7 @@ export default function ModelPanel({ status, model, error, onRetry }) {
         >
           <TableCaption className="px-3 pb-2">
             PR-AUC {head.pr_auc.toFixed(4)}, ROC-AUC {head.roc_auc.toFixed(4)}. At the {head.label}, {head.tp.toLocaleString('en-US')} of{' '}
-            {head.fraud_cases.toLocaleString('en-US')} fraud cases were found. Test months 6 to 7. These months were inspected during development, so treat the figures as exploratory.
+            {head.fraud_cases.toLocaleString('en-US')} fraud cases were found in months 6 and 7. We reviewed both months during development, so these results are exploratory.
           </TableCaption>
           <TableHeader>
             <TableRow>
@@ -73,8 +73,7 @@ export default function ModelPanel({ status, model, error, onRetry }) {
         <CardTitle id="model-heading" role="heading" aria-level={2}>The model</CardTitle>
         {model && (
           <CardDescription>
-            {model.name}, {model.experiment.replace(/_/g, ' ')} (Assignment 2 champion). The model score ranks
-            applications. An application at or above the review threshold is labelled &quot;Needs review&quot;.
+            {model.name}, {model.experiment.replace(/_/g, ' ')}. Scores at or above the cutoff are marked &quot;Needs review&quot;.
           </CardDescription>
         )}
       </CardHeader>

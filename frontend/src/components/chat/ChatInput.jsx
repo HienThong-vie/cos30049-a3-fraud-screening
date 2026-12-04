@@ -56,7 +56,7 @@ export default function ChatInput({ onSend, disabled }) {
         </Button>
       </div>
       <div className="flex justify-between gap-2">
-        <FieldDescription id="chat-help">Enter sends, Shift+Enter adds a line. Questions are not stored.</FieldDescription>
+        <FieldDescription id="chat-help">Enter to send. Shift+Enter for a new line. Reloading clears the chat.</FieldDescription>
         <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">{text.length}/{CHAT_MAX_LENGTH}</span>
       </div>
     </Field>

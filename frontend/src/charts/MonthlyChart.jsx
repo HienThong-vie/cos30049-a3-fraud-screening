@@ -110,7 +110,7 @@ export default function MonthlyChart() {
       emptyText="No monthly data is available."
       onRetry={retry}
       summary={summary}
-      caption="How to read: the line is the share of applications that were fraud each month; the band is its 95% interval; bars show how many applications there were. Drag to zoom, double-click to reset."
+      caption="The line shows the monthly fraud rate. The shaded band shows its 95% interval, and the bars show application counts. Drag to zoom. Double-click to reset."
       source={data ? `${data.source}, synthetic BAF data, ${data.ci} interval` : 'BAF Base, synthetic data'}
       chart={figure && (
         <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('monthly-rate')} height={300} />

@@ -113,7 +113,7 @@ describe('Overview page', () => {
     expect(screen.getByText('3.584%')).toBeInTheDocument();
     expect(screen.getByText('Fairness note text from the API.')).toBeInTheDocument();
     expect(screen.getByText('Limit two from the API.')).toBeInTheDocument();
-    expect(screen.getByText('Unequal false alarms by age')).toBeInTheDocument();
+    expect(screen.getByText('False alarms by age group')).toBeInTheDocument();
   });
 
   it('shows PR-AUC and the cases found, computed from tp and fraud_cases in the model card', async () => {
@@ -126,12 +126,12 @@ describe('Overview page', () => {
 
   it('states what the tool does not do, the synthetic-data notice and the input groups', async () => {
     setup();
-    expect(await screen.findByText(/never approves, rejects or blocks/i)).toBeInTheDocument();
-    expect(screen.getByText(/Nothing you enter is stored/)).toBeInTheDocument();
+    expect(await screen.findByText(/cannot approve, reject, or block/i)).toBeInTheDocument();
+    expect(screen.getByText(/It never saves form entries/)).toBeInTheDocument();
     expect(screen.getByText(/Age, income and employment status are not model inputs/)).toBeInTheDocument();
     expect(await screen.findByText(schemaFixture.sections[0].title)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Enter an application' })).toHaveAttribute('href', '/assess');
-    expect(screen.getByRole('link', { name: 'Explore by month and group in Insights' })).toHaveAttribute('href', '/insights');
+    expect(screen.getByRole('link', { name: 'View all charts' })).toHaveAttribute('href', '/insights');
   });
 
   it('keeps the rest of the page when only the model card fails, and retries it', async () => {

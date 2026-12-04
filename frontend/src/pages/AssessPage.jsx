@@ -128,7 +128,7 @@ export default function AssessPage() {
         form.setServerErrors(mapped);
         openErrorSections(Object.keys(mapped));
         const n = Object.keys(mapped).length + general.length;
-        setSummary({ title: `The service rejected ${n} field${n === 1 ? '' : 's'}. Nothing was scored.`, general, tick: Date.now() });
+        setSummary({ title: `Check ${n} field${n === 1 ? '' : 's'} and try again.`, general, tick: Date.now() });
       } else {
         setSubmitError(err);
       }
@@ -158,7 +158,7 @@ export default function AssessPage() {
     form.loadApplication(s.application);
     setSummary(null);
     setSubmitError(null);
-    setAnnounce(`Sample ${id} loaded. All 26 fields filled.`);
+    setAnnounce(`Sample ${id} loaded.`);
   }, [form]);
 
   const onClear = useCallback(() => {
@@ -200,7 +200,7 @@ export default function AssessPage() {
     body = (
       <ErrorNotice
         error={{ kind: 'unknown', message: 'The service returned no fields.' }}
-        what="build the form, because the service sent no fields"
+        what="load the form fields"
         onRetry={retrySchema}
       />
     );
@@ -236,7 +236,7 @@ export default function AssessPage() {
             />
           ))}
           {submitError && (
-            <ErrorNotice error={submitError} what="score this application" onRetry={send} note="Your entries are kept." className="mt-1" />
+            <ErrorNotice error={submitError} what="score this application" onRetry={send} note="Your entries are still here." className="mt-1" />
           )}
           <SubmitBar budget={form.budget} onBudget={form.setBudget} submitting={submitting} slow={slow} onClear={onClear} />
         </form>
@@ -248,7 +248,7 @@ export default function AssessPage() {
     <>
       <PageHeader
         title="Assess an application"
-        description="Start with a sample or enter the details of a synthetic application. Your entries stay in this session."
+        description="Load a sample or fill in the form with test data. Form entries are kept in this tab."
       />
       <p role="status" aria-live="polite" className="sr-only">{announce}</p>
       {body}

@@ -82,14 +82,14 @@ export default function ScoreChart() {
   return (
     <ChartPanel
       exportName="score-distribution"
-      title="Where a case sits"
+      title="Score distribution"
       question="Where does a scored case fall against known fraud and legitimate cases?"
       status={status}
       empty={Boolean(data) && data.bin_edges.length < 2}
       emptyText="No score distribution is available."
       onRetry={retry}
       summary={summary}
-      caption="How to read: bars show how model scores spread across fraud and legitimate test cases (each as a share of its own class). Dashed lines mark the review thresholds; triangles are cases you scored, updating live."
+      caption="Bars show the share of each group at different scores. Lines mark the review cutoffs, and triangles mark applications you scored this session."
       source={data ? `${data.source}; ${fmtCount(data.sample_rows)} test cases (exploratory), synthetic BAF data` : 'BAF Base, synthetic data'}
       chart={figure && (
         <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('score-distribution')} height={320} />

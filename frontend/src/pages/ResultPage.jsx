@@ -39,13 +39,13 @@ const TITLE = 'Screening result';
 function NoResult() {
   return (
     <>
-      <PageHeader title={TITLE} description="See the score, review cutoff and the inputs that influenced the result." />
+      <PageHeader title={TITLE} />
       <Empty role="status" className="rounded-lg border border-dashed bg-card">
         <EmptyHeader>
           <EmptyMedia variant="icon"><ClipboardList aria-hidden /></EmptyMedia>
           <EmptyTitle>No result yet</EmptyTitle>
           <EmptyDescription>
-            Assess an application to see its model score here. Results are not stored, so a refresh clears this page.
+            Score an application to see its result here. To find an earlier score, open History.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
@@ -141,7 +141,7 @@ export default function ResultPage() {
         <div className="flex min-w-0 flex-col gap-4">
           <OutcomePanel result={result} updating={busy} />
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-accent px-4 py-3.5 sm:px-5">
-            <p className="text-ui font-medium text-accent-foreground">Try asking “Which inputs raised the score?”</p>
+            <p className="text-ui font-medium text-accent-foreground">“What raised this score?”</p>
             <Button asChild>
               <RouterLink to={{ search: chatParams.toString(), hash: location.hash }}>
                 <MessageSquare data-icon="inline-start" aria-hidden />
@@ -167,10 +167,10 @@ export default function ResultPage() {
               </div>
             </details>
             {busy && slow && (
-              <p role="status" className="mt-2 text-ui text-muted-foreground">Still working. The service is slower than usual…</p>
+              <p role="status" className="mt-2 text-ui text-muted-foreground">Updating the cutoff…</p>
             )}
             {error && (
-              <ErrorNotice error={error} what="update the budget" onRetry={() => rescore(pendingBudget.current)} note="The previous result is still shown." className="mt-2" />
+              <ErrorNotice error={error} what="update the cutoff" onRetry={() => rescore(pendingBudget.current)} note="The previous result is still shown." className="mt-2" />
             )}
           </div>
           {schema && <WhatIfPanel result={result} fields={schema.fields} draft={getDraft()} />}
@@ -179,7 +179,7 @@ export default function ResultPage() {
           <ResultNotices notice={result.notice} />
           <Button asChild variant="outline" className="self-start">
             <RouterLink to="/insights">
-              See where this score sits
+              Compare scores in Insights
               <ArrowRight data-icon="inline-end" aria-hidden />
             </RouterLink>
           </Button>

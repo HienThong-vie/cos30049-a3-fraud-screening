@@ -9,8 +9,8 @@ import { Alert, AlertDescription } from '../ui/alert.jsx';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card.jsx';
 
 const FACTS = [
-  ['Target', 'fraud_bool: the application was later confirmed as fraud.'],
-  ['Split', 'The development months trained the model. The test months were held back to test it.'],
+  ['Label', 'Whether the application was confirmed as fraud (fraud_bool).'],
+  ['Months', '0–5 for development and 6–7 for testing.'],
   ['Source', 'Jesus et al. 2022, Bank Account Fraud (BAF) suite, Base variant.'],
   ['Licence', 'CC BY-NC-SA 4.0, non-commercial educational use.'],
 ];
@@ -34,18 +34,16 @@ export default function AboutPanel() {
           ))}
         </dl>
         <div className="flex flex-col gap-1">
-          <h3 className="text-ui font-semibold">Why accuracy misleads here</h3>
+          <h3 className="text-ui font-semibold">How we measure performance</h3>
           <p className="text-ui text-ink-2">
-            Fraud is rare, so a tool that flagged nothing would still look accurate. The model is judged by how many
-            fraud cases it finds at a fixed false-alarm budget instead.
+            Fraud is rare. We measure how many fraud cases the model finds for a given false-alarm budget.
           </p>
         </div>
         <Alert role="note" variant="muted">
           <DatabaseZap aria-hidden />
           <AlertDescription>
             <p>
-              All data is synthetic. Nothing you enter is stored: the session history keeps only the score, label and
-              top factors, and it is cleared when the service restarts.
+              All data is synthetic. History keeps a summary of each result until the server restarts. It never saves form entries.
             </p>
           </AlertDescription>
         </Alert>

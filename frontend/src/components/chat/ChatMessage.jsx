@@ -13,11 +13,11 @@ import { Message, MessageContent, MessageFooter, MessageHeader } from '../ui/mes
 
 /** Safe copy per normalised error kind. */
 const ERROR_COPY = {
-  network: 'The service could not be reached. Check that it is running, then try again.',
-  timeout: 'No answer within two minutes. Try again, or ask a shorter question.',
+  network: 'Check that the server is running, then try again.',
+  timeout: 'The reply took too long. Try again or ask a shorter question.',
   model_unavailable: 'The answer service is not available right now. Try again shortly.',
-  server: 'The service had an unexpected problem. Try again.',
-  unknown: 'The question did not go through. Try again.',
+  server: 'The server couldn’t answer. Try again.',
+  unknown: 'Couldn’t send your question. Try again.',
 };
 
 /** Label and icon per reply source. Unknown sources are shown as template answers. */
@@ -79,7 +79,7 @@ export default function ChatMessage({ message, onRetry, disabled }) {
         <MessageContent>
           <Bubble variant="destructive" className="max-w-full">
             <BubbleContent role="alert" className="flex flex-col gap-1">
-              <p className="font-semibold">{error.kind === 'validation' ? 'The question was not accepted' : 'No answer received'}</p>
+              <p className="font-semibold">{error.kind === 'validation' ? 'Check your question' : 'No answer received'}</p>
               {issues.length > 0 ? (
                 <ul className="list-disc pl-4">
                   {issues.map((i) => <li key={`${i.field}-${i.message}`}>{i.field ? `${i.field}: ` : ''}{i.message}</li>)}
@@ -91,7 +91,7 @@ export default function ChatMessage({ message, onRetry, disabled }) {
                 </p>
               )}
               {error.kind === 'validation' && (
-                <p>Shorten or reword the question (500 characters at most, plain text) and send it again.</p>
+                <p>Use plain text and keep your question to 500 characters or fewer.</p>
               )}
               {error.kind !== 'validation' && !resultExpired && (
                 <Button variant="outline" size="xs" className="mt-1 self-start" disabled={disabled} onClick={() => onRetry(message.id)}>
@@ -111,7 +111,7 @@ export default function ChatMessage({ message, onRetry, disabled }) {
     <Message align="start">
       <MessageContent>
         <MessageHeader className="gap-2">
-          Screening help
+          Assistant
           <Badge variant="outline" className="font-normal">
             <Icon aria-hidden />
             {label}

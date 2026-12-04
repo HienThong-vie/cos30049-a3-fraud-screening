@@ -173,7 +173,7 @@ export default function CategoryChart() {
       onRetry={retry}
       controls={controls}
       summary={summary}
-      caption="How to read: each bar is the share of applications in that group that were fraud; whiskers are the 95% interval; the dashed line is the overall rate for the same months."
+      caption="Each bar shows a group’s fraud rate. Whiskers show the 95% interval. The dashed line marks the overall rate for the same months."
       source="BAF Base (Jesus et al., 2022), synthetic data, 95% Wilson interval"
       chart={figure && (
         <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('category-rate')} height={figure.layout.height} />

@@ -74,7 +74,7 @@ export default function FactorChart({ factors }) {
       )}
       <p id={summaryId} className="text-ui text-ink-2">{summary}</p>
       <p className="text-xs text-muted-foreground">
-        How to read: bars to the right raise this case's model score, bars to the left lower it. Values are contributions in log-odds units.
+        Bars on the right raise the score. Bars on the left lower it. Values are in log-odds units.
       </p>
     </div>
   );

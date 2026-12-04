@@ -43,23 +43,22 @@ function Example({ code, title, when, children }) {
 export default function StatesPage() {
   const toast = useToast();
   /** Example recovery action: real screens repeat the request; here it only confirms the click. */
-  const demoRetry = () => toast('Example only. On a screen, Retry sends the request again.', 'info');
+  const demoRetry = () => toast('On a live screen, Retry sends the request again.', 'info');
   return (
     <>
       <PageHeader
-        eyebrow="Reference"
         title="Demo error states"
-        description="These examples show how the app handles loading, invalid entries and service problems."
+        description="Examples of the messages you might see while using the app."
       />
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Example code="S05.1" title="Loading" when="While a request runs. Shapes match the content that will replace them.">
+        <Example code="S05.1" title="Loading" when="Shown while the page loads.">
           <div role="status" aria-label="Loading example" className="flex flex-col gap-2">
             <Skeleton className="h-6 w-2/5" />
             <Skeleton className="h-24" />
             <Skeleton className="h-4 w-4/5" />
           </div>
         </Example>
-        <Example code="S05.2" title="Empty" when="The request worked but there is nothing to show yet.">
+        <Example code="S05.2" title="Empty" when="Shown before you score an application.">
           <Empty className="border border-dashed p-6 md:p-6">
             <EmptyHeader>
               <EmptyMedia variant="icon"><ClipboardList aria-hidden /></EmptyMedia>
@@ -71,7 +70,7 @@ export default function StatesPage() {
             </EmptyContent>
           </Empty>
         </Example>
-        <Example code="S05.3" title="Invalid entries" when="Submit with values outside the allowed range. Each link moves focus to its field.">
+        <Example code="S05.3" title="Invalid entries" when="Shown when a form field needs to be corrected.">
           <ErrorSummary
             title="Fix 2 fields before you submit"
             items={[
@@ -82,13 +81,13 @@ export default function StatesPage() {
             role="note"
           />
         </Example>
-        <Example code="S05.4" title="Service down" when="The service cannot be reached. Entries on the form are kept.">
+        <Example code="S05.4" title="Service down" when="Shown when the app cannot reach the server.">
           <ErrorNotice error={{ kind: 'network' }} what="score this application" onRetry={demoRetry} note="Your entries are kept." role="note" />
         </Example>
-        <Example code="S05.5" title="Model unavailable" when="The service answers but the scoring model is not loaded (HTTP 503).">
+        <Example code="S05.5" title="Model unavailable" when="Shown when the scoring model is unavailable.">
           <ErrorNotice error={{ kind: 'model_unavailable' }} what="score this application" onRetry={demoRetry} role="note" />
         </Example>
-        <Example code="S05.6" title="Timeout" when="No answer within the time limit.">
+        <Example code="S05.6" title="Timeout" when="Shown when a request takes too long.">
           <ErrorNotice error={{ kind: 'timeout' }} what="load the chart" onRetry={demoRetry} role="note" />
         </Example>
       </div>

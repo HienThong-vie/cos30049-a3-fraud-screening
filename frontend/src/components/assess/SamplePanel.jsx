@@ -82,7 +82,7 @@ export default function SamplePanel({ filled, total, nav, onNav, samples, onSamp
             ))}
           </NativeSelect>
         </Field>
-        <p className="text-xs text-muted-foreground">Synthetic values for testing. Nothing you enter is stored.</p>
+        <p className="text-xs text-muted-foreground">Each sample fills the form with test data.</p>
       </div>
     </aside>
   );

@@ -33,9 +33,9 @@ import { summariseMonthlyTotals } from '../utils/overviewStats.js';
 const reviewSample = samples.find(({ id }) => id === 'V02').application;
 
 const resultDetails = [
-  { Icon: ScanLine, title: 'Screening outcome', detail: 'See whether the score meets the review cutoff.' },
-  { Icon: ListFilter, title: 'What influenced the score', detail: 'See which inputs raised or lowered it.' },
-  { Icon: MessageSquareText, title: 'Questions about the result', detail: 'Ask FraudLM to explain the screening.' },
+  { Icon: ScanLine, title: 'Score and review cutoff', detail: 'See if the application needs review.' },
+  { Icon: ListFilter, title: 'Top factors', detail: 'See what raised or lowered the score.' },
+  { Icon: MessageSquareText, title: 'FraudLM chat', detail: 'Ask a question about the result.' },
 ];
 
 /**
@@ -87,7 +87,7 @@ export default function OverviewPage() {
           Screen a bank account application
         </h1>
         <p className="mt-4 max-w-[45ch] text-body leading-relaxed text-hero-muted">
-          Use synthetic data to see which applications need a closer look and understand what the model found.
+          Check an application for signs of fraud. Start with a sample or enter your own test data.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Button
@@ -105,7 +105,7 @@ export default function OverviewPage() {
         </div>
       </div>
       <section className="rounded-xl border border-hero-line bg-hero-panel px-4 py-4 sm:px-5" aria-labelledby="screening-preview-title">
-        <h2 id="screening-preview-title" className="mb-1 text-sm font-semibold">What you’ll see</h2>
+        <h2 id="screening-preview-title" className="mb-1 text-sm font-semibold">What you get</h2>
         <ul className="divide-y divide-hero-line">
           {resultDetails.map(({ Icon, title, detail }) => (
             <li key={title} className="flex items-start gap-3 py-3 last:pb-0">
@@ -140,7 +140,7 @@ export default function OverviewPage() {
     <>
       {header}
       {sampleNotice}
-      <h2 className="mb-3 text-xl font-semibold tracking-tight">About the dataset and model</h2>
+      <h2 className="mb-3 text-xl font-semibold tracking-tight">Dataset and model</h2>
       <FactStrip
         totals={totals}
         schema={schema.data}
@@ -162,7 +162,7 @@ export default function OverviewPage() {
           )}
           <p className="text-ui">
             <Link to="/insights" className="text-primary underline underline-offset-4 hover:decoration-2">
-              Explore by month and group in Insights
+              View all charts
             </Link>
           </p>
         </div>

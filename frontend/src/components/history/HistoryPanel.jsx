@@ -83,8 +83,8 @@ export default function HistoryPanel({ onNavigate, onAskResult }) {
         <Empty role="status" className="border border-dashed p-6 md:p-6">
           <EmptyHeader>
             <EmptyMedia variant="icon"><History aria-hidden /></EmptyMedia>
-            <EmptyTitle role="heading" aria-level={3}>No predictions yet in this session</EmptyTitle>
-            <EmptyDescription>Scored applications will be listed here, newest first.</EmptyDescription>
+            <EmptyTitle role="heading" aria-level={3}>No results yet</EmptyTitle>
+            <EmptyDescription>Score an application to add it here.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button asChild size="sm">
@@ -99,7 +99,7 @@ export default function HistoryPanel({ onNavigate, onAskResult }) {
         </ul>
       )}
       <p className="text-xs text-muted-foreground">
-        The CSV holds ID, time, budget, score, threshold, label and top factors only.
+        The CSV includes scores, cutoffs, and top factors for this session.
       </p>
     </div>
   );

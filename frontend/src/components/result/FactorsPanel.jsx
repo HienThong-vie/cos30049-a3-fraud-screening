@@ -16,7 +16,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/colla
 export default function FactorsPanel({ factors, chartSlot = null }) {
   let body;
   if (factors.length === 0) {
-    body = <p className="text-ui text-muted-foreground">No single input stood out for this application.</p>;
+    body = <p className="text-ui text-muted-foreground">No factors are available for this score.</p>;
   } else {
     body = (
       <ul aria-label="Top factors" className="flex flex-col">
@@ -41,7 +41,7 @@ export default function FactorsPanel({ factors, chartSlot = null }) {
       <CardHeader>
         <CardTitle id="why-heading" role="heading" aria-level={2}>Why this score</CardTitle>
         <CardDescription>
-          These details had the most influence on the model’s score for this case.
+          The three factors with the largest effect on this score.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">

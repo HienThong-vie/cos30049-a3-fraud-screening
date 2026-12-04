@@ -96,8 +96,8 @@ export default function OutcomePanel({ result, updating = false }) {
         <ScoreScale score={result.score} threshold={result.threshold} />
         <p className="max-w-prose text-body" aria-live="polite">
           {review
-            ? 'The score meets the cutoff. An analyst should take a closer look at this application.'
-            : 'The score is below the cutoff. Use your usual checks when reviewing this application.'}
+            ? 'The score is at or above the cutoff. Review this application.'
+            : 'The score is below the cutoff. Continue with your usual checks.'}
         </p>
         <p className="text-xs text-muted-foreground">
           Scored {timeOf(result.scored_at)} · <span className="font-mono">{result.model_version}</span> · ID{' '}

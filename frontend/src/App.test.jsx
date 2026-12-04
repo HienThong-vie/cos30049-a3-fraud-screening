@@ -77,7 +77,7 @@ describe('shell', () => {
   it('shows the synthetic-data and decision-support wording', async () => {
     renderAt('/');
     expect(screen.getAllByText(/synthetic data only/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/decision support, not a decision/i, { selector: 'footer *' })).toBeInTheDocument();
+    expect(screen.getByText(/a fraud analyst makes the final decision/i, { selector: 'footer *' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Demo error states' })).toHaveAttribute('href', '/states');
     expect(screen.getByRole('navigation', { name: 'Main' }).querySelector('a[href="/states"]')).toBeNull();
     await screen.findByText('Service ready');

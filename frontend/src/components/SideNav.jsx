@@ -52,7 +52,7 @@ export default function SideNav() {
           {WORKFLOW_ITEMS.map((i) => <Item key={i.to} {...i} />)}
         </div>
         <p className="mt-auto rounded-lg bg-muted px-3 py-2.5 text-xs leading-relaxed text-ink-2">
-          A fraud analyst reviews every case and makes the decision.
+          A fraud analyst makes the final decision.
         </p>
       </nav>
     </div>
