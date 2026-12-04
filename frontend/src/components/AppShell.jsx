@@ -39,6 +39,8 @@ export default function AppShell() {
   const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
   const panel = params.get('panel');
+  const predictionId = panel === 'chat' ? params.get('prediction') : null;
+  const chatResult = predictionId ? history.items.find((item) => item.id === predictionId) : openResult;
   const first = useRef(true);
 
   // Move focus to the page h1 after a route change so keyboard and screen-reader users
@@ -51,10 +53,18 @@ export default function AppShell() {
     document.querySelector('main h1')?.focus();
   }, [pathname]);
 
-  /** Open a panel by setting ?panel=, which keeps the current screen mounted. */
-  const openPanel = (name) => setParams((p) => { p.set('panel', name); return p; });
-  /** Close any panel by removing ?panel=. */
-  const closePanel = () => setParams((p) => { p.delete('panel'); return p; });
+  const openPanel = (name, id) => setParams((p) => {
+    p.set('panel', name);
+    if (id) p.set('prediction', id);
+    else p.delete('prediction');
+    return p;
+  });
+  const openHistoryChat = (id) => openPanel('chat', id);
+  const closePanel = () => setParams((p) => {
+    p.delete('panel');
+    p.delete('prediction');
+    return p;
+  });
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -69,7 +79,7 @@ export default function AppShell() {
             {wide && <SideNav />}
             <main
               id="main"
-              className="mx-auto w-full max-w-[1280px] min-w-0 flex-1 px-4 pt-6 pb-[calc(var(--bottomnav-h)+2.5rem)] sm:px-6 md:px-8 md:pb-8"
+              className="mx-auto w-full max-w-[1360px] min-w-0 flex-1 px-4 pt-5 pb-[calc(var(--bottomnav-h)+2.5rem)] sm:px-6 sm:pt-7 md:px-8 md:pb-8"
             >
               {/* Keyed by path so each page fades in on navigation (T08). */}
               <div key={pathname} className="animate-page-in">
@@ -85,10 +95,16 @@ export default function AppShell() {
             description="Kept in service memory for this session only. Input values are never stored."
             onClose={closePanel}
           >
-            <HistoryPanel onNavigate={closePanel} />
+            <HistoryPanel onNavigate={closePanel} onAskResult={openHistoryChat} />
           </SlotDrawer>
           <SlotDrawer open={panel === 'chat'} title="Ask about the tool" onClose={closePanel} flush>
-            <ChatPanel chat={chat} result={openResult} fraudlm={health.fraudlm} />
+            <ChatPanel
+              chat={chat}
+              result={chatResult}
+              predictionId={predictionId}
+              onSelectPrediction={openHistoryChat}
+              fraudlm={health.fraudlm}
+            />
           </SlotDrawer>
         </div>
       </ToastProvider>

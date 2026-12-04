@@ -3,7 +3,7 @@
  * answer mode (FraudLM model, model loading, or template answers), suggested questions for each
  * supported intent, the conversation as a polite live log, a pending reply with elapsed seconds
  * and Cancel, error states with Retry, and the input. When a result is open on S03 its five-field
- * summary is sent as context; otherwise "Ask about my last result" sends the latest history id.
+ * summary is sent as context. A selected session result is sent by history id.
  */
 import { Bot, FileText, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -72,16 +72,17 @@ function Elapsed({ since }) {
 /**
  * @param {object} props
  * @param {ReturnType<import('../../hooks/useChat.js').default>} props.chat Conversation state.
- * @param {object|null} props.result The result open on S03, or null.
+ * @param {object|null} [props.result] The open or selected screening result.
+ * @param {string|null} [props.predictionId] The selected session history result id.
+ * @param {(id: string) => void} [props.onSelectPrediction] Keeps the latest history result attached for follow-ups.
  * @param {'off'|'loading'|'ready'|'failed'} [props.fraudlm] Language-model state from useHealth.
  * @returns {JSX.Element} The panel body.
  */
-export default function ChatPanel({ chat, result, fraudlm = 'off' }) {
+export default function ChatPanel({ chat, result, predictionId, onSelectPrediction, fraudlm = 'off' }) {
   const { messages, busy, startedAt, ask, retry, cancel } = chat;
   const slow = useSlowFlag(busy);
   const logRef = useRef(null);
   const [lastError, setLastError] = useState(null);
-  const context = buildChatContext(result);
   const mode = MODES[fraudlm] ?? MODES.off;
   const modelMode = fraudlm === 'ready';
 
@@ -92,8 +93,10 @@ export default function ChatPanel({ chat, result, fraudlm = 'off' }) {
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, busy]);
 
-  /** Ask a question, attaching the open result's summary when there is one. */
-  const send = (text) => ask(text, context ? { context } : {});
+  const send = (text) => {
+    if (predictionId) return ask(text, { prediction_id: predictionId });
+    return ask(text, result ? { context: buildChatContext(result) } : {});
+  };
 
   /** Ask about the newest history item by id; the service reads the stored summary. */
   const askLast = async () => {
@@ -104,7 +107,9 @@ export default function ChatPanel({ chat, result, fraudlm = 'off' }) {
         setLastError('There is no result in this session yet. Assess an application first.');
         return;
       }
-      ask('Why this result?', { prediction_id: items[0].id });
+      const id = items[0].id;
+      onSelectPrediction?.(id);
+      ask('Why this result?', { prediction_id: id });
     } catch (err) {
       setLastError(`Could not read the latest result. ${normalizeError(err).message}`);
     }
@@ -115,7 +120,7 @@ export default function ChatPanel({ chat, result, fraudlm = 'off' }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-col gap-3 border-b px-4 py-3">
+      <div className="flex max-h-[60%] shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain border-b px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">Mode</span>
           <Badge variant={modelMode ? 'default' : 'outline'} role="status" aria-label={`Answer mode: ${mode.label}`}>
@@ -128,13 +133,32 @@ export default function ChatPanel({ chat, result, fraudlm = 'off' }) {
           Answers explain how the tool and the latest result work. They support a review and do not decide
           anything about an application. Age, income and employment status are not model inputs and are never given as reasons.
         </p>
+        {(result || predictionId) && (
+          <div className="rounded-lg border bg-accent px-3 py-2.5 text-xs text-accent-foreground">
+            <p className="font-semibold">Discussing a screening result</p>
+            {result && (
+              <p className="mt-0.5 text-ink-2">
+                {result.label} · Score {result.score.toFixed(3)} · Cutoff {result.threshold.toFixed(3)}
+              </p>
+            )}
+          </div>
+        )}
         {/* tabIndex: on phones this list scrolls, and while a reply is pending every button is
             disabled, so the region itself must take focus to stay scrollable by keyboard. */}
-        <div role="group" aria-label="Suggested questions" tabIndex={0} className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-sm sm:max-h-none">
+        <div role="group" aria-label="Suggested questions" tabIndex={0} className="flex max-h-28 shrink-0 flex-wrap gap-1.5 overflow-y-auto rounded-sm sm:max-h-none">
           {SUGGESTIONS.map((q) => (
-            <Button key={q} variant="outline" size="xs" className="font-normal" onClick={() => send(q)} disabled={busy}>{q}</Button>
+            <Button
+              key={q}
+              variant={(result || predictionId) && q === 'Why this result?' ? 'secondary' : 'outline'}
+              size="xs"
+              className="rounded-full font-normal"
+              onClick={() => send(q)}
+              disabled={busy}
+            >
+              {q}
+            </Button>
           ))}
-          {!result && (
+          {!result && !predictionId && (
             <Button variant="outline" size="xs" className="border-primary font-normal text-primary" onClick={askLast} disabled={busy}>
               Ask about my last result
             </Button>
@@ -148,7 +172,7 @@ export default function ChatPanel({ chat, result, fraudlm = 'off' }) {
         aria-live="polite"
         aria-label="Conversation"
         tabIndex={0}
-        className="flex min-h-40 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4"
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain bg-background px-4 py-4"
       >
         {messages.length === 0 && (
           <p className="text-ui text-muted-foreground">No questions yet. Pick one above or type your own.</p>

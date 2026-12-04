@@ -3,7 +3,7 @@
  * time, short id, budget, up to three factor tags and a delete button with an inline confirm
  * step (no browser dialog). It shows result summaries only, never application values.
  */
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, MessageSquare, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import LabelBadge from '../LabelBadge.jsx';
@@ -25,9 +25,10 @@ function timeOf(iso) {
  * @param {object} props
  * @param {object} props.item History item from the API.
  * @param {(id: string) => Promise<void>} props.onDelete Called after the user confirms.
+ * @param {(id: string) => void} [props.onAskResult] Opens chat about this screening.
  * @returns {JSX.Element} The list item.
  */
-export default function HistoryItem({ item, onDelete }) {
+export default function HistoryItem({ item, onDelete, onAskResult }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const short = String(item.id).slice(0, 8);
@@ -71,6 +72,12 @@ export default function HistoryItem({ item, onDelete }) {
             );
           })}
         </ul>
+      )}
+      {onAskResult && !confirming && (
+        <Button variant="outline" size="xs" className="self-start" onClick={() => onAskResult(item.id)}>
+          <MessageSquare data-icon="inline-start" aria-hidden />
+          Ask about this result
+        </Button>
       )}
       {confirming && (
         <div role="group" aria-label={`Confirm delete ${short}`} className="flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2">

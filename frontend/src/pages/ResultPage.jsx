@@ -4,7 +4,7 @@
  * state: results and form values are never stored. The budget switch re-scores the in-memory
  * draft with record:false (Q2, Q11). The what-if panel (T12) tries changed entries the same way.
  */
-import { ArrowRight, ClipboardList, FilePlus2, PencilLine } from 'lucide-react';
+import { ArrowRight, ClipboardList, FilePlus2, MessageSquare, PencilLine } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -12,6 +12,7 @@ import { predict } from '../api/predict.js';
 import ChartBoundary from '../charts/ChartBoundary.jsx';
 import { FactorChart } from '../charts/lazy.jsx';
 import ErrorNotice from '../components/ErrorNotice.jsx';
+import LabelBadge from '../components/LabelBadge.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import BudgetSwitch from '../components/result/BudgetSwitch.jsx';
 import FactorsPanel from '../components/result/FactorsPanel.jsx';
@@ -38,7 +39,7 @@ const TITLE = 'Screening result';
 function NoResult() {
   return (
     <>
-      <PageHeader eyebrow="Step 3 of 4" title={TITLE} description="Model score, review threshold and top factors." />
+      <PageHeader title={TITLE} description="See the score, review cutoff and the inputs that influenced the result." />
       <Empty role="status" className="rounded-lg border border-dashed bg-card">
         <EmptyHeader>
           <EmptyMedia variant="icon"><ClipboardList aria-hidden /></EmptyMedia>
@@ -77,8 +78,10 @@ export default function ResultPage() {
   // Drop the router state once it is captured: the browser keeps history state across a
   // refresh, and a refresh must show the empty state because results are never stored.
   useEffect(() => {
-    if (state?.result) navigate(location.pathname, { replace: true, state: null });
-  }, [state, navigate, location.pathname]);
+    if (state?.result) {
+      navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
+    }
+  }, [state, navigate, location.pathname, location.search, location.hash]);
 
   // Share the open result with the chat panel; cleared when the page is left so a closed result is never sent.
   useEffect(() => {
@@ -113,19 +116,21 @@ export default function ResultPage() {
   if (!result) return <NoResult />;
 
   const canRescore = Boolean(getDraft()) && Boolean(schema);
+  const chatParams = new URLSearchParams(location.search);
+  chatParams.set('panel', 'chat');
+  chatParams.delete('prediction');
   return (
     <>
       <PageHeader
-        eyebrow="Step 3 of 4"
-        title={TITLE}
-        description="The model score ranks how closely this application resembles past fraud cases. It supports your review and does not replace it."
+        eyebrow={TITLE}
+        title={<LabelBadge label={result.label} size="lg" className="text-2xl [&>svg]:size-5" />}
         action={(
           <>
-            <Button onClick={() => navigate('/assess')}>
+            <Button variant="outline" onClick={() => navigate('/assess')}>
               <PencilLine data-icon="inline-start" aria-hidden />
               Edit and resubmit
             </Button>
-            <Button variant="outline" onClick={() => { clearDraft(); navigate('/assess'); }}>
+            <Button variant="ghost" onClick={() => { clearDraft(); navigate('/assess'); }}>
               <FilePlus2 data-icon="inline-start" aria-hidden />
               New application
             </Button>
@@ -135,14 +140,14 @@ export default function ResultPage() {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <OutcomePanel result={result} updating={busy} />
-          <div className="flex flex-col gap-2 rounded-lg border bg-card p-4">
-            <BudgetSwitch value={result.fpr_budget} onChange={rescore} busy={busy} unavailable={!canRescore} />
-            {busy && slow && (
-              <p role="status" className="text-ui text-muted-foreground">Still working. The service is slower than usual…</p>
-            )}
-            {error && (
-              <ErrorNotice error={error} what="update the budget" onRetry={() => rescore(pendingBudget.current)} note="The previous result is still shown." />
-            )}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-accent px-4 py-3.5 sm:px-5">
+            <p className="text-ui font-medium text-accent-foreground">Try asking “Which inputs raised the score?”</p>
+            <Button asChild>
+              <RouterLink to={{ search: chatParams.toString(), hash: location.hash }}>
+                <MessageSquare data-icon="inline-start" aria-hidden />
+                Ask about this result
+              </RouterLink>
+            </Button>
           </div>
           <FactorsPanel
             factors={result.factors ?? []}
@@ -154,6 +159,20 @@ export default function ResultPage() {
               </ChartBoundary>
             )}
           />
+          <div className="rounded-xl border bg-card p-4 shadow-xs">
+            <details>
+              <summary className="cursor-pointer text-ui font-semibold">Advanced options</summary>
+              <div className="mt-3">
+                <BudgetSwitch value={result.fpr_budget} onChange={rescore} busy={busy} unavailable={!canRescore} />
+              </div>
+            </details>
+            {busy && slow && (
+              <p role="status" className="mt-2 text-ui text-muted-foreground">Still working. The service is slower than usual…</p>
+            )}
+            {error && (
+              <ErrorNotice error={error} what="update the budget" onRetry={() => rescore(pendingBudget.current)} note="The previous result is still shown." className="mt-2" />
+            )}
+          </div>
           {schema && <WhatIfPanel result={result} fields={schema.fields} draft={getDraft()} />}
         </div>
         <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-[calc(var(--topbar-h)+1.5rem)]">

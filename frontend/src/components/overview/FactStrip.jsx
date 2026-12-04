@@ -1,8 +1,6 @@
 /**
  * Key-figure strip of S01 (FR006): applications, confirmed fraud, model inputs, months covered,
- * fraud cases found and PR-AUC. One joined strip with hairline dividers, read left to right like
- * a ledger row. Every value is derived from the API responses passed in; skeletons show while
- * they load.
+ * fraud cases found and PR-AUC. Values come from the API; skeletons show while they load.
  */
 import { Skeleton } from '../ui/skeleton.jsx';
 import { fmtInt, fmtPercent } from '../../utils/overviewStats.js';
@@ -15,9 +13,9 @@ import { fmtInt, fmtPercent } from '../../utils/overviewStats.js';
  */
 function Cell({ label, value, note, loading }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 bg-card px-4 py-3">
-      <dt className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">{label}</dt>
-      <dd className="font-mono text-lg leading-tight font-medium text-foreground tabular-nums sm:text-2xl">
+    <div className="flex min-w-0 flex-col gap-1 rounded-xl border bg-card px-3.5 py-3 shadow-xs sm:px-4">
+      <dt className="text-xs font-semibold text-ink-2">{label}</dt>
+      <dd className="font-mono text-lg leading-tight font-medium text-foreground tabular-nums sm:text-xl xl:text-2xl">
         {loading ? <Skeleton aria-label={`Loading ${label}`} className="h-7 w-3/5" /> : value}
       </dd>
       <dd className="text-xs text-muted-foreground">
@@ -44,8 +42,7 @@ export default function FactStrip({ totals, schema, loadingStats, loadingSchema,
   return (
     <dl
       aria-label="Dataset facts"
-      // gap-px over a border-coloured background draws the hairline dividers between cells.
-      className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border md:grid-cols-3 lg:grid-cols-6"
+      className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 min-[1280px]:grid-cols-6"
     >
       <Cell
         label="Applications"

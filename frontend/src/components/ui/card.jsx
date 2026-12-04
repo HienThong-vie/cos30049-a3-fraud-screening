@@ -1,5 +1,5 @@
 /**
- * Card: the flat hairline panel that frames each section of a screen.
+ * Card: the panel that frames a section of a screen.
  * From shadcn/ui (new-york style, Radix base), restyled to the project tokens in index.css.
  */
 import * as React from "react"
@@ -15,7 +15,7 @@ const Card = React.forwardRef(function Card({
       ref={ref}
       data-slot="card"
       className={cn(
-        "flex min-w-0 flex-col gap-4 rounded-lg border bg-card py-4 text-card-foreground sm:py-5",
+        "flex min-w-0 flex-col gap-4 rounded-xl border bg-card py-4 text-card-foreground shadow-xs sm:py-5",
         className
       )}
       {...props}

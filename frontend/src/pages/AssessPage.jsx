@@ -30,8 +30,8 @@ const SLOW_MS = 3000;
  */
 function FormSkeleton() {
   return (
-    <div role="status" aria-busy="true" aria-label="Loading the form" className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
-      <Skeleton className="h-64 rounded-lg max-lg:hidden" />
+    <div role="status" aria-busy="true" aria-label="Loading the form" className="grid gap-4 md:grid-cols-[220px_minmax(0,1fr)]">
+      <Skeleton className="h-64 rounded-xl max-md:hidden" />
       <div className="flex flex-col gap-3">
         {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-13 rounded-lg" />)}
       </div>
@@ -206,7 +206,7 @@ export default function AssessPage() {
     );
   } else {
     body = (
-      <div className="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div className="grid items-start gap-5 md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[250px_minmax(0,1fr)]">
         <SamplePanel
           filled={form.filled}
           total={fields.length}
@@ -220,10 +220,9 @@ export default function AssessPage() {
           {summary && summaryItems.length > 0 && (
             <ErrorSummary key={summary.tick} ref={summaryRef} title={summary.title} items={summaryItems} onJump={jump} />
           )}
-          {sections.map((s, i) => (
+          {sections.map((s) => (
             <SectionAccordion
               key={s.id}
-              index={i}
               section={s}
               fields={fields.filter((f) => f.section === s.id)}
               expanded={open[s.id] ?? s.id === sections[0].id}
@@ -248,9 +247,8 @@ export default function AssessPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Step 2 of 4"
         title="Assess an application"
-        description="Enter the 26 model inputs for one application, or load a sample. Each value is checked when you leave the field and again by the service. Use synthetic values only; nothing you enter is stored."
+        description="Start with a sample or enter the details of a synthetic application. Your entries stay in this session."
       />
       <p role="status" aria-live="polite" className="sr-only">{announce}</p>
       {body}

@@ -3,7 +3,7 @@
  *
  * Shows: the model-score distribution of the test sample as pre-binned bars for fraud and
  * legitimate cases (each as a share of its own class, log axis), dashed lines at the 5% and 1%
- * review thresholds, and this session's scored cases as navy triangle markers.
+ * review thresholds, and this session's scored cases as triangle markers.
  * Requirements: FR007, FR009, FR004/FR005 context, NFR005, NFR006. Rubric: charts (diversity,
  * interactivity), real-time updates.
  * Data: GET /api/stats/score_distribution (aggregate counts from the A2 test sample, months 6-7,

@@ -12,7 +12,7 @@ const alertVariants = cva(
   {
     variants: {
       variant: {
-        // Neutral note on a white panel, navy rule and icon.
+        // Neutral note with a primary-colour rule and icon.
         default: "border-border border-l-primary bg-card text-foreground [&>svg]:text-primary",
         // Quiet note on the canvas (synthetic-data notice and similar).
         muted: "border-border border-l-line-strong bg-muted text-ink-2 [&>svg]:text-muted-foreground",

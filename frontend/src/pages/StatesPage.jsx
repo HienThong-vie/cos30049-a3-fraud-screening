@@ -48,8 +48,8 @@ export default function StatesPage() {
     <>
       <PageHeader
         eyebrow="Reference"
-        title="States and errors"
-        description="Loading, empty, invalid, service-down and timeout states, each with a recovery action. These are the same components the screens use."
+        title="Demo error states"
+        description="These examples show how the app handles loading, invalid entries and service problems."
       />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Example code="S05.1" title="Loading" when="While a request runs. Shapes match the content that will replace them.">

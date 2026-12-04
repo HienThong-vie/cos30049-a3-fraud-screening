@@ -3,6 +3,8 @@
  * (FR001). Samples are synthetic reference cases; the buttons say "expected" because the
  * model, not the label, decides the outcome.
  */
+import { ClipboardList } from 'lucide-react';
+
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button.jsx';
 import { Field, FieldLabel } from '../ui/field.jsx';
@@ -25,18 +27,18 @@ export default function SamplePanel({ filled, total, nav, onNav, samples, onSamp
   return (
     <aside
       aria-label="Progress and samples"
-      className="flex flex-col gap-4 rounded-lg border bg-card p-4 lg:sticky lg:top-[calc(var(--topbar-h)+1rem)]"
+      className="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-xs md:sticky md:top-[calc(var(--topbar-h)+1rem)]"
     >
       <div className="flex flex-col gap-1.5">
         <p className="flex items-baseline justify-between text-ui text-ink-2">
           Fields filled <strong className="font-mono font-medium text-foreground">{filled}/{total}</strong>
         </p>
         {/* Decorative bar; the figure above carries the value. */}
-        <div aria-hidden className="h-1 overflow-hidden rounded-full bg-muted">
+        <div aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
           <div className="h-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
         </div>
       </div>
-      <nav aria-label="Form sections" className="hidden flex-col lg:flex">
+      <nav aria-label="Form sections" className="hidden flex-col md:flex">
         {nav.map((n) => (
           <Button
             key={n.id}
@@ -53,8 +55,11 @@ export default function SamplePanel({ filled, total, nav, onNav, samples, onSamp
       </nav>
       <Separator />
       <div className="flex flex-col gap-2">
-        <h2 className="text-ui font-semibold">Load a sample</h2>
-        <div className="flex flex-wrap gap-2 lg:flex-col">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <ClipboardList aria-hidden className="size-4 text-primary" />
+          Load a sample
+        </h2>
+        <div className="flex flex-wrap gap-2 md:flex-col">
           <Button variant="outline" size="sm" disabled={disabled} onClick={() => onSample('V01')} className="flex-1">
             Expected below threshold
           </Button>

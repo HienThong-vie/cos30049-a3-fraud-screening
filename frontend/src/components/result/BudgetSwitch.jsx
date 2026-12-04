@@ -14,7 +14,7 @@ import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group.jsx';
  * @returns {JSX.Element} The budget choice.
  */
 export default function BudgetSwitch({ value, onChange, busy, unavailable }) {
-  let note = 'Re-scores the same entries. The re-score is not added to history.';
+  let note = 'The 1% setting uses a stricter cutoff and flags fewer cases. Changing it re-scores the same entries.';
   if (busy) note = 'Updating…';
   else if (unavailable) note = 'To change the budget, edit and resubmit the application.';
   return (

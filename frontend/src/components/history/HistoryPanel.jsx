@@ -23,9 +23,10 @@ const NOTICE_TONE = { success: ['default', CircleCheck], info: ['muted', Info], 
 /**
  * @param {object} props
  * @param {() => void} [props.onNavigate] Called when a link inside the panel is used (closes the panel).
+ * @param {(id: string) => void} [props.onAskResult] Opens chat about the selected screening.
  * @returns {JSX.Element} The panel body.
  */
-export default function HistoryPanel({ onNavigate }) {
+export default function HistoryPanel({ onNavigate, onAskResult }) {
   const { status, items, error, reload, remove } = useHistory();
   const [notice, setNotice] = useState(null);
   const toast = useToast();
@@ -94,7 +95,7 @@ export default function HistoryPanel({ onNavigate }) {
       )}
       {status === 'ready' && items.length > 0 && (
         <ul aria-label="Session predictions" className="flex flex-col">
-          {items.map((it) => <HistoryItem key={it.id} item={it} onDelete={onDelete} />)}
+          {items.map((it) => <HistoryItem key={it.id} item={it} onDelete={onDelete} onAskResult={onAskResult} />)}
         </ul>
       )}
       <p className="text-xs text-muted-foreground">

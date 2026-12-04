@@ -32,7 +32,7 @@ const bubbleVariants = cva(
           "*:data-[slot=bubble-content]:bg-secondary *:data-[slot=bubble-content]:text-secondary-foreground [&>[data-slot=bubble-content]:is(button,a):hover]:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]",
         muted:
           "*:data-[slot=bubble-content]:bg-muted [&>[data-slot=bubble-content]:is(button,a):hover]:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)]",
-        // Analyst question: the navy tint used for selected items (navy-on-tint text is 10.02:1).
+        // Analyst question: the tint used for selected items.
         tinted:
           "*:data-[slot=bubble-content]:bg-accent *:data-[slot=bubble-content]:text-foreground",
         outline:

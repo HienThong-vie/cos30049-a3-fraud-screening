@@ -17,7 +17,8 @@ const newId = () => `m${nextId++}`;
  *   ask: (message: string, extra?: {context?: object, prediction_id?: string}) => Promise<void>,
  *   retry: (id: string) => Promise<void>, cancel: () => void}} Conversation state and actions.
  *   A message is `{id, role: 'user'|'assistant'|'error'|'cancelled', text, source?, note?,
- *   disclaimer?, error?, request?}`. `startedAt` is the time the pending request was sent.
+ *   disclaimer?, error?, request?, sentAt?}`. `sentAt` is the question's original send time;
+ *   `startedAt` is the start time of the pending attempt.
  */
 export default function useChat() {
   const [messages, setMessages] = useState([]);
@@ -55,7 +56,8 @@ export default function useChat() {
   const ask = useCallback(async (message, extra = {}) => {
     const text = message.trim();
     if (!text || busy) return;
-    setMessages((m) => [...m, { id: newId(), role: 'user', text }]);
+    const sentAt = Date.now();
+    setMessages((m) => [...m, { id: newId(), role: 'user', text, sentAt }]);
     await run({ message: text, ...extra });
   }, [busy, run]);
 

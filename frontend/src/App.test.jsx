@@ -32,12 +32,12 @@ beforeEach(() => {
 
 describe('routes', () => {
   it.each([
-    ['/', 'Dataset overview'],
+    ['/', 'Screen a bank account application'],
     ['/assess', 'Assess an application'],
     ['/result', 'Screening result'],
     ['/result/abc123', 'Screening result'],
     ['/insights', 'Data insights'],
-    ['/states', 'States and errors'],
+    ['/states', 'Demo error states'],
   ])('renders %s', async (path, title) => {
     renderAt(path);
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
@@ -78,6 +78,8 @@ describe('shell', () => {
     renderAt('/');
     expect(screen.getAllByText(/synthetic data only/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/decision support, not a decision/i, { selector: 'footer *' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Demo error states' })).toHaveAttribute('href', '/states');
+    expect(screen.getByRole('navigation', { name: 'Main' }).querySelector('a[href="/states"]')).toBeNull();
     await screen.findByText('Service ready');
   });
 

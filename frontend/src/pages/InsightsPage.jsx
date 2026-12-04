@@ -17,9 +17,8 @@ export default function InsightsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Step 4 of 4"
         title="Data insights"
-        description="Explore the dataset and the model with interactive charts. Hover for exact figures, drag to zoom, and switch any chart to a table."
+        description="See how fraud varies across the dataset and compare the scores from this session. Each chart has a table view."
       />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <ChartBoundary what="The monthly chart">

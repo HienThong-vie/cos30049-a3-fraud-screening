@@ -26,6 +26,8 @@ const SOURCE = {
   template: { label: 'Template answer', Icon: FileText },
 };
 
+const messageTime = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+
 /**
  * @param {object} props
  * @param {object} props.message A message from useChat.
@@ -35,10 +37,18 @@ const SOURCE = {
  */
 export default function ChatMessage({ message, onRetry, disabled }) {
   if (message.role === 'user') {
+    const sentAt = message.sentAt == null ? null : new Date(message.sentAt);
     return (
       <Message align="end">
         <MessageContent>
-          <MessageHeader>You</MessageHeader>
+          <MessageHeader className="gap-2">
+            <span>You</span>
+            {sentAt && (
+              <time dateTime={sentAt.toISOString()} className="font-normal tabular-nums">
+                {messageTime.format(sentAt)}
+              </time>
+            )}
+          </MessageHeader>
           <Bubble variant="tinted" align="end">
             <BubbleContent className="whitespace-pre-wrap">{message.text}</BubbleContent>
           </Bubble>
@@ -63,6 +73,7 @@ export default function ChatMessage({ message, onRetry, disabled }) {
   if (message.role === 'error') {
     const { error } = message;
     const issues = error.kind === 'validation' ? error.issues : [];
+    const resultExpired = error.status === 404 && message.request?.prediction_id;
     return (
       <Message align="start">
         <MessageContent>
@@ -74,13 +85,15 @@ export default function ChatMessage({ message, onRetry, disabled }) {
                   {issues.map((i) => <li key={`${i.field}-${i.message}`}>{i.field ? `${i.field}: ` : ''}{i.message}</li>)}
                 </ul>
               ) : (
-                <p>{ERROR_COPY[error.kind] ?? ERROR_COPY.unknown}</p>
+                <p>{resultExpired
+                  ? 'This result is no longer in session history. Open History to choose a result.'
+                  : ERROR_COPY[error.kind] ?? ERROR_COPY.unknown}
+                </p>
               )}
               {error.kind === 'validation' && (
                 <p>Shorten or reword the question (500 characters at most, plain text) and send it again.</p>
               )}
-              {/* Why: a rejected question fails again unchanged, so only transient errors offer Retry. */}
-              {error.kind !== 'validation' && (
+              {error.kind !== 'validation' && !resultExpired && (
                 <Button variant="outline" size="xs" className="mt-1 self-start" disabled={disabled} onClick={() => onRetry(message.id)}>
                   <RotateCw data-icon="inline-start" aria-hidden />
                   Retry

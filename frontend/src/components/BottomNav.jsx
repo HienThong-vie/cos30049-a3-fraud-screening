@@ -9,7 +9,7 @@ import { WORKFLOW_ITEMS } from './navItems.js';
 
 /**
  * Plain links so Tab and Enter work as for any link and the active page is exposed with
- * aria-current. The active item has a top rule and bold text as well as the navy colour.
+ * aria-current. The active item has a top rule and bold text.
  *
  * @returns {JSX.Element} The fixed bottom navigation.
  */

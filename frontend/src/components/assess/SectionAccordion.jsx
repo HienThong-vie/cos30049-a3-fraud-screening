@@ -12,7 +12,6 @@ import FieldControl from './FieldControl.jsx';
 /**
  * @param {object} props
  * @param {{id: string, title: string, description?: string}} props.section Section from the schema.
- * @param {number} props.index Position of the section, shown as "01", "02"…
  * @param {object[]} props.fields Fields in this section.
  * @param {boolean} props.expanded Whether the section is open.
  * @param {(open: boolean) => void} props.onToggle Open/close handler.
@@ -25,7 +24,7 @@ import FieldControl from './FieldControl.jsx';
  * @returns {JSX.Element} The section.
  */
 export default function SectionAccordion({
-  section, index, fields, expanded, onToggle, values, notRecorded, errors, done, disabled, handlers,
+  section, fields, expanded, onToggle, values, notRecorded, errors, done, disabled, handlers,
 }) {
   const errorCount = fields.filter((f) => errors[f.name]).length;
   const status = errorCount ? `${errorCount} to fix` : `${done}/${fields.length}`;
@@ -35,19 +34,18 @@ export default function SectionAccordion({
       id={`section-${section.id}`}
       open={expanded}
       onOpenChange={onToggle}
-      className={cn('rounded-lg border bg-card', errorCount > 0 && 'border-error-border')}
+      className={cn('rounded-xl border bg-card shadow-xs', errorCount > 0 && 'border-error-border')}
     >
       <CollapsibleTrigger
         id={`section-${section.id}-header`}
         aria-controls={`section-${section.id}-body`}
-        className="group flex min-h-13 w-full items-center gap-3 rounded-lg px-4 text-left hover:bg-background"
+        className="group flex min-h-14 w-full items-center gap-3 rounded-xl px-4 text-left hover:bg-background sm:px-5"
       >
-        <span aria-hidden className="font-mono text-2xs text-muted-foreground">{String(index + 1).padStart(2, '0')}</span>
         <h2 className="flex-1 text-sm font-semibold">{section.title}</h2>
         <span
           className={cn(
-            'font-mono text-ui tabular-nums',
-            errorCount ? 'font-semibold text-error-fg' : complete ? 'text-foreground' : 'text-muted-foreground',
+            'shrink-0 rounded-md px-2 py-0.5 font-mono text-xs tabular-nums',
+            errorCount ? 'bg-error-bg font-semibold text-error-fg' : complete ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground',
           )}
         >
           {status}
@@ -55,7 +53,7 @@ export default function SectionAccordion({
         <ChevronDown aria-hidden className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
       </CollapsibleTrigger>
       {/* forceMount keeps closed sections in the DOM (hidden), so the error summary can find every field. */}
-      <CollapsibleContent forceMount id={`section-${section.id}-body`} className="border-t px-4 pt-3 pb-4">
+      <CollapsibleContent forceMount id={`section-${section.id}-body`} className="border-t px-4 pt-4 pb-5 sm:px-5">
         {section.description && <p className="mb-4 max-w-prose text-ui text-muted-foreground">{section.description}</p>}
         <FieldGroup className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
           {fields.map((f) => (

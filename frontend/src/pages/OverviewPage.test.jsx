@@ -5,16 +5,20 @@
  */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getModelCard } from '../api/model.js';
+import { predict } from '../api/predict.js';
 import { getSchema } from '../api/schema.js';
 import { getMonthlyStats } from '../api/stats.js';
+import samples from '../data/sampleApplications.json';
 import schemaFixture from '../test/schemaFixture.json';
+import { clearDraft, getDraft } from '../utils/draftStore.js';
 import OverviewPage from './OverviewPage.jsx';
 
 vi.mock('../api/model.js', () => ({ getModelCard: vi.fn() }));
+vi.mock('../api/predict.js', () => ({ predict: vi.fn() }));
 vi.mock('../api/schema.js', () => ({ getSchema: vi.fn() }));
 vi.mock('../api/stats.js', () => ({ getMonthlyStats: vi.fn() }));
 // The chart is covered by its own tests; here it is replaced by a stub so no Plotly loads.
@@ -45,20 +49,51 @@ const monthly = {
 
 const networkError = { kind: 'network', status: null, message: 'x', issues: [] };
 
+function SampleResult() {
+  return <h1>{useLocation().state?.result?.label}</h1>;
+}
+
 /** Render the page inside the providers the app uses. */
 function setup() {
   return render(
-      <MemoryRouter><OverviewPage /></MemoryRouter>,
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={<OverviewPage />} />
+          <Route path="/result" element={<SampleResult />} />
+        </Routes>
+      </MemoryRouter>,
   );
 }
 
 beforeEach(() => {
+  clearDraft();
+  vi.mocked(predict).mockReset();
   vi.mocked(getModelCard).mockReset().mockResolvedValue(model);
   vi.mocked(getMonthlyStats).mockReset().mockResolvedValue(monthly);
   vi.mocked(getSchema).mockReset().mockResolvedValue(schemaFixture);
 });
 
 describe('Overview page', () => {
+  it('scores the built-in sample in one click and preserves an editable draft', async () => {
+    const user = userEvent.setup();
+    const application = samples.find(({ id }) => id === 'V02').application;
+    vi.mocked(predict).mockResolvedValue({ label: 'Needs review' });
+    setup();
+    await user.click(screen.getByRole('button', { name: 'Try a sample' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Needs review' })).toBeInTheDocument();
+    expect(predict).toHaveBeenCalledExactlyOnceWith(application, 0.05, { signal: expect.any(AbortSignal) });
+    expect(getDraft().values.name_email_similarity).toBe(String(application.name_email_similarity));
+  });
+
+  it('lets the user retry a sample when scoring fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(predict).mockRejectedValueOnce(networkError).mockResolvedValue({ label: 'Needs review' });
+    setup();
+    await user.click(screen.getByRole('button', { name: 'Try a sample' }));
+    await user.click(await screen.findByRole('button', { name: 'Retry: score the sample' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Needs review' })).toBeInTheDocument();
+  });
+
   it('shows skeletons while loading, then figures taken from the API', async () => {
     setup();
     expect(screen.getByLabelText('Loading Applications')).toBeInTheDocument();
@@ -95,7 +130,7 @@ describe('Overview page', () => {
     expect(screen.getByText(/Nothing you enter is stored/)).toBeInTheDocument();
     expect(screen.getByText(/Age, income and employment status are not model inputs/)).toBeInTheDocument();
     expect(await screen.findByText(schemaFixture.sections[0].title)).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /Assess an application/ }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Enter an application' })).toHaveAttribute('href', '/assess');
     expect(screen.getByRole('link', { name: 'Explore by month and group in Insights' })).toHaveAttribute('href', '/insights');
   });
 
@@ -115,7 +150,7 @@ describe('Overview page', () => {
     setup();
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Service not reachable');
-    expect(screen.getByRole('link', { name: /Assess an application/ })).toBeInTheDocument(); // header stays
+    expect(screen.getByRole('link', { name: 'Enter an application' })).toBeInTheDocument(); // header stays
     await user.click(screen.getByRole('button', { name: 'Retry: load the overview' }));
     expect(await screen.findByText('1,000')).toBeInTheDocument();
   });

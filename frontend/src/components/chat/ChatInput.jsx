@@ -32,7 +32,7 @@ export default function ChatInput({ onSend, disabled }) {
   };
 
   return (
-    <Field className="gap-1.5 border-t bg-card p-3">
+    <Field className="shrink-0 gap-1.5 border-t bg-card p-3">
       <FieldLabel htmlFor="chat-question" className="text-ui">Your question</FieldLabel>
       <div className="flex items-end gap-2">
         <Textarea
@@ -49,7 +49,7 @@ export default function ChatInput({ onSend, disabled }) {
               submit();
             }
           }}
-          className="max-h-32 min-h-10 resize-none"
+          className="max-h-[min(8rem,20svh)] min-h-10 resize-none"
         />
         <Button size="icon" aria-label="Send question" onClick={submit} disabled={disabled || !text.trim()}>
           <SendHorizontal aria-hidden />

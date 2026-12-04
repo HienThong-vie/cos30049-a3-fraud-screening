@@ -54,19 +54,22 @@ beforeEach(() => {
 });
 
 describe('Result page', () => {
-  it('shows Needs review with text, icon, 3 dp figures and API notice', async () => {
+  it('leads with the outcome and shows plain-language factors and an expandable chart', async () => {
+    const user = userEvent.setup();
     setup({ result: base });
+    expect(screen.getByRole('heading', { level: 1, name: 'Needs review' })).toBeInTheDocument();
     const label = screen.getByText('Needs review');
     expect(label.parentElement.querySelector('svg')).not.toBeNull();
     expect(screen.getByTestId('score')).toHaveTextContent('0.412');
     expect(screen.getByTestId('threshold')).toHaveTextContent('0.301');
-    expect(screen.getByText('5% FPR budget')).toBeInTheDocument();
+    expect(screen.getByText('Review cutoff')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ask about this result' })).toHaveAttribute('href', '/result?panel=chat');
     expect(screen.getByText('Decision support only. Notice from the API.')).toBeInTheDocument();
     expect(screen.getByText(/feature_policy_v4/)).toBeInTheDocument();
-    // Factors appear once, in the factor chart block (its summary and table view), not twice.
-    // The factor chart chunk loads lazily; allow for a slow import when the whole suite runs in parallel.
+    expect(screen.getByRole('list', { name: 'Top factors' })).toHaveTextContent('Raises the score');
+    expect(screen.queryByRole('button', { name: 'View as table: Why this score' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'View factor chart' }));
     expect(await screen.findByRole('button', { name: 'View as table: Why this score' }, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.queryByRole('list', { name: 'Top factors' })).toBeNull();
   });
 
   it('shows the API label as returned, even when score and threshold look equal', () => {
@@ -83,6 +86,7 @@ describe('Result page', () => {
     setDraft({ ...form, budget: 0.05 });
     vi.mocked(predict).mockResolvedValue({ ...base, fpr_budget: 0.01, threshold: 0.567526347484, label: 'Below review threshold' });
     setup({ result: base });
+    await user.click(screen.getByText('Advanced options'));
     await waitFor(() => expect(screen.getByLabelText('1% FPR')).toBeEnabled());
     await user.click(screen.getByLabelText('1% FPR'));
     await waitFor(() => expect(screen.getByText('Below review threshold')).toBeInTheDocument());
@@ -97,6 +101,7 @@ describe('Result page', () => {
     setup(undefined);
     expect(screen.getByText('No result yet')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Assess an application' })).toHaveAttribute('href', '/assess');
+    expect(screen.queryByRole('link', { name: 'Ask about this result' })).not.toBeInTheDocument();
   });
 
   it('shows the empty state when the id does not match the state', () => {
@@ -134,6 +139,7 @@ describe('Result page', () => {
       .mockRejectedValueOnce({ kind, status: null, message: 'x', issues: [] })
       .mockResolvedValueOnce({ ...base, fpr_budget: 0.01 });
     setup({ result: base });
+    await user.click(screen.getByText('Advanced options'));
     await waitFor(() => expect(screen.getByLabelText('1% FPR')).toBeEnabled());
     await user.click(screen.getByLabelText('1% FPR'));
     expect(await screen.findByText(title)).toBeInTheDocument();

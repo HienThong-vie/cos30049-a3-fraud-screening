@@ -7,8 +7,12 @@ import { T } from '../theme/tokens.js';
 import { binShares, budgetLabel, logShareAxis, markerHeights } from './chartData.js';
 import { COLORS, axis, baseLayout } from './chartTheme.js';
 
-/** Hatched slate fill used for the legitimate class (hatch = legitimate, style guide section 8). */
-const HATCH = { color: '#DDE2E9', line: { color: T.below.solid, width: 1 }, pattern: { shape: '/', fgcolor: T.below.solid, bgcolor: '#DDE2E9', size: 5 } };
+/** Neutral hatch for legitimate cases and factors that lower a score. */
+const HATCH = {
+  color: T.line,
+  line: { color: T.below.solid, width: 1 },
+  pattern: { shape: '/', fgcolor: T.below.solid, bgcolor: T.line, size: 5 },
+};
 
 /**
  * Build the Plotly traces and layout for the score chart.
@@ -39,7 +43,7 @@ export function buildScoreFigure(dist, items, narrow) {
     traces.push({
       type: 'scatter', mode: 'markers', name: 'Your scored cases', x: items.map((i) => i.score), y: ys, yaxis: 'y2',
       // The newest case is drawn larger so it is easy to find after a new score arrives.
-      marker: { symbol: 'triangle-up', color: T.primary, size: items.map((_, i) => (i === 0 ? 14 : 10)), line: { color: '#FFFFFF', width: 1 } },
+      marker: { symbol: 'triangle-up', color: T.primary, size: items.map((_, i) => (i === 0 ? 14 : 10)), line: { color: T.surface, width: 1 } },
       customdata: items.map((i) => [i.label, new Date(i.scored_at).toLocaleTimeString(), budgetLabel(i.fpr_budget)]),
       hovertemplate: 'Model score %{x:.3f}<br>%{customdata[0]}<br>%{customdata[2]} budget, scored at %{customdata[1]}<extra></extra>',
     });
@@ -82,9 +86,7 @@ export function buildFactorFigure(sorted) {
       type: 'bar', orientation: 'h', name: up ? 'Raises the score' : 'Lowers the score',
       y: rows.map((f) => f.label), x: rows.map((f) => f.contribution),
       text: rows.map((f) => `${f.contribution > 0 ? '+' : ''}${f.contribution.toFixed(2)}`), textposition: 'outside', cliponaxis: false,
-      marker: up
-        ? { color: COLORS.fraud }
-        : { color: '#DDE2E9', line: { color: T.below.solid, width: 1 }, pattern: { shape: '/', fgcolor: T.below.solid, bgcolor: '#DDE2E9', size: 5 } },
+      marker: up ? { color: COLORS.fraud } : HATCH,
       hovertemplate: `%{y}<br>${up ? 'Raises' : 'Lowers'} the score by %{x:+.3f} (log-odds)<extra></extra>`,
     };
   };
