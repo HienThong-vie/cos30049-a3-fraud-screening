@@ -273,10 +273,10 @@ def load_pretrained(size: str, weights_path: Path) -> GPTModel:
             raise RuntimeError(f"GPT-2 weight shape mismatch for {name}")
     for key in list(ours):
         if key != "out_head.weight":
-            # Transposed views are not contiguous; clone the embedding so the tied head owns aligned storage
-            # rather than memory-mapped file pages (the source notes a CPU crash without this).
-            ours[key] = ours[key].to(dtype=torch.float32).contiguous()
-    ours["tok_emb.weight"] = ours["tok_emb.weight"].clone()
+            # Copy every tensor, contiguous ones too: they all share the file's 6 GB buffer, and one surviving
+            # view (a bias or norm) kept that buffer alive beside the copies (15 GB instead of 6). The copy also
+            # gives the tied head aligned storage rather than file pages (the source notes a CPU crash without).
+            ours[key] = ours[key].to(dtype=torch.float32, memory_format=torch.contiguous_format, copy=True)
     ours["out_head.weight"] = ours["tok_emb.weight"]
     model.load_state_dict(ours, strict=True, assign=True)
     model.out_head.weight = model.tok_emb.weight  # loading assigns them separately, so tie them again

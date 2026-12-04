@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from app.schemas import chat, errors, model_info, predict, stats
+from app.schemas import chat, errors, files, model_info, predict, stats
 from app.schemas.application import PROTECTED_FIELDS
 from app.schemas.health import HealthResponse
 
@@ -31,15 +31,13 @@ MODELS = {
     "PredictionList": predict.PredictionList,
     "ChatRequest": chat.ChatRequest,
     "ChatResponse": chat.ChatResponse,
+    "FileFormatsResponse": files.FileFormatsResponse,
+    "FileAnalysisResponse": files.FileAnalysisResponse,
 }
 
 
 def _examples() -> list[tuple[str, dict]]:
-    """Read the (model name, JSON body) pairs from the contract doc.
-
-    Returns:
-        One tuple per marked example block.
-    """
+    """The (model name, JSON body) pair of each marked example block in the doc."""
     text = DOC.read_text(encoding="utf-8")
     pattern = r"<!-- example: (\w+) -->\s*```json\n(.*?)```"
     return [(name, json.loads(body)) for name, body in re.findall(pattern, text, re.S)]

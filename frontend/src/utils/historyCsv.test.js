@@ -1,7 +1,4 @@
-/**
- * Tests for the history CSV builder (T06, NFR004): columns, factor text, quoting, formula
- * safety, file name, and that no application value can appear in the file.
- */
+/** Tests for the history CSV builder: columns, quoting, formula safety, file name, no application values. */
 import { describe, expect, it } from 'vitest';
 
 import { CSV_COLUMNS, buildHistoryCsv, csvCell, csvFileName, factorsText } from './historyCsv.js';

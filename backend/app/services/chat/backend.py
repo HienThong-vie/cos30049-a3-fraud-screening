@@ -59,11 +59,10 @@ class FraudLMBackend(Protocol):
     name: str
 
     def generate(self, question: str, grounding: Grounding) -> str:
-        """Return a reply to the question, grounded on ``grounding``.
+        """Return a reply grounded on ``grounding``.
 
         Implementations enforce their own time limit, stop with ``GenerationCancelled`` once
-        ``grounding.cancel`` is set, and raise (``GenerationTimeout``, ``BackendBusy`` or any other error)
-        when they cannot answer; the chat service then falls back to the template answer.
+        ``grounding.cancel`` is set, and raise when they cannot answer (the chat then uses the template).
         """
         ...
 
@@ -76,13 +75,7 @@ def _load_engine(settings: Settings) -> FraudLMBackend:
 
 
 class BackendLoader:
-    """Holds the FraudLM backend and its loading status for the life of the app.
-
-    Attributes:
-        status: "off" when model mode is off, "loading" while the thread runs, then "ready" or "failed".
-        backend: The loaded backend, or None.
-        load_seconds: How long loading took, or None before it finishes.
-    """
+    """Holds the FraudLM backend and its status ("off", "loading", then "ready" or "failed") for the app's life."""
 
     def __init__(self, factory: Callable[[Settings], FraudLMBackend] | None = None) -> None:
         """Create an idle loader; ``factory`` builds the backend (tests pass a fake one)."""
@@ -93,10 +86,7 @@ class BackendLoader:
         self._thread: threading.Thread | None = None
 
     def start(self, settings: Settings) -> None:
-        """Begin loading in a daemon thread when model mode is on; do nothing otherwise.
-
-        A daemon thread is used so a shutdown during a long load does not hang the server.
-        """
+        """Begin loading in a daemon thread (so shutdown never hangs) when model mode is on."""
         if not settings.fraudlm_enabled:
             self.status = "off"
             return
@@ -127,15 +117,9 @@ class BackendLoader:
 
 
 def current_backend(state: Any) -> tuple[FraudLMBackend | None, FraudLMStatus]:
-    """Return the backend to use and the FraudLM status, read from ``app.state``.
+    """Return (backend or None, status) from ``app.state``; the status is "ready" exactly when a backend is returned.
 
-    ``state.chat_backend`` (set directly by tests) wins; otherwise the loader started at start-up decides.
-
-    Args:
-        state: The application's ``app.state``.
-
-    Returns:
-        (backend or None, status). The status is "ready" exactly when a backend is returned.
+    ``state.chat_backend`` (set directly by tests) wins; otherwise the start-up loader decides.
     """
     explicit = getattr(state, "chat_backend", None)
     if explicit is not None:
@@ -149,15 +133,7 @@ def current_backend(state: Any) -> tuple[FraudLMBackend | None, FraudLMStatus]:
 
 
 def load_backend(settings: Settings, factory: Callable[[Settings], FraudLMBackend] | None = None) -> BackendLoader:
-    """Create a loader and start it according to ``settings``.
-
-    Args:
-        settings: Application settings; ``fraudlm_enabled`` turns model mode on.
-        factory: Optional backend builder (tests); defaults to the GPT-2 engine.
-
-    Returns:
-        The loader; its ``status`` is "off" when model mode is off, otherwise "loading" until it finishes.
-    """
+    """Create a loader and start it; ``factory`` is an optional backend builder (tests)."""
     loader = BackendLoader(factory)
     loader.start(settings)
     return loader

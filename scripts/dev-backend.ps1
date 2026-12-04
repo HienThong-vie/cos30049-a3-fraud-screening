@@ -4,7 +4,7 @@
 .DESCRIPTION
     Template mode (the default) runs with auto-reload. With -FraudLM the chat uses the GPT-2 XL FraudLM
     model: it loads in the background after start-up (watch GET /api/health for fraudlm_status "ready"),
-    needs requirements-fraudlm.txt and about 8 GB of free RAM, and runs without auto-reload so a code
+    needs requirements-fraudlm.txt and about 9 GB of RAM once loaded (15 GB briefly while loading), and runs without auto-reload so a code
     change does not reload the 6 GB model.
 .PARAMETER Port
     Port to listen on. Defaults to 8000.

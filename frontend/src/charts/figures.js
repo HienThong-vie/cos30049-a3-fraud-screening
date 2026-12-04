@@ -8,16 +8,9 @@ import { binShares, budgetLabel, logShareAxis, markerHeights } from './chartData
 import { COLORS, axis, baseLayout } from './chartTheme.js';
 
 /** Hatched slate fill used for the legitimate class (hatch = legitimate, style guide section 8). */
-const HATCH = { color: '#DDE2E9', line: { color: T.below.solid, width: 1 }, pattern: { shape: '/', fgcolor: T.below.solid, bgcolor: '#DDE2E9', size: 5 } };
+const HATCH = { color: T.line, line: { color: T.below.solid, width: 1 }, pattern: { shape: '/', fgcolor: T.below.solid, bgcolor: T.line, size: 5 } };
 
-/**
- * Build the Plotly traces and layout for the score chart.
- *
- * @param {object} dist Score-distribution response.
- * @param {Array} items Newest-first history items (already capped).
- * @param {boolean} narrow True on phone widths: shorter threshold labels.
- * @returns {{traces: object[], layout: object}} Plot inputs.
- */
+/** Traces and layout for the score chart; `items` are newest-first history, `narrow` shortens labels. */
 export function buildScoreFigure(dist, items, narrow) {
   const bins = binShares(dist);
   const ax = logShareAxis([...bins.fraud, ...bins.legit]);
@@ -69,12 +62,7 @@ export function buildScoreFigure(dist, items, narrow) {
   return { traces, layout };
 }
 
-/**
- * Build the Plotly traces and layout for the factor chart.
- *
- * @param {Array<{label:string,direction:string,contribution:number}>} sorted Factors, largest first.
- * @returns {{traces: object[], layout: object}} Plot inputs.
- */
+/** Traces and layout for the factor chart; `sorted` is largest factor first. */
 export function buildFactorFigure(sorted) {
   const trace = (up) => {
     const rows = sorted.filter((f) => (f.direction === 'increases') === up);
@@ -84,13 +72,21 @@ export function buildFactorFigure(sorted) {
       text: rows.map((f) => `${f.contribution > 0 ? '+' : ''}${f.contribution.toFixed(2)}`), textposition: 'outside', cliponaxis: false,
       marker: up
         ? { color: COLORS.fraud }
-        : { color: '#DDE2E9', line: { color: T.below.solid, width: 1 }, pattern: { shape: '/', fgcolor: T.below.solid, bgcolor: '#DDE2E9', size: 5 } },
+        : { color: T.line, line: { color: T.below.solid, width: 1 }, pattern: { shape: '/', fgcolor: T.below.solid, bgcolor: T.line, size: 5 } },
       hovertemplate: `%{y}<br>${up ? 'Raises' : 'Lowers'} the score by %{x:+.3f} (log-odds)<extra></extra>`,
     };
   };
+  // Pad the x range on both sides so the "+0.55" / "-0.76" labels outside the bars stay inside the
+  // plot area; without it, on a phone the labels of negative bars run into the field names.
+  const values = sorted.map((f) => f.contribution);
+  const lo = Math.min(0, ...values);
+  const hi = Math.max(0, ...values);
+  const pad = Math.max(0.15, (hi - lo) * 0.3);
   const layout = baseLayout({
-    barmode: 'relative', height: Math.max(220, 120 + sorted.length * 30), margin: { l: 16, r: 36, t: 32, b: 56 },
-    xaxis: axis('Contribution to model score (log-odds units)', { zeroline: true, zerolinewidth: 2, zerolinecolor: COLORS.reference }),
+    barmode: 'relative', height: Math.max(220, 120 + sorted.length * 30), margin: { l: 16, r: 16, t: 32, b: 56 },
+    xaxis: axis('Contribution to model score (log-odds units)', {
+      zeroline: true, zerolinewidth: 2, zerolinecolor: COLORS.reference, range: [lo < 0 ? lo - pad : 0, hi > 0 ? hi + pad : 0],
+    }),
     // Largest factor on top; automargin makes room for long field labels.
     yaxis: { automargin: true, autorange: 'reversed', gridcolor: COLORS.grid, linecolor: T.lineStrong },
     legend: { orientation: 'h', y: -0.35, x: 0 },

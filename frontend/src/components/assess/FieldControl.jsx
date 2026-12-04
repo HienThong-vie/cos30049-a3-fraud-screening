@@ -12,12 +12,7 @@ import { NativeSelect, NativeSelectOption } from '../ui/native-select.jsx';
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group.jsx';
 import { rangeText } from '../../utils/validation.js';
 
-/**
- * Build the always-visible helper line: the field help plus the allowed range.
- *
- * @param {object} field Schema field.
- * @returns {string} Helper text (may be empty).
- */
+/** Always-visible helper line: the field help plus the allowed range (may be empty). */
 function helperLine(field) {
   const parts = [];
   if (field.help) parts.push(field.help);
@@ -26,18 +21,7 @@ function helperLine(field) {
   return parts.join(' ');
 }
 
-/**
- * @param {object} props
- * @param {object} props.field Schema field.
- * @param {string} props.value Raw value as text.
- * @param {boolean} props.notRecorded True when "Not recorded" is ticked.
- * @param {string|undefined} props.error Message to show, if any.
- * @param {boolean} props.disabled Disable while a request runs.
- * @param {(name: string, raw: string) => void} props.onChange Value change handler.
- * @param {(name: string) => void} props.onBlur Blur handler (validates).
- * @param {(name: string, checked: boolean) => void} props.onNotRecorded Checkbox handler.
- * @returns {JSX.Element} The control.
- */
+/** One field for a schema entry; `onBlur` validates, `onNotRecorded` handles the checkbox. */
 export default function FieldControl({
   field, value, notRecorded, error, disabled, onChange, onBlur, onNotRecorded,
 }) {

@@ -1,18 +1,15 @@
 /**
  * Generic loader hook: runs one API call with loading, ready and error states, cancels it on
- * unmount or retry, and exposes a retry function (FR010). Used by the overview, whose three
- * requests fail independently.
+ * unmount or retry, and exposes a retry function (FR010). Used by pages whose requests fail
+ * independently.
  */
 import { useCallback, useEffect, useState } from 'react';
 
 import { normalizeError } from '../api/errors.js';
 
 /**
- * @template T
- * @param {(opts: {signal: AbortSignal}) => Promise<T>} loader Request function. Must be a stable
- *   reference (module-level function or useCallback) so it only reruns on retry.
- * @returns {{status: 'loading'|'ready'|'error', data: T|null, error: object|null, retry: () => void}}
- *   Current state; `retry` shows the loading state and fetches again.
+ * Load with `loader({signal})`, which must be a stable reference so it reruns only on retry.
+ * Returns `{status: 'loading'|'ready'|'error', data, error, retry}`.
  */
 export default function useApiResource(loader) {
   const [state, setState] = useState({ status: 'loading', data: null, error: null });

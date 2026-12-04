@@ -74,15 +74,7 @@ _SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"])")
 
 
 def format_prompt(instruction: str, input: str = "") -> str:  # noqa: A002 - name kept from the source
-    """Return the Alpaca prompt; it ends with '### Response:' and a newline so generation continues there.
-
-    Args:
-        instruction: The analyst's question.
-        input: The grounding block; the whole '### Input:' section is left out when it is empty.
-
-    Returns:
-        The prompt text exactly as in training.
-    """
+    """Return the Alpaca prompt, ending at '### Response:'; the '### Input:' section is left out when empty."""
     instruction = instruction.strip()
     input = (input or "").strip()
     parts = [HEADER, "", "### Instruction:", instruction]
@@ -115,16 +107,9 @@ def prompt_factors(context: Mapping[str, Any]) -> list[Mapping[str, Any]]:
 
 
 def case_input(context: Mapping[str, Any]) -> str:
-    """Build the training "score context" block from an A3 result summary.
+    """Build the training "score context" block from a result summary.
 
-    Factor values are not part of the chat context (NFR004), so each factor line names the field and its
-    direction only; the rest of the layout is the training one.
-
-    Args:
-        context: score, threshold, fpr_budget, label and factors of one ``/api/predict`` result.
-
-    Returns:
-        The '### Input:' text.
+    Factor values are not in the chat context (NFR004), so each factor line names the field and direction only.
     """
     score, threshold = _score_strings(float(context["score"]), float(context["threshold"]))
     budget = f"{round(float(context['fpr_budget']) * 100):d}%"
@@ -142,15 +127,7 @@ def case_input(context: Mapping[str, Any]) -> str:
 
 
 def facts_input(header: str, template_reply: str) -> str:
-    """Turn a template answer into the training "fact lines" block (one sentence per line).
-
-    Args:
-        header: ``FACT_HEADER`` for dataset questions or ``MODEL_HEADER`` for model questions.
-        template_reply: The template answer, whose numbers all come from served files.
-
-    Returns:
-        The '### Input:' text.
-    """
+    """Turn a template answer into the training "fact lines" block (one sentence per line) under ``header``."""
     lines = [part.strip() for part in _SENTENCE_END.split(template_reply) if part.strip()]
     return "\n".join([SYSTEM_RULES, header] + [f"- {line}" for line in lines])
 
@@ -162,17 +139,8 @@ FACT_INTENTS = {"trend": FACT_HEADER, "performance": MODEL_HEADER, "threshold": 
 
 
 def build_input(intent: str, template_reply: str, context: Mapping[str, Any] | None) -> str | None:
-    """Choose the grounding block for a question, or None when there is nothing to ground it on.
-
-    Args:
-        intent: The chat intent.
-        template_reply: The template answer for the question.
-        context: The case summary, or None.
-
-    Returns:
-        The '### Input:' text, or None when the model should not be asked (for example a question
-        about "this case" with no case on screen).
-    """
+    """Choose the grounding block for a question, or None when the model should not be asked
+    (for example a question about "this case" with no case on screen)."""
     if context and intent in CASE_INTENTS:
         return case_input(context)
     if intent in FACT_INTENTS:

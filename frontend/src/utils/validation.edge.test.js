@@ -1,7 +1,4 @@
-/**
- * Boundary and wording checks for the validation rules (FR002): inclusive limits, odd number
- * text, whole-form validation and the summary sentence.
- */
+/** Boundary and wording checks for the validation rules. */
 import { describe, expect, it } from 'vitest';
 
 import { summaryText, validateAll, validateField } from './validation.js';

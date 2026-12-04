@@ -9,9 +9,8 @@ import { deletePrediction, getPredictions } from '../api/predictions.js';
 import { subscribePredictions } from '../utils/predictionEvents.js';
 
 /**
- * @returns {{status: 'loading'|'ready'|'error', items: Array<object>, error: object|null,
- *   reload: () => void, remove: (id: string) => Promise<'removed'|'gone'|'failed'>}} History state.
- *   `remove` resolves 'gone' when the service no longer has the item (404), which also drops it.
+ * Returns `{status, items, error, reload, remove}`. `remove(id)` resolves 'removed', 'failed', or
+ * 'gone' when the service no longer has the item (404), which also drops it.
  */
 export default function useHistory() {
   const [state, setState] = useState({ status: 'loading', items: [], error: null });

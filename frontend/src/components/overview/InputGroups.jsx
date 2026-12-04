@@ -6,14 +6,7 @@ import ErrorNotice from '../ErrorNotice.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card.jsx';
 import { Skeleton } from '../ui/skeleton.jsx';
 
-/**
- * @param {object} props
- * @param {'loading'|'ready'|'error'} props.status Schema request state.
- * @param {object|null} props.schema GET /api/schema body.
- * @param {object|null} props.error Normalised error.
- * @param {() => void} props.onRetry Reloads the schema.
- * @returns {JSX.Element} The section.
- */
+/** The input-groups panel; `status` is the schema request state. */
 export default function InputGroups({ status, schema, error, onRetry }) {
   let body;
   if (status === 'loading') body = <Skeleton aria-label="Loading input groups" className="h-24 rounded-md" />;
@@ -43,7 +36,7 @@ export default function InputGroups({ status, schema, error, onRetry }) {
   return (
     <Card role="region" aria-labelledby="inputs-heading">
       <CardHeader>
-        <CardTitle id="inputs-heading" role="heading" aria-level={2}>Input groups</CardTitle>
+        <CardTitle id="inputs-heading" role="heading" aria-level={3}>Input groups</CardTitle>
         <CardDescription>
           Age, income and employment status are not model inputs, so the form does not ask for them.
         </CardDescription>

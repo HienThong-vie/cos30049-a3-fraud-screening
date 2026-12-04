@@ -5,10 +5,7 @@
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
-/**
- * @param {...import('clsx').ClassValue} inputs Class names, arrays or condition maps.
- * @returns {string} One merged class string.
- */
+/** Merge class names, arrays or condition maps into one class string. */
 export function cn(...inputs) {
   return twMerge(clsx(inputs));
 }

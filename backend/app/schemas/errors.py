@@ -5,11 +5,12 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 #: Every ``code`` value a ``{detail, code}`` error can carry.
-ErrorCode = Literal["BAD_REQUEST", "CONFLICT", "HTTP_ERROR", "NOT_FOUND", "METHOD_NOT_ALLOWED", "MODEL_UNAVAILABLE", "CHAT_UNAVAILABLE", "INTERNAL_ERROR"]
+ErrorCode = Literal["BAD_REQUEST", "CONFLICT", "HTTP_ERROR", "NOT_FOUND", "METHOD_NOT_ALLOWED", "MODEL_UNAVAILABLE", "CHAT_UNAVAILABLE",
+                    "FILE_TOO_LARGE", "UNSUPPORTED_FILE_TYPE", "INTERNAL_ERROR"]
 
 
 class ErrorResponse(BaseModel):
-    """Body of 404, 405, 503 and 500 responses. Never holds a stack trace or a path."""
+    """Body of 404, 405, 413, 415, 503 and 500 responses. Never holds a stack trace or a path."""
 
     detail: str = Field(description="Safe, human-readable message.")
     code: ErrorCode = Field(description="Stable machine-readable code.")

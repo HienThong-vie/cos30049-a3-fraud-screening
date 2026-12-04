@@ -2,7 +2,7 @@
  * "Limits to keep in mind" panel of S01 (OOS03, OOS07, NFR004): what the tool does and does not
  * do, then the fairness note and limitations list from GET /api/model.
  */
-import { TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from '@/components/icons.js';
 
 import ErrorNotice from '../ErrorNotice.jsx';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert.jsx';
@@ -12,12 +12,7 @@ import { Skeleton } from '../ui/skeleton.jsx';
 const DOES = ['Scores one synthetic application at a time.', 'Shows the review threshold and the top factors behind the score.'];
 const DOES_NOT = ['It never approves, rejects or blocks an application.', 'A person makes every decision.'];
 
-/**
- * A titled bullet list.
- *
- * @param {{title: string, items: string[]}} props Heading and bullets.
- * @returns {JSX.Element} The list block.
- */
+/** A titled bullet list. */
 function Bullets({ title, items }) {
   return (
     <div className="flex flex-col gap-1">
@@ -29,14 +24,7 @@ function Bullets({ title, items }) {
   );
 }
 
-/**
- * @param {object} props
- * @param {'loading'|'ready'|'error'} props.status Model card request state.
- * @param {object|null} props.model GET /api/model body.
- * @param {object|null} props.error Normalised error.
- * @param {() => void} props.onRetry Reloads the model card.
- * @returns {JSX.Element} The panel.
- */
+/** The limits panel; `status` is the model card request state. */
 export default function LimitsPanel({ status, model, error, onRetry }) {
   let dynamic;
   if (status === 'loading') dynamic = <Skeleton aria-label="Loading limits" className="h-32 rounded-md" />;
@@ -58,7 +46,7 @@ export default function LimitsPanel({ status, model, error, onRetry }) {
   return (
     <Card role="region" aria-labelledby="limits-heading">
       <CardHeader>
-        <CardTitle id="limits-heading" role="heading" aria-level={2}>Limits to keep in mind</CardTitle>
+        <CardTitle id="limits-heading" role="heading" aria-level={3}>Limits to keep in mind</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">

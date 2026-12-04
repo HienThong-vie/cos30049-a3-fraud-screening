@@ -2,21 +2,14 @@
  * Error summary shown after a failed submit (FR002, FR010, NFR005). Each item links to its
  * field; the box receives focus so keyboard and screen-reader users land on it first.
  */
-import { CircleAlert } from 'lucide-react';
+import { CircleAlert } from '@/components/icons.js';
 import { forwardRef } from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert.jsx';
 
 /**
- * Summary box listing every problem with a link to its field.
- *
- * @param {object} props
- * @param {string} props.title Summary heading, e.g. "Fix 3 fields before you submit".
- * @param {Array<{name: string|null, text: string}>} props.items Messages; `name` is the field to focus (null for general).
- * @param {(name: string) => void} props.onJump Called with a field name when its link is used.
- * @param {string} [props.role] ARIA role; "alert" by default, "note" for the static example on S05.
- * @param {import('react').Ref<HTMLElement>} ref Ref used to move focus here.
- * @returns {JSX.Element} The summary.
+ * Summary box listing every problem with a link to its field. `items` are `{name, text}` (name null
+ * for general messages); `onJump(name)` focuses a field; `role` is "alert", or "note" for the S05 example.
  */
 const ErrorSummary = forwardRef(function ErrorSummary({ title, items, onJump, role = 'alert' }, ref) {
   return (

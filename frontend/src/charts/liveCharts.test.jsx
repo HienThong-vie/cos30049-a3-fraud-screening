@@ -1,8 +1,4 @@
-/**
- * Tests for the score histogram (T05) and the factor chart (T11) with a mocked API and a
- * stubbed Plot component: bins and threshold lines, live markers after a prediction signal,
- * factor directions, empty factors, polling and the pure helpers.
- */
+/** Score histogram and factor chart tests with mocked API and stubbed Plot: bins, live markers, directions, polling, helpers. */
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

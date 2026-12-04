@@ -14,10 +14,7 @@ import { subscribePredictions } from '../utils/predictionEvents.js';
 /** Poll period in ms: 3 s while the tab is visible, so cases recorded elsewhere appear quickly (real-time). */
 export const POLL_MS = 3000;
 
-/**
- * @param {{limit?: number, intervalMs?: number}} [options] Newest-N cap and poll period.
- * @returns {{status: 'loading'|'success'|'error', items: Array, retry: () => void}} Feed state.
- */
+/** Returns {status: 'loading'|'success'|'error', items, retry}; `limit` caps the newest N items. */
 export default function usePredictionFeed({ limit = 50, intervalMs = POLL_MS } = {}) {
   const [state, setState] = useState({ status: 'loading', items: [] });
   const inflight = useRef(null);

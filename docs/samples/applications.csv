@@ -1,0 +1,12 @@
+name_email_similarity,prev_address_months_count,current_address_months_count,days_since_request,intended_balcon_amount,payment_type,zip_count_4w,velocity_6h,velocity_24h,velocity_4w,bank_branch_count_8w,date_of_birth_distinct_emails_4w,credit_risk_score,email_is_free,housing_status,phone_home_valid,phone_mobile_valid,bank_months_count,has_other_cards,proposed_credit_limit,foreign_request,source,session_length_in_minutes,device_os,keep_alive_session,device_distinct_emails_8w,income,fraud_bool,notes
+0.62,,48,0.02,,AB,1200,5200.0,4800.0,4900.0,8,9,120,0,BC,1,1,12,0,500,0,INTERNET,6.5,linux,1,1,0.5,0,Same device used for three applications this week.
+0.05,,200,0.02,,AC,1200,5200.0,4800.0,4900.0,8,2,280,1,BA,0,1,12,0,2000,0,INTERNET,6.5,windows,0,2,0.5,0,
+0.62,,,0.02,,AA,1200,5200.0,4800.0,4900.0,8,9,120,0,BB,1,1,,0,500,0,TELEAPP,,macintosh,1,,0.5,0,Applicant asked whether the OTP could be sent to a second number.
+0,5,0,0,0,AD,1,-171,1300,2825,0,0,-170,0,BD,1,1,1,0,190,0,INTERNET,0,x11,1,0,0.5,0,
+1,383,428,79,113,AE,6700,16716,9507,6995,2385,39,389,1,BE,0,0,32,1,2100,1,INTERNET,86,other,0,2,0.5,0,Email does not match the name on the application.
+0.18,,10,0.02,,AC,1200,5200.0,4800.0,4900.0,8,9,200,1,BA,0,1,12,0,1500,0,INTERNET,6.5,windows,0,1,0.5,0,
+0.91,60,150,0.02,45.5,AA,1200,5200.0,4800.0,4900.0,8,9,120,0,BF,1,1,28,1,200,0,INTERNET,6.5,macintosh,1,1,0.5,0,
+0.62,,48,0.02,12.75,AB,1200,9000.0,4800.0,4900.0,8,9,120,0,BG,1,1,12,0,500,1,INTERNET,25.0,windows,1,1,0.5,0,Request came through a VPN from abroad.
+0.25,,48,0.02,,AB,1200,5200.0,4800.0,4900.0,8,3,230,1,BA,0,1,,0,1000,0,INTERNET,6.5,other,0,2,0.5,0,
+0.62,24,48,0.02,,AD,1200,5200.0,4800.0,4900.0,8,9,120,0,BC,1,0,12,0,500,0,TELEAPP,,x11,1,1,0.5,0,
+0.62,,48,0.02,,AB,1200,5200.0,4800.0,4900.0,8,9,9999,0,ZZ,1,1,12,0,500,0,INTERNET,6.5,linux,1,1,0.3,0,

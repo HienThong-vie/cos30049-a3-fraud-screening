@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[1]
-# Make ``app`` and ``model`` importable when the script is run directly.
+# So ``app`` and ``model`` import when the script is run directly.
 sys.path.insert(0, str(BACKEND))
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -32,27 +32,17 @@ from app.main import create_app  # noqa: E402
 
 REQUESTS = 20
 LIMIT_S = 3.0
+CASES = json.loads((BACKEND / "tests" / "fixtures" / "reference_cases.json").read_text("utf-8"))["valid"]
 
 
 def live(url: str, endpoint: str, warmup: int, csv_path: str | None) -> int:
-    """Time ``REQUESTS`` sequential calls against a running server over real HTTP.
-
-    Args:
-        url: Base URL of the server, for example ``http://127.0.0.1:8030``.
-        endpoint: ``predict``, ``chat`` or ``stats``.
-        warmup: Number of untimed requests sent first.
-        csv_path: Optional file that receives one row per timed request.
-
-    Returns:
-        0 when at least 19 of 20 requests are under the limit, otherwise 1.
-    """
+    """Time ``REQUESTS`` calls to a running server over HTTP after ``warmup`` untimed ones; 0 means pass."""
     import httpx
 
-    cases = json.loads((BACKEND / "tests" / "fixtures" / "reference_cases.json").read_text("utf-8"))["valid"]
-    bodies = [{"application": c["application"], "fpr_budget": c["fpr_budget"], "record": False} for c in cases]
+    bodies = [{"application": c["application"], "fpr_budget": c["fpr_budget"], "record": False} for c in CASES]
 
     def call(client: "httpx.Client", index: int) -> "httpx.Response":
-        """Send request number ``index`` for the chosen endpoint."""
+        """Send request number ``index`` to the chosen endpoint."""
         if endpoint == "predict":
             return client.post("/api/predict", json=bodies[index % len(bodies)])
         if endpoint == "chat":
@@ -84,11 +74,7 @@ def live(url: str, endpoint: str, warmup: int, csv_path: str | None) -> int:
 
 
 def main() -> int:
-    """Run the timing and print the report.
-
-    Returns:
-        0 when at least 19 of 20 requests are under the limit, otherwise 1.
-    """
+    """Run the timing and print the report; 0 when at least 19 of 20 requests are under the limit."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--url")
     parser.add_argument("--endpoint", default="predict", choices=["predict", "chat", "stats"])
@@ -97,8 +83,7 @@ def main() -> int:
     args = parser.parse_args()
     if args.url:
         return live(args.url, args.endpoint, args.warmup, args.csv)
-    cases = json.loads((BACKEND / "tests" / "fixtures" / "reference_cases.json").read_text("utf-8"))["valid"]
-    bodies = [{"application": case["application"], "fpr_budget": case["fpr_budget"]} for case in cases]
+    bodies = [{"application": case["application"], "fpr_budget": case["fpr_budget"]} for case in CASES]
     lines = [
         "NFR001 timing: POST /api/predict through FastAPI TestClient (in process, model loaded once)",
         f"Run at {datetime.now(timezone.utc).isoformat(timespec='seconds')} on Python {platform.python_version()}, "
@@ -115,7 +100,7 @@ def main() -> int:
             response = client.post("/api/predict", json=body)
             elapsed = time.perf_counter() - start
             durations.append(elapsed)
-            lines.append(f"  #{index + 1:02d} {cases[index % len(cases)]['id']} status {response.status_code} "
+            lines.append(f"  #{index + 1:02d} {CASES[index % len(CASES)]['id']} status {response.status_code} "
                          f"{1000 * elapsed:.1f} ms")
     ordered = sorted(durations)
     # Nearest-rank p95: the 19th of 20 sorted values.

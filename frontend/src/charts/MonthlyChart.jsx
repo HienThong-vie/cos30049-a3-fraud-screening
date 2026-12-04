@@ -20,13 +20,7 @@ import DataTable from './DataTable.jsx';
 import useNarrow from './useNarrow.js';
 import useStatsQuery from './useStatsQuery.js';
 
-/**
- * Build the Plotly traces and layout for the monthly chart.
- *
- * @param {{rows: Array, test_months: number[]}} data Monthly response.
- * @param {boolean} [narrow] True on phone widths: short period labels so they clear the right axis.
- * @returns {{traces: object[], layout: object}} Plot inputs.
- */
+/** Traces and layout for the monthly chart; `narrow` uses short labels that clear the right axis. */
 function buildMonthlyFigure(data, narrow = false) {
   const { rows } = data;
   const months = rows.map((r) => r.month);
@@ -75,9 +69,7 @@ function buildMonthlyFigure(data, narrow = false) {
   return { traces, layout };
 }
 
-/**
- * @returns {JSX.Element} The monthly fraud-rate panel, fetching its own data.
- */
+/** The monthly fraud-rate panel, fetching its own data. */
 export default function MonthlyChart() {
   const { status, data, retry } = useStatsQuery(getMonthlyStats);
   const narrow = useNarrow();

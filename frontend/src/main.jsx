@@ -1,14 +1,12 @@
 /**
- * Browser entry point: loads the self-hosted IBM Plex fonts and the global stylesheet, then
- * mounts the React app inside the router.
+ * Browser entry point: loads the self-hosted Geist, Geist Mono and Instrument Serif fonts and
+ * the global stylesheet, then mounts the React app inside the router.
  */
-// Self-hosted fonts (no network needed for the demo).
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
-import '@fontsource/ibm-plex-sans/700.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
+// Self-hosted fonts (no network needed for the demo). Geist ships as one variable file.
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
 import './index.css';
 
 import { StrictMode } from 'react';

@@ -11,13 +11,7 @@ export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-/**
- * Fetch the service health summary.
- *
- * @returns {Promise<{status: string, model_loaded: boolean, model_version: string|null, fraudlm_enabled: boolean}>}
- *   The parsed body of GET /api/health.
- * @throws {import('axios').AxiosError} When the request fails or times out.
- */
+/** GET /api/health: the parsed body. Throws the Axios error when the request fails or times out. */
 export async function getHealth() {
   const { data } = await api.get('/api/health');
   return data;

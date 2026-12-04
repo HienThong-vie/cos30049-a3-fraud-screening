@@ -28,19 +28,24 @@ score. Interactive charts show the dataset the model was built on.
 
 ## 1. Features
 
-- **Overview:** dataset summary and the synthetic-data notice.
-- **Assess:** a sectioned form with the 26 model fields, checked in the browser and again by the API.
-  The form never asks for customer age, income or employment status (they are not model inputs).
-  Sample cases can be loaded from the side panel.
-- **Result:** model score, review threshold, label, the top factors with their direction, a
-  what-if re-score and a review notice. A 5% or 1% false-positive-rate (FPR) budget can be chosen.
-- **Insights:** four interactive charts (monthly fraud rate, category bar, score histogram, factor
-  bar) with a month-range and feature filter, a Reset button, zoom, hover tooltips, legend toggling
-  and PNG export.
+- **Home:** what the tool does in plain words, three example applications that are scored in one
+  click, the assistant with quick questions, how a check works, the four terms every result uses,
+  and the dataset figures from the API.
+- **Check an application:** start from an example or fill in the 26 model fields in five sections,
+  checked in the browser and again by the API, with a progress list and a sticky submit bar. The
+  form never asks for customer age, income or employment status (they are not model inputs).
+- **Result:** the label as a plain sentence, the model score against the review threshold, the
+  5% or 1% false-positive-rate (FPR) budget, the top factors with their direction, a what-if
+  re-score, a review notice, and the assistant beside it for questions about this result.
+- **Assistant:** a page of its own, the panel beside each result and a drawer opened from any page
+  with the floating Ask bar or the `/` key, all sharing one conversation. It answers from prepared
+  text unless FraudLM is enabled (see [Configuration](#6-configuration)).
+- **Data & model:** the dataset overview, four interactive charts (monthly fraud rate, category bar,
+  score histogram, and the factor bar on the result) with a month-range and feature filter, a Reset
+  button, zoom, hover tooltips, legend toggling and PNG export, then the model's thresholds, limits
+  and input groups.
 - **History:** this session's scores (id, time, score, label, top factors; never the form values),
   with delete and CSV export.
-- **Chat panel:** short analyst help. It answers from templates unless FraudLM is enabled (see
-  [Configuration](#6-configuration)).
 - **States:** loading, success, invalid input, empty and service-error states, each with a recovery
   action and no stack traces. Works at 360, 768 and 1440 px, with keyboard use and visible labels.
 
@@ -151,7 +156,8 @@ Then:
 2. Check the back end at <http://127.0.0.1:8000/api/health>. It should return
    `{"status":"ok","model_loaded":true,"model_version":"feature_policy_v4","fraudlm_enabled":false}`.
 3. Interactive API docs: <http://127.0.0.1:8000/docs>.
-4. Open **Assess**, load a sample case, press **Get model score** and read the **Result** screen.
+4. On **Home**, press **Score this one** on an example and read the **Result** screen, or open
+   **Check an application** to fill in the form yourself.
 
 **Other ports.** If 8000 or 5173 is busy, choose others (here 8765 and 5199):
 
@@ -216,9 +222,36 @@ Full contract (parameters, request and response JSON, status codes, examples):
 | GET | `/api/predictions` | In-memory history (no form values) | 200 | 500 |
 | DELETE | `/api/predictions/{id}` | Remove one history item | 204 | 404, 500 |
 | POST | `/api/chat` | Analyst helper (templates by default; FraudLM in model mode) | 200 | 404, 422, 500 |
+| GET | `/api/files/formats` | File formats and limits the assistant can read | 200 | 500 |
+| POST | `/api/files/analyze` | Analyse one uploaded file (`multipart/form-data`: `file`, `fpr_budget`, `question`) | 200 | 413, 415, 422, 503, 500 |
+| POST | `/api/files/import` | Score every application row of one CSV or XLSX file for the Check page (`multipart/form-data`: `file`, `fpr_budget`) | 200 | 413, 415, 422, 503, 500 |
 
-Errors: 422 uses `{detail:[{loc,msg,type}]}`. 404, 503 and 500 use `{detail, code}`. No response
-contains a stack trace or file path.
+Errors: 422 uses `{detail:[{loc,msg,type}]}`. 404, 413, 415, 503 and 500 use `{detail, code}`. No
+response contains a stack trace or file path.
+
+### Importing a file on the Check page
+
+"Check an application" has two tabs: **Fill in the form** and **Import a file**. The import tab takes one
+CSV or XLSX file (5 MB, 1,000 rows) with one application per row and the 26 model fields as columns (field
+names or form labels, any case; other columns are ignored). `POST /api/files/import` scores every row in one
+batch at the chosen FPR budget and lists them highest model score first. **Open in form** fills the form
+with that row's values, and **Get model score** then gives the full result page and a History entry. The
+row values go back only to the browser that sent the file and stay in memory; nothing is stored, logged or
+added to the History until the form is submitted. **Download template CSV** gives the 26 column names and an
+example row. Other formats are read by the assistant (below).
+
+### Files the assistant can read
+
+The fraud analyst can attach one file in the assistant: PDF, CSV, XLSX, DOCX, TXT, JSON or PPTX. The
+back end reads it in memory, scores any application records it holds (tables or `name: value` lines with
+the model fields) in one batch, explains the highest model scores, finds fraud signals in the text with
+fixed English and Vietnamese rules, and returns review steps and a short summary. Limits: 5 MB per file,
+1,000 records scored, 50 PDF pages, 100 slides, 200,000 characters of text, JSON nested at most 20 levels,
+and zip-based files at most 50 MB unpacked and 2,000 parts. Macro-enabled and password-protected files are
+refused. The file is never stored or logged, scored rows are not added to the History, protected columns
+(`customer_age`, `income`, `employment_status`) are ignored, and the language model never sees the file's
+text. Sample files for every format are in [docs/samples/](docs/samples/) (rebuild them with
+`python scripts/make_file_samples.py` from `backend`).
 
 ## 8. Tests
 
@@ -269,10 +302,10 @@ billion parameters, with the run-1 LoRA adapter `xl_r16_v1`) word the answers in
 is fact-checked against the case or the served figures; if it fails, or the model is busy or too slow,
 the template answer is shown with a note. The app never needs model mode to pass its tests.
 
-**Needs:** about 7 GB of disk outside the repository, about 13 GB of free RAM (measured peak 12.8 GB),
-a multi-core CPU (no GPU used). Measured on an 8-core Ryzen with 31 GB RAM: load 10-13 s once the files
-are on disk, then 8-50 s per answer (about 0.5 s per generated token). `/api/predict` stays at about
-60 ms while an answer is being generated.
+**Needs:** about 7 GB of disk outside the repository, about 9 GB of RAM once loaded (measured 9.0 GB;
+loading briefly needs about 15 GB of memory, page file included), a multi-core CPU (no GPU used). Measured
+on an 8-core Ryzen with 31 GB RAM: load 10-13 s once the files are on disk, then 8-50 s per answer (about
+0.5 s per generated token). `/api/predict` stays at about 60 ms while an answer is being generated.
 
 **Set up once** (from `backend`, with the venv active):
 
@@ -311,7 +344,8 @@ with `FRAUDLM_DIR` set: `python -m pytest -q -m slow`.
 
 Submitted form values are never stored or logged (NFR004). The history keeps only id, time,
 score, label and top factors, in memory, and is empty after a restart. Request bodies are not
-logged. The app shows a synthetic-data notice.
+logged. Uploaded files are read in memory only, never written to disk or logged, and file
+analyses are not added to the history. The app shows a synthetic-data notice.
 
 ## 12. Troubleshooting
 
@@ -334,13 +368,13 @@ backend/
   app/             main.py (app factory and startup), config.py, routers/, schemas/, services/, core/
   model/           champion.joblib, schema.json, thresholds.json, vendored modules, MODEL_CARD.md
   data/            aggregate chart JSON (no individual rows)
-  scripts/         chart-data build, reference-case and timing helpers
+  scripts/         chart-data build, reference-case, timing and sample-file helpers
   tests/           pytest suite and fixtures
   requirements.txt, environment.yml, .env.example
 frontend/
   src/             api/ (Axios client), components/, pages/, charts/, hooks/, theme/, utils/
   .env.example, package.json, vite.config.js
-docs/              api-contract.md, test-register.md, architecture.png
+docs/              api-contract.md, test-register.md, architecture.png, samples/ (one file per format)
 scripts/           setup and dev-server scripts (PowerShell and Bash)
 .github/workflows/ ci.yml
 CONTRIBUTING.md    branch rules and checks
@@ -354,3 +388,18 @@ Gama, J. and Bizarro, P. (2022) 'Turning the tables: biased, imbalanced, dynamic
 datasets for ML evaluation', *Advances in Neural Information Processing Systems 35 (NeurIPS 2022)*.
 This project is coursework for COS30049 (Swinburne Vietnam) for non-commercial use. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for how the team works.
+
+### Third-party licences (file reading)
+
+| Package | Version | Licence | Use |
+|---|---|---|---|
+| PyMuPDF (`pymupdf`) | 1.28.2 | **AGPL-3.0** (Artifex; commercial licences also offered) | Reads PDF text, tables and metadata |
+| openpyxl | 3.1.5 | MIT | Reads XLSX sheets and formulas |
+| python-docx | 1.2.0 | MIT | Reads DOCX paragraphs, headings and tables |
+| python-pptx | 1.0.2 | MIT | Reads PPTX slides, tables and notes |
+| python-multipart | 0.0.34 | Apache-2.0 | Parses the multipart upload for FastAPI |
+| defusedxml | 0.7.1 | PSF-2.0 | Lets openpyxl block XML entity attacks |
+
+PyMuPDF is under the GNU AGPL-3.0: a service built on it that is offered to others over a network must make
+its complete source code available under the same licence. This repository is public, which meets that
+condition for this coursework; a closed deployment would need another PDF library or a commercial licence.

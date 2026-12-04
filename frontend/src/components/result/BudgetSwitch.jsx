@@ -5,21 +5,18 @@
 import { FieldDescription, FieldLegend, FieldSet } from '../ui/field.jsx';
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group.jsx';
 
-/**
- * @param {object} props
- * @param {number} props.value Current budget (0.05 or 0.01).
- * @param {(b: number) => void} props.onChange Called with the new budget.
- * @param {boolean} props.busy True while a re-score runs; the switch is disabled.
- * @param {boolean} props.unavailable True when no draft is in memory, so re-scoring is impossible.
- * @returns {JSX.Element} The budget choice.
- */
+/** `busy` disables the switch during a re-score; `unavailable` means no draft is in memory. */
 export default function BudgetSwitch({ value, onChange, busy, unavailable }) {
   let note = 'Re-scores the same entries. The re-score is not added to history.';
   if (busy) note = 'Updating…';
   else if (unavailable) note = 'To change the budget, edit and resubmit the application.';
   return (
-    <FieldSet className="gap-1.5">
-      <FieldLegend variant="label" className="mb-0.5 text-ui">Review budget</FieldLegend>
+    <FieldSet className="gap-2">
+      <FieldLegend variant="label" className="mb-0 text-ui">Review budget</FieldLegend>
+      <p className="max-w-xl text-ui text-muted-foreground">
+        How many genuine applications you accept flagging by mistake. The stricter 1% budget raises the threshold, so
+        fewer cases are marked for review.
+      </p>
       <ToggleGroup
         type="single"
         variant="outline"

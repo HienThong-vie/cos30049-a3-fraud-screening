@@ -1,6 +1,4 @@
-/**
- * Unit tests for the shared validation rules (FR002): strict kinds, ranges, options, null.
- */
+/** Unit tests for the shared validation rules. */
 import { describe, expect, it } from 'vitest';
 
 import { validateField } from './validation.js';

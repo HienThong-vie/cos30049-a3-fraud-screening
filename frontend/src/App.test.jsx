@@ -1,14 +1,11 @@
-/**
- * Shell tests: routes render, keyboard navigation works, the 404 page, the footer notice,
- * the health indicator and the design tokens (T13, T14).
- */
+/** Shell tests: routes, keyboard navigation, 404, footer notice, health, assistant entry points, design tokens. */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import App from './App.jsx';
 import { getHealth } from './api/client.js';
@@ -16,14 +13,23 @@ import { T } from './theme/tokens.js';
 
 vi.mock('./api/client.js', () => ({ getHealth: vi.fn() }));
 
-/** Render the app at a path inside the providers main.jsx uses. */
+/** Render the app at a path inside a router. */
 function renderAt(path) {
-  render(
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>,
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
   );
 }
+
+/** Make every media query match so the wide layout renders (jsdom defaults to the phone layout). */
+function setWideScreen() {
+  window.matchMedia = (query) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} });
+}
+
+afterEach(() => {
+  delete window.matchMedia;
+});
 
 beforeEach(() => {
   vi.mocked(getHealth).mockReset();
@@ -32,11 +38,12 @@ beforeEach(() => {
 
 describe('routes', () => {
   it.each([
-    ['/', 'Dataset overview'],
-    ['/assess', 'Assess an application'],
+    ['/', 'Does this new account need a second look?'],
+    ['/assess', 'Describe the application'],
     ['/result', 'Screening result'],
     ['/result/abc123', 'Screening result'],
-    ['/insights', 'Data insights'],
+    ['/assistant', 'What would you like to know?'],
+    ['/insights', 'What the model learned, and how well it works'],
     ['/states', 'States and errors'],
   ])('renders %s', async (path, title) => {
     renderAt(path);
@@ -47,7 +54,7 @@ describe('routes', () => {
   it('shows the 404 page with a way home', async () => {
     renderAt('/nope');
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Go to overview' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Go to the home page' })).toHaveAttribute('href', '/');
     await screen.findByText('Service ready');
   });
 });
@@ -69,9 +76,72 @@ describe('shell', () => {
     const link = nav.querySelector('a[href="/assess"]');
     link.focus();
     await user.keyboard('{Enter}');
-    const h1 = await screen.findByRole('heading', { level: 1, name: 'Assess an application' });
+    const h1 = await screen.findByRole('heading', { level: 1, name: 'Describe the application' });
     expect(h1).toHaveFocus();
     expect(nav.querySelector('a[href="/assess"]')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('names the four destinations in the main navigation', async () => {
+    setWideScreen();
+    renderAt('/');
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    const names = [...nav.querySelectorAll('a')].map((a) => a.textContent.trim());
+    expect(names).toEqual(['Home', 'Check an application', 'Assistant', 'Data & model']);
+    expect(nav.querySelector('a[href="/"]')).toHaveAttribute('aria-current', 'page');
+    await screen.findByText('Service ready');
+  });
+
+  it('marks "Check an application" as current on a result page', async () => {
+    renderAt('/result');
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(nav.querySelector('a[href="/assess"]')).toHaveAttribute('aria-current', 'page');
+    await screen.findByText('Service ready');
+  });
+
+  it('uses short labels in the bottom navigation on phones', async () => {
+    renderAt('/');
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect([...nav.querySelectorAll('a')].map((a) => a.textContent.trim())).toEqual(['Home', 'Check', 'Assistant', 'Data']);
+    await screen.findByText('Service ready');
+  });
+
+  it('opens the assistant drawer from the floating Ask bar', async () => {
+    setWideScreen();
+    const user = userEvent.setup();
+    renderAt('/insights');
+    await user.click(screen.getByRole('button', { name: /Ask the assistant about fraud/ }));
+    expect(await screen.findByRole('heading', { name: 'Ask the assistant' })).toBeInTheDocument();
+    expect(screen.getByRole('log', { name: 'Conversation' })).toBeInTheDocument();
+  });
+
+  it('opens the assistant drawer with the "/" key, but not while typing', async () => {
+    setWideScreen();
+    const user = userEvent.setup();
+    renderAt('/insights');
+    await screen.findByText('Service ready');
+    await user.keyboard('/');
+    expect(await screen.findByRole('heading', { name: 'Ask the assistant' })).toBeInTheDocument();
+    // In the drawer's question box the key types a slash instead.
+    await user.keyboard('/');
+    expect(screen.getByLabelText('Your question')).toHaveValue('/');
+  });
+
+  it('goes to the Assistant page with the "/" key on phones', async () => {
+    const user = userEvent.setup();
+    renderAt('/insights');
+    await screen.findByText('Service ready');
+    await user.keyboard('/');
+    expect(await screen.findByRole('heading', { level: 1, name: 'What would you like to know?' })).toBeInTheDocument();
+  });
+
+  it('hides the floating Ask bar where the page shows the assistant or the form', async () => {
+    setWideScreen();
+    for (const path of ['/assistant', '/result', '/assess']) {
+      const { unmount } = renderAt(path);
+      expect(screen.queryByRole('button', { name: /Ask the assistant about fraud/ })).toBeNull();
+      await screen.findByText('Service ready');
+      unmount();
+    }
   });
 
   it('shows the synthetic-data and decision-support wording', async () => {
@@ -133,10 +203,11 @@ describe('design tokens', () => {
     expect(cssVar('chart-grid')).toBe(T.chartGrid.toLowerCase());
   });
 
-  it('uses the ochre review colour, IBM Plex and 6 px controls', () => {
+  it('uses the ochre review colour, Geist, the Instrument Serif display face and 6 px controls', () => {
     expect(T.review.solid).toBe('#A16207');
-    expect(css).toMatch(/--font-sans: "IBM Plex Sans"/);
-    expect(css).toMatch(/--font-mono: "IBM Plex Mono"/);
+    expect(css).toMatch(/--font-sans: "Geist Variable"/);
+    expect(css).toMatch(/--font-mono: "Geist Mono Variable"/);
+    expect(css).toMatch(/--font-display: "Instrument Serif"/);
     expect(cssVar('radius')).toBe('0.375rem');
   });
 

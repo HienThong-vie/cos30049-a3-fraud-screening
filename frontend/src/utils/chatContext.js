@@ -3,14 +3,9 @@
  */
 
 /**
- * Keep only the five fields the chat endpoint accepts: score, threshold, fpr_budget, label and
- * factors (field, direction, contribution). Everything else on the result, such as the id,
- * notice or factor labels, is left out, and no form value is ever part of a result.
- *
- * @param {object|null|undefined} result A POST /api/predict response.
- * @returns {{score: number, threshold: number, fpr_budget: number, label: string,
- *   factors: Array<{field: string, direction: string, contribution: number}>}|undefined}
- *   The summary, or undefined when there is no result.
+ * Keep only the five fields the chat endpoint accepts (score, threshold, fpr_budget, label,
+ * factors with field, direction, contribution); no form value is ever part of a result.
+ * Returns undefined when there is no result.
  */
 export function buildChatContext(result) {
   if (!result) return undefined;

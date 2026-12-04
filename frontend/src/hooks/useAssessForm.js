@@ -8,13 +8,15 @@ import { applicationToForm, buildApplication, countFilled } from '../utils/formM
 import { clearDraft, getDraft, setDraft } from '../utils/draftStore.js';
 import { validateAll, validateField } from '../utils/validation.js';
 
-/**
- * @param {object[]} fields Schema fields (empty array until the schema loads).
- * @returns {object} Form state and handlers:
- *   values, notRecorded, errors (client), serverErrors, budget, filled, plus
- *   setValue, setNotRecorded, blurField, validateForm, loadApplication, clear, setBudget,
- *   setServerErrors, buildPayload.
- */
+/** Copy of `map` with `name` set to `msg`, or removed when there is no message. */
+function withMessage(map, name, msg) {
+  const next = { ...map };
+  if (msg) next[name] = msg;
+  else delete next[name];
+  return next;
+}
+
+/** Form state and handlers for the schema `fields` (empty until the schema loads). */
 export default function useAssessForm(fields) {
   const initial = getDraft();
   const [values, setValues] = useState(initial?.values ?? {});
@@ -38,24 +40,14 @@ export default function useAssessForm(fields) {
       const f = byName[name];
       if (!f) return;
       const msg = validateField(f, raw, nr);
-      setErrors((prev) => {
-        const next = { ...prev };
-        if (msg) next[name] = msg;
-        else delete next[name];
-        return next;
-      });
+      setErrors((prev) => withMessage(prev, name, msg));
     },
     [byName],
   );
 
   /** Drop the service message for a field once the user edits it. */
   const clearServerError = useCallback((name) => {
-    setServerErrors((prev) => {
-      if (!prev[name]) return prev;
-      const next = { ...prev };
-      delete next[name];
-      return next;
-    });
+    setServerErrors((prev) => (prev[name] ? withMessage(prev, name) : prev));
   }, []);
 
   /** Store a new raw value and re-validate it if it already shows an error. */
@@ -75,12 +67,7 @@ export default function useAssessForm(fields) {
     (name, checked) => {
       setNotRecordedState((n) => ({ ...n, [name]: checked }));
       clearServerError(name);
-      setErrors((prev) => {
-        if (!prev[name]) return prev;
-        const next = { ...prev };
-        delete next[name];
-        return next;
-      });
+      setErrors((prev) => (prev[name] ? withMessage(prev, name) : prev));
     },
     [clearServerError],
   );

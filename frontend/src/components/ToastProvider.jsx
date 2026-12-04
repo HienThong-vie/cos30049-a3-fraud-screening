@@ -3,7 +3,7 @@
  * so screen-reader users hear "Scored", "Deleted" and "Exported" without losing focus. It
  * hides itself after a few seconds and sits above the bottom navigation on small screens.
  */
-import { CircleCheck, X } from 'lucide-react';
+import { CircleCheck, X } from '@/components/icons.js';
 import { useCallback, useEffect, useState } from 'react';
 
 import { ToastContext } from '../hooks/useToast.js';
@@ -12,10 +12,7 @@ import { Button } from './ui/button.jsx';
 /** How long a toast stays, in ms. Long enough to read one short sentence. */
 const SHOW_MS = 4000;
 
-/**
- * @param {{children: import('react').ReactNode}} props App content that can raise toasts.
- * @returns {JSX.Element} The provider plus the toast itself.
- */
+/** Provides `show` to the app and renders the current toast. */
 export default function ToastProvider({ children }) {
   const [toast, setToast] = useState(null);
   const show = useCallback((message, severity = 'success') => {

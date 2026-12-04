@@ -4,7 +4,7 @@
  */
 import * as React from "react"
 import { cn } from "@/lib/utils"
-import { XIcon } from "lucide-react"
+import { XIcon } from '@/components/icons.js'
 import { Dialog as SheetPrimitive } from "radix-ui"
 
 /** Sheet: styled wrapper; extra props pass through to the element. */

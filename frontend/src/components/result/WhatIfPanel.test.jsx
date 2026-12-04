@@ -1,8 +1,4 @@
-/**
- * Tests for the what-if panel (T12) with a mocked predict API: debounced re-score with
- * record:false, cancel of a stale request, validation without a request, delta text, error
- * with Retry, and Reset.
- */
+/** What-if panel (T12), predict API mocked: debounce, record:false, stale cancel, validation, delta, Retry, Reset. */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,12 +22,10 @@ const lower = {
 };
 const draft = { ...applicationToForm(schema.fields, samples[0].application), budget: 0.05 };
 
-/** Render with a short debounce so tests stay fast; the delay logic is the same code path. */
-function setup(delayMs = 30) {
-  render(
-      <WhatIfPanel result={original} fields={schema.fields} draft={draft} delayMs={delayMs} />,
-  );
-}
+/** Render with a short debounce so tests stay fast. */
+const setup = (delayMs = 30) => render(
+  <WhatIfPanel result={original} fields={schema.fields} draft={draft} delayMs={delayMs} />,
+);
 
 /** Pick a field in the "Input to change" select. */
 async function pick(user, name) {
@@ -131,9 +125,7 @@ describe('What-if panel', () => {
   });
 
   it('explains when the submitted entries are gone', () => {
-    render(
-        <WhatIfPanel result={original} fields={schema.fields} draft={null} />,
-    );
+    render(<WhatIfPanel result={original} fields={schema.fields} draft={null} />);
     expect(screen.getByText(/no longer in this tab/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Input to change')).toBeNull();
   });
