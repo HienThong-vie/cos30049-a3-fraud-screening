@@ -40,7 +40,7 @@ score. Interactive charts show the dataset the model was built on.
 - **Assistant:** a page of its own, the panel beside each result and a drawer opened from any page
   with the floating Ask bar or the `/` key, all sharing one conversation. It answers from prepared
   text unless FraudLM is enabled (see [Configuration](#6-configuration)).
-- **Data & model:** the dataset overview, four interactive charts (monthly fraud rate, category bar,
+- **Data & model:** the dataset overview, four interactive charts (monthly fraud rate, category dot plot,
   score histogram, and the factor bar on the result) with a month-range and feature filter, a Reset
   button, zoom, hover tooltips, legend toggling and PNG export, then the model's thresholds, limits
   and input groups.
@@ -196,7 +196,7 @@ Every value has a working default, so no file is required. To change a value, co
 | `backend/.env.example` | `backend/.env` | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Browser origins allowed to call the API (comma-separated) |
 | | | `FRAUDLM_ENABLED` | `false` | `false`: the chat answers from templates. `true`: loads the optional FraudLM model and falls back to templates (with a note) when it cannot answer |
 | | | `FRAUDLM_DIR` | empty | Folder with the FraudLM weights and adapter, outside the repository (see [FraudLM model mode](#fraudlm-model-mode-optional)) |
-| | | `FRAUDLM_TIME_LIMIT_S` | `60` | Longest one chat generation may run before the template answer is used |
+| | | `FRAUDLM_TIME_LIMIT_S` | `60` | Longest one chat generation may run before the template answer is used (the chat's waiting text assumes 60: change `MODEL_LIMIT_S` in `ChatPanel.jsx` with it) |
 | | | `FRAUDLM_THREADS` | `0` | PyTorch CPU threads for generation (`0` = PyTorch default) |
 | | | `FRAUDLM_MAX_NEW_TOKENS` | `120` | Cap on generated tokens per answer |
 | | | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR` |
@@ -306,6 +306,12 @@ the template answer is shown with a note. The app never needs model mode to pass
 loading briefly needs about 15 GB of memory, page file included), a multi-core CPU (no GPU used). Measured
 on an 8-core Ryzen with 31 GB RAM: load 10-13 s once the files are on disk, then 8-50 s per answer (about
 0.5 s per generated token). `/api/predict` stays at about 60 ms while an answer is being generated.
+
+**Which computers can run it:** one with 16 GB of RAM or more. On a smaller one (an 8 GB laptop, say)
+the API does not try to load the model, because paging 6 GB of weights to disk could freeze it: the
+health status says `failed` and the assistant uses prepared answers. Everything else in the app runs the
+same. A reply is cut off at 60 s (`FRAUDLM_TIME_LIMIT_S`); past that the template answer is shown with a
+note, and the page says so while it waits. The browser gives up at 120 s and offers Retry.
 
 **Set up once** (from `backend`, with the venv active):
 
