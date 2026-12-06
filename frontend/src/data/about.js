@@ -1,6 +1,6 @@
 /**
  * Content of the About page (T20): the five team members with their project roles (from the A1
- * plan) and the credits, in Harvard style, for the data, models, libraries, fonts and standards
+ * plan, with the team leader's 06/12 changes) and the credits, in Harvard style, for the data, models, libraries, fonts and standards
  * the app uses. Each credit says what it is used for. Entries shared with the A3 report keep the
  * report's wording and viewed dates.
  */
@@ -12,11 +12,11 @@ import thong from '../assets/team/thong.webp';
 
 /** The team in the order of the A1 cover page; `photo` is each member's own profile picture. */
 export const TEAM = [
-  { name: 'Nguyễn Lâm Khải', role: 'Team leader; back-end lead; report integration and submission', photo: khai },
-  { name: 'Nguyễn Bảo Thiên Phúc', role: 'Risk, control and quality assurance; meeting minutes', photo: phuc },
+  { name: 'Nguyễn Lâm Khải', role: 'Team leader; back-end lead; report integration and submission; meeting minutes', photo: khai },
+  { name: 'Nguyễn Bảo Thiên Phúc', role: 'Risk, control and quality assurance', photo: phuc },
   { name: 'Đào Duy Kha', role: 'Requirements, scope and data and machine-learning lead', photo: kha },
-  { name: 'Chung Hiến Thông', role: 'Planning and design; front-end and chart lead', photo: thong },
-  { name: 'Phan Quang Huy', role: 'Traceability review and documentation support', photo: huy },
+  { name: 'Chung Hiến Thông', role: 'Planning and design; front-end and chart lead; traceability review', photo: thong },
+  { name: 'Phan Quang Huy', role: 'Documentation support', photo: huy },
 ];
 
 /** Viewed date of the entries added for this page. */
