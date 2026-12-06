@@ -6,13 +6,8 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table.jsx';
 
 /**
- * @param {object} props
- * @param {string} props.label Accessible name of the table.
- * @param {string[]} props.heads Column headings.
- * @param {Array<{key: string|number, cells: import('react').ReactNode[]}>} props.rows Body rows.
- * @param {number} [props.figuresFrom] Index of the first figure column; it and later columns are right-aligned.
- * @param {string} [props.maxHeight] Tailwind max-height class for a long table, e.g. "max-h-80".
- * @returns {JSX.Element} The table.
+ * Rows are {key, cells}; columns from `figuresFrom` on are right-aligned; `maxHeight` is a
+ * Tailwind class (e.g. "max-h-80") that makes a long table scroll.
  */
 export default function DataTable({ label, heads, rows, figuresFrom = heads.length, maxHeight }) {
   const align = (i) => (i >= figuresFrom ? 'text-right font-mono' : '');

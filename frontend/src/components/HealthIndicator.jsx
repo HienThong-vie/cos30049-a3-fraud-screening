@@ -2,7 +2,7 @@
  * Health indicator for the top bar: a dot or icon plus a text label, never colour alone.
  * Announces changes politely and offers Retry when the service is unreachable (FR010, NFR005).
  */
-import { CloudOff, LoaderCircle, TriangleAlert } from 'lucide-react';
+import { CloudOff, LoaderCircle, TriangleAlert } from '@/components/icons.js';
 
 import { Button } from './ui/button.jsx';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip.jsx';
@@ -14,10 +14,7 @@ const LABELS = {
   unreachable: 'Service unreachable',
 };
 
-/**
- * @param {{state: string}} props Current health state.
- * @returns {JSX.Element} The icon for the state; aria-hidden because the text carries the meaning.
- */
+/** The icon for the state; aria-hidden because the text carries the meaning. */
 function StateIcon({ state }) {
   if (state === 'checking') return <LoaderCircle aria-hidden className="size-3.5 animate-spin text-muted-foreground" />;
   if (state === 'ready') return <span aria-hidden className="size-2 rounded-full bg-health-ok" />;
@@ -26,10 +23,8 @@ function StateIcon({ state }) {
 }
 
 /**
- * @param {object} props
- * @param {'checking'|'ready'|'model_unavailable'|'unreachable'} props.state Current health.
- * @param {() => void} props.onRetry Called when the user presses Retry.
- * @returns {JSX.Element} The indicator. The text is visible from 600 px and kept for screen readers below.
+ * The indicator for `state` ('checking', 'ready', 'model_unavailable', 'unreachable'); `onRetry`
+ * runs on Retry. The text is visible from 600 px and kept for screen readers below.
  */
 export default function HealthIndicator({ state, onRetry }) {
   const hint = state === 'model_unavailable' ? 'Scoring is off. The charts still work.' : '';

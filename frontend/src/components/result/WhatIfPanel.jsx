@@ -4,7 +4,7 @@
  * model score, label and top factors next to the submitted ones, with the score difference.
  * The what-if copy is scored with record:false and never stored.
  */
-import { ArrowDown, ArrowUp, MoveRight, TrendingDown, TrendingUp, Undo2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, MoveRight, TrendingDown, TrendingUp, Undo2 } from '@/components/icons.js';
 import { useState } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -18,12 +18,7 @@ import { Field, FieldDescription, FieldLabel } from '../ui/field.jsx';
 import { NativeSelect, NativeSelectOption } from '../ui/native-select.jsx';
 import { Skeleton } from '../ui/skeleton.jsx';
 
-/**
- * Compact top-three list of factors with a direction arrow and word.
- *
- * @param {{factors: Array}} props Factors from a predict response.
- * @returns {JSX.Element} The list.
- */
+/** Compact top-three list of factors with a direction arrow and word. */
 function TopFactors({ factors }) {
   if (!factors?.length) return <p className="text-ui text-muted-foreground">No single input stood out.</p>;
   return (
@@ -42,12 +37,7 @@ function TopFactors({ factors }) {
   );
 }
 
-/**
- * One column of the comparison.
- *
- * @param {{title: string, result: object, busy?: boolean}} props Heading and a predict response.
- * @returns {JSX.Element} The column.
- */
+/** One column of the comparison: a heading and a predict response. */
 function Column({ title, result, busy = false }) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-2 rounded-md border bg-background p-3 transition-opacity', busy && 'opacity-60')}>
@@ -61,11 +51,7 @@ function Column({ title, result, busy = false }) {
   );
 }
 
-/**
- * @param {number} diff New score minus submitted score.
- * @param {number} original The submitted score.
- * @returns {{text: string, Icon: import('react').ElementType}} Delta sentence and icon.
- */
+/** Delta sentence and icon for the new score minus the submitted score (`diff`). */
 function deltaInfo(diff, original) {
   const size = Math.abs(diff).toFixed(3);
   if (size === '0.000') return { text: `No change from the submitted ${Number(original).toFixed(3)}`, Icon: MoveRight };
@@ -74,14 +60,7 @@ function deltaInfo(diff, original) {
     : { text: `${size} lower than the submitted ${Number(original).toFixed(3)}`, Icon: TrendingDown };
 }
 
-/**
- * @param {object} props
- * @param {object} props.result The submitted result (original side of the comparison).
- * @param {object[]} props.fields Schema fields.
- * @param {{values: Record<string,string>, notRecorded: Record<string,boolean>}|null} props.draft In-memory submitted values.
- * @param {number} [props.delayMs] Debounce delay (tests use a short one).
- * @returns {JSX.Element} The panel.
- */
+/** `result` is the submitted side; `draft` the in-memory submitted values; `delayMs` the debounce (tests use a short one). */
 export default function WhatIfPanel({ result, fields, draft, delayMs }) {
   const w = useWhatIf({ fields, draft, budget: result.fpr_budget, delayMs });
   const [touched, setTouched] = useState({});
@@ -95,7 +74,7 @@ export default function WhatIfPanel({ result, fields, draft, delayMs }) {
   return (
     <Card role="region" aria-labelledby="whatif-heading">
       <CardHeader>
-        <CardTitle id="whatif-heading" role="heading" aria-level={2}>Try a change</CardTitle>
+        <CardTitle id="whatif-heading" role="heading" aria-level={2} className="text-lg tracking-[-0.01em]">Try a change</CardTitle>
         <CardDescription>
           What would the model score be if one of the entries were different? Pick up to {MAX_EDITS} inputs.
         </CardDescription>

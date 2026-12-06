@@ -1,9 +1,5 @@
-/**
- * Tests for the score histogram (T05) and the factor chart (T11) with a mocked API and a
- * stubbed Plot component: bins and threshold lines, live markers after a prediction signal,
- * factor directions, empty factors, polling and the pure helpers.
- */
-import { act, render, screen, waitFor } from '@testing-library/react';
+/** Score histogram and factor chart tests with mocked API and stubbed Plot: bins, live markers, directions, polling, helpers. */
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +8,7 @@ import { getScoreDistribution } from '../api/stats.js';
 import { notifyPrediction } from '../utils/predictionEvents.js';
 import FactorChart from './FactorChart.jsx';
 import ScoreChart from './ScoreChart.jsx';
+import usePredictionFeed from './usePredictionFeed.js';
 import { buildFactorFigure, buildScoreFigure } from './figures.js';
 import { binShares, logShareAxis, markerHeights, sortFactors, summariseFactors, summariseScores } from './chartData.js';
 
@@ -82,6 +79,25 @@ describe('ScoreChart', () => {
       expect(getPredictions.mock.calls.length).toBe(hiddenAt);
     } finally {
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the same items when a poll finds the history unchanged, so the chart is not redrawn (P14)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      getPredictions.mockImplementation(async () => [rec('p1', 0.41)]);
+      const { result } = renderHook(() => usePredictionFeed());
+      await waitFor(() => expect(result.current.status).toBe('success'));
+      const first = result.current.items;
+      const calls = getPredictions.mock.calls.length;
+      await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
+      expect(getPredictions.mock.calls.length).toBeGreaterThan(calls);
+      expect(result.current.items).toBe(first);
+      getPredictions.mockImplementation(async () => [rec('p2', 0.7), rec('p1', 0.41)]);
+      await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
+      expect(result.current.items.map((i) => i.id)).toEqual(['p2', 'p1']);
+    } finally {
       vi.useRealTimers();
     }
   });

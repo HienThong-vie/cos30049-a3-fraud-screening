@@ -19,14 +19,7 @@ MODEL_VERSION = "feature_policy_v4"
 
 
 def load_model_into_state(app: FastAPI) -> None:
-    """Load the champion once and store the result on ``app.state``.
-
-    A failure is logged (exception type only) and recorded, never raised, so the API still
-    starts and ``/api/health`` can report ``degraded``.
-
-    Args:
-        app: The application whose ``state.model`` is set to a ``LoadedModel`` or ``None``.
-    """
+    """Load the champion once onto ``app.state.model`` (None on failure, so ``/api/health`` reports ``degraded``)."""
     try:
         app.state.model = load_bundle()
     except Exception as exc:  # any load problem must leave the app running in degraded mode
@@ -35,17 +28,7 @@ def load_model_into_state(app: FastAPI) -> None:
 
 
 def get_loaded_model(request: Request) -> LoadedModel:
-    """Dependency that returns the loaded model or signals 503.
-
-    Args:
-        request: The current request (gives access to ``app.state``).
-
-    Returns:
-        The ``LoadedModel`` held on the app.
-
-    Raises:
-        ModelUnavailableError: If the model failed to load.
-    """
+    """Return the loaded model; raise ``ModelUnavailableError`` (503) if it failed to load."""
     model = getattr(request.app.state, "model", None)
     if model is None:
         raise ModelUnavailableError()

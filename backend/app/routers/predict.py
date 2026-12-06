@@ -35,18 +35,7 @@ router = APIRouter(prefix="/api", tags=["predict"])
     },
 )
 async def predict(body: PredictRequest, model: LoadedModel = Depends(get_loaded_model)) -> PredictResponse:
-    """Score one application and, unless ``record`` is false, add its summary to the history.
-
-    Args:
-        body: The validated request: application, FPR budget and record flag.
-        model: The champion loaded once at start-up.
-
-    Returns:
-        The scoring result; it holds no application values.
-
-    Raises:
-        ModelUnavailableError: Through the dependency, answered as 503 ``MODEL_UNAVAILABLE``.
-    """
+    """Score one application and, unless ``record`` is false, add its summary (no application values) to the history."""
     application = body.application.model_dump()
     # Scoring is CPU-bound (feature building and CatBoost); a worker thread keeps the event loop free
     # for other requests such as health checks and chart data.

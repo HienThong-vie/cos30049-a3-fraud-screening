@@ -1,45 +1,61 @@
 /**
- * App shell: skip link, top bar, navigation (sidebar or bottom nav), main landmark, footer
- * and the History and Chat side panels. Serves NFR005, NFR006 and the S01-S05 layout.
+ * App shell (T16): skip link, top bar with the main navigation (bottom nav on phones), the main
+ * landmark, footer, the floating Ask bar and the History and Assistant drawers. It owns the one
+ * assistant conversation and shares it through AssistantContext, so the Assistant page, the
+ * result page and the drawer all show the same questions and answers. Serves NFR005, NFR006
+ * and the S01-S05 layout.
  */
-import { useEffect, useRef } from 'react';
-import { Outlet, useLocation, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
+import { AssistantContext } from '../hooks/useAssistant.js';
 import useChat from '../hooks/useChat.js';
 import useHealth from '../hooks/useHealth.js';
 import useHistory from '../hooks/useHistory.js';
 import useMediaQuery from '../hooks/useMediaQuery.js';
-import { useCurrentResult } from '../utils/currentResult.js';
+import { clearLastResult, useCurrentResult, useLastResult } from '../utils/currentResult.js';
+import AskBar from './AskBar.jsx';
 import ChatPanel from './chat/ChatPanel.jsx';
 import HistoryPanel from './history/HistoryPanel.jsx';
 import BottomNav from './BottomNav.jsx';
 import Footer from './Footer.jsx';
-import SideNav from './SideNav.jsx';
 import SkipLink from './SkipLink.jsx';
 import SlotDrawer from './SlotDrawer.jsx';
 import ToastProvider from './ToastProvider.jsx';
 import TopBar from './TopBar.jsx';
 import { TooltipProvider } from './ui/tooltip.jsx';
 
-/**
- * Lay out the shell around the routed page (`<Outlet />`).
- *
- * @returns {JSX.Element} The shell.
- */
+/** Pages that show the assistant in the page itself, so the floating bar would repeat it. */
+const ASSISTANT_IN_PAGE = ['/assistant', '/result'];
+/** Pages without the floating bar: those above, and the form, whose sticky submit bar uses that spot. */
+const NO_ASK_BAR = [...ASSISTANT_IN_PAGE, '/assess'];
+
+/** True when the key press target takes text, so "/" must type a slash. */
+function isTyping(target) {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+}
+
+/** Lay out the shell around the routed page (`<Outlet />`). */
 export default function AppShell() {
   const health = useHealth();
   // Count for the top-bar "History (n)" label; it refreshes when a prediction is recorded or deleted.
   const history = useHistory();
   const historyCount = history.status === 'ready' ? history.items.length : null;
-  // Held here, not in the panel, so the conversation survives closing and reopening the panel.
+  // Held here, not in a panel, so the conversation survives closing panels and changing pages.
   const chat = useChat();
   const openResult = useCurrentResult();
+  const lastResult = useLastResult();
   // Why JS and not CSS for the two navs: both are landmarks named "Main", so only one may exist.
   const wide = useMediaQuery('(min-width: 900px)');
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const panel = params.get('panel');
   const first = useRef(true);
+  /** Whether the current path is one of the listed paths or below one. */
+  const onPath = (list) => list.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const assistantInPage = onPath(ASSISTANT_IN_PAGE);
 
   // Move focus to the page h1 after a route change so keyboard and screen-reader users
   // land on the new content. Skipped on first load so the skip link stays the first tab stop.
@@ -52,45 +68,69 @@ export default function AppShell() {
   }, [pathname]);
 
   /** Open a panel by setting ?panel=, which keeps the current screen mounted. */
-  const openPanel = (name) => setParams((p) => { p.set('panel', name); return p; });
+  const openPanel = useCallback((name) => setParams((p) => { p.set('panel', name); return p; }), [setParams]);
   /** Close any panel by removing ?panel=. */
   const closePanel = () => setParams((p) => { p.delete('panel'); return p; });
+  const openDrawer = useCallback(() => openPanel('chat'), [openPanel]);
+
+  // "/" opens the assistant from anywhere (focuses its box on pages that show it), unless the
+  // user is typing or a drawer is already open.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target) || panel) return;
+      e.preventDefault();
+      const box = document.querySelector('main [data-assistant-input]');
+      if (assistantInPage && box) box.focus();
+      else if (wide) openDrawer();
+      else navigate('/assistant');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [assistantInPage, navigate, openDrawer, panel, wide]);
+
+  const assistant = useMemo(() => ({ chat, fraudlm: health.fraudlm, openDrawer }), [chat, health.fraudlm, openDrawer]);
+  // The drawer answers about the open result, or else the latest one, which the analyst can drop.
+  const drawerResult = openResult ?? lastResult;
 
   return (
     <TooltipProvider delayDuration={300}>
       <ToastProvider>
-        <div className="min-h-screen bg-background">
-          <SkipLink />
-          <TopBar health={health} onOpenPanel={openPanel} historyCount={historyCount} />
-          <aside aria-label="Data notice" className="border-b bg-muted px-4 py-1 text-xs text-ink-2 md:hidden">
-            Synthetic data only · decision support, not a decision
-          </aside>
-          <div className="flex">
-            {wide && <SideNav />}
+        <AssistantContext.Provider value={assistant}>
+          {/* Why a flex column: on a short page (404, a refreshed result) the footer sits at the bottom of
+              the window instead of mid-screen above a band of empty page (T22). */}
+          <div className="flex min-h-screen flex-col bg-background">
+            <SkipLink />
+            <TopBar health={health} onOpenPanel={openPanel} historyCount={historyCount} wide={wide} />
             <main
               id="main"
-              className="mx-auto w-full max-w-[1280px] min-w-0 flex-1 px-4 pt-6 pb-[calc(var(--bottomnav-h)+2.5rem)] sm:px-6 md:px-8 md:pb-8"
+              className="mx-auto flex w-full max-w-[1200px] min-w-0 flex-1 flex-col px-4 pt-6 pb-[calc(var(--bottomnav-h)+2.5rem)] sm:px-6 md:pb-32 lg:px-8"
             >
               {/* Keyed by path so each page fades in on navigation (T08). */}
-              <div key={pathname} className="animate-page-in">
+              <div key={pathname} className="animate-page-in flex-1">
                 <Outlet />
               </div>
               <Footer />
             </main>
+            {wide && !panel && !onPath(NO_ASK_BAR) && <AskBar onOpen={openDrawer} modelReady={health.fraudlm === 'ready'} />}
+            {!wide && <BottomNav />}
+            <SlotDrawer
+              open={panel === 'history'}
+              title="Session history"
+              description="Kept in service memory for this session only. Input values are never stored."
+              onClose={closePanel}
+            >
+              <HistoryPanel onNavigate={closePanel} />
+            </SlotDrawer>
+            <SlotDrawer open={panel === 'chat'} title="Ask the assistant" onClose={closePanel} flush returnFocusId="ask-bar">
+              <ChatPanel
+                chat={chat}
+                result={drawerResult}
+                fraudlm={health.fraudlm}
+                onClearResult={openResult ? undefined : clearLastResult}
+              />
+            </SlotDrawer>
           </div>
-          {!wide && <BottomNav />}
-          <SlotDrawer
-            open={panel === 'history'}
-            title="Session history"
-            description="Kept in service memory for this session only. Input values are never stored."
-            onClose={closePanel}
-          >
-            <HistoryPanel onNavigate={closePanel} />
-          </SlotDrawer>
-          <SlotDrawer open={panel === 'chat'} title="Ask about the tool" onClose={closePanel} flush>
-            <ChatPanel chat={chat} result={openResult} fraudlm={health.fraudlm} />
-          </SlotDrawer>
-        </div>
+        </AssistantContext.Provider>
       </ToastProvider>
     </TooltipProvider>
   );

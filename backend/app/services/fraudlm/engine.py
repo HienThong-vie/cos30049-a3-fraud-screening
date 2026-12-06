@@ -50,11 +50,7 @@ class FraudLMPaths:
 
     @classmethod
     def from_settings(cls, settings: Settings, size: str = "gpt2-xl") -> FraudLMPaths:
-        """Build the paths from the settings.
-
-        Raises:
-            FileNotFoundError: when ``FRAUDLM_DIR`` is not set.
-        """
+        """Build the paths from the settings; raises FileNotFoundError when ``FRAUDLM_DIR`` is not set."""
         if not settings.fraudlm_dir:
             raise FileNotFoundError("FRAUDLM_DIR is not set")
         root = Path(settings.fraudlm_dir).expanduser().resolve()
@@ -72,14 +68,7 @@ class FraudLMEngine:
     name = "fraudlm-gpt2-xl-r16"
 
     def __init__(self, model: gpt.GPTModel, *, max_new_tokens: int, time_limit_s: float, info: dict) -> None:
-        """Keep the loaded model and the generation limits.
-
-        Args:
-            model: The merged GPT-2 model in eval mode.
-            max_new_tokens: Cap on generated tokens.
-            time_limit_s: Longest one generation may run.
-            info: Load details (size, adapter, threads, load seconds) for the speed record.
-        """
+        """Keep the merged eval-mode model, the token and time limits, and load details (``info``) for the speed record."""
         self.model = model
         self.max_new_tokens = max_new_tokens
         self.time_limit_s = time_limit_s
@@ -129,11 +118,6 @@ class FraudLMEngine:
         return text
 
 
-def _read_run_config(path: Path) -> dict:
-    """Read the adapter's ``run_config.json`` (size, LoRA rank, alpha and targets)."""
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
 def load_engine(settings: Settings) -> FraudLMEngine:
     """Load GPT-2, merge the run's LoRA adapter and return a ready engine.
 
@@ -148,7 +132,7 @@ def load_engine(settings: Settings) -> FraudLMEngine:
     paths = FraudLMPaths.from_settings(settings)
     if not paths.run_config.is_file():
         raise FileNotFoundError(f"missing {paths.run_config.name} in the FraudLM run folder")
-    run_cfg = _read_run_config(paths.run_config)
+    run_cfg = json.loads(paths.run_config.read_text(encoding="utf-8"))
     size = run_cfg.get("size", "gpt2-xl")
     paths = FraudLMPaths.from_settings(settings, size)
     missing = paths.missing()

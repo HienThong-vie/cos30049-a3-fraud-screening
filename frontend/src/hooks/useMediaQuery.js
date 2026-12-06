@@ -4,10 +4,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 
-/**
- * @param {string} query A media query such as "(min-width: 900px)".
- * @returns {boolean} True while the query matches. False where matchMedia is missing (tests, old browsers).
- */
+/** True while `query` (e.g. "(min-width: 900px)") matches; false where matchMedia is missing (tests). */
 export default function useMediaQuery(query) {
   const subscribe = useCallback((onChange) => {
     if (typeof window.matchMedia !== 'function') return () => {};
@@ -18,6 +15,3 @@ export default function useMediaQuery(query) {
   const read = () => (typeof window.matchMedia === 'function' ? window.matchMedia(query).matches : false);
   return useSyncExternalStore(subscribe, read, () => false);
 }
-
-/** Breakpoints in px, matching Tailwind's sm, md and lg as used by this app (style guide section 7). */
-export const BREAKPOINTS = { sm: 600, md: 900, lg: 1200 };

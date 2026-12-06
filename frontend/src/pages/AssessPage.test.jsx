@@ -1,7 +1,4 @@
-/**
- * Tests for the Assess form (K07): schema-driven fields, validation, "Not recorded", samples,
- * 422 mapping, schema-fetch error with retry, and the request body (FR001-FR003, FR010).
- */
+/** Assess form tests: schema-driven fields, validation, "Not recorded", samples, 422 mapping, schema retry, request body. */
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -94,7 +91,7 @@ describe('Assess form', () => {
     vi.mocked(predict).mockResolvedValue({ score: 0.1, label: 'Below review threshold' });
     setup();
     await screen.findByRole('heading', { name: 'Applicant' });
-    await user.click(screen.getByRole('button', { name: 'Expected below threshold' }));
+    await user.selectOptions(screen.getByLabelText('More reference cases'), 'V01');
     await openAll(user);
     await user.click(screen.getByRole('checkbox', { name: 'Months at current address: not recorded' }));
     expect(screen.getByLabelText('Months at current address')).toBeDisabled();
@@ -112,7 +109,8 @@ describe('Assess form', () => {
     vi.mocked(predict).mockResolvedValue({ score: 0.9 });
     setup();
     await screen.findByRole('heading', { name: 'Applicant' });
-    await user.click(screen.getByRole('button', { name: 'Expected needs review' }));
+    await user.click(screen.getByRole('button', { name: /High-risk profile/ }));
+    expect(screen.getByRole('button', { name: /High-risk profile/ })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('26/26')).toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: '1% FPR budget' }));
     await user.click(screen.getByRole('button', { name: 'Get model score' }));
@@ -142,7 +140,7 @@ describe('Assess form', () => {
     });
     setup();
     await screen.findByRole('heading', { name: 'Applicant' });
-    await user.click(screen.getByRole('button', { name: 'Expected below threshold' }));
+    await user.selectOptions(screen.getByLabelText('More reference cases'), 'V01');
     await user.click(screen.getByRole('button', { name: 'Get model score' }));
     expect(await screen.findByText(/The service rejected 1 field\. Nothing was scored\./)).toBeInTheDocument();
     await openAll(user);
@@ -158,7 +156,7 @@ describe('Assess form', () => {
       .mockResolvedValueOnce({ score: 0.2 });
     setup();
     await screen.findByRole('heading', { name: 'Applicant' });
-    await user.click(screen.getByRole('button', { name: 'Expected below threshold' }));
+    await user.selectOptions(screen.getByLabelText('More reference cases'), 'V01');
     await user.click(screen.getByRole('button', { name: 'Get model score' }));
     expect(await screen.findByText('Service not reachable')).toBeInTheDocument();
     expect(screen.getByText(/Your entries are kept/)).toBeInTheDocument();

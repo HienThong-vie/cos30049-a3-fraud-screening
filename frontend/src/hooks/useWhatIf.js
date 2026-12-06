@@ -13,19 +13,12 @@ import { validateField } from '../utils/validation.js';
 /** Most fields that can be changed at once. */
 export const MAX_EDITS = 3;
 /** Wait after the last change before a re-score is sent. */
-export const WHAT_IF_DELAY_MS = 400;
+const WHAT_IF_DELAY_MS = 400;
 
 /**
- * @param {object} options
- * @param {object[]} options.fields Schema fields.
- * @param {{values: Record<string,string>, notRecorded: Record<string,boolean>}|null} options.draft The submitted values.
- * @param {number} options.budget FPR budget of the original result (0.05 or 0.01).
- * @param {number} [options.delayMs] Debounce delay; tests pass a small value.
- * @returns {{edits: Array<{name:string, raw:string, notRecorded:boolean}>, errors: Record<string,string>,
- *   outcome: {status:'idle'|'pending'|'ready'|'error', result: object|null, error: object|null},
- *   addEdit: (name: string) => void, setRaw: (name: string, raw: string) => void,
- *   setNotRecorded: (name: string, checked: boolean) => void, removeEdit: (name: string) => void,
- *   reset: () => void, retry: () => void}} State and actions.
+ * `draft` is the submitted `{values, notRecorded}`; `budget` the original result's FPR budget;
+ * `delayMs` the debounce (tests pass a small value). Returns `{edits, errors, outcome, addEdit,
+ * setRaw, setNotRecorded, removeEdit, reset, retry}`; `outcome.status` is idle, pending, ready or error.
  */
 export default function useWhatIf({ fields, draft, budget, delayMs = WHAT_IF_DELAY_MS }) {
   const [edits, setEdits] = useState([]);
@@ -80,7 +73,7 @@ export default function useWhatIf({ fields, draft, budget, delayMs = WHAT_IF_DEL
     };
   }, [active, sig, edits, draft, fields, budget, delayMs]);
 
-  /** Status for the UI: idle with no change, pending until the answer for the current values arrives. */
+  // Idle with no change; pending until the answer for the current values arrives.
   let outcome = { status: 'idle', result: null, error: null };
   if (active) {
     if (resp?.sig === sig) {

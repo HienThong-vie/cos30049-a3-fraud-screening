@@ -1,15 +1,15 @@
 /**
- * One entry in the chat log (K09, D4, NFR005): the analyst's question, an answer labelled by its
- * source ("Template answer" or "FraudLM model answer") with its note and disclaimer, an error
- * with Retry, or a cancelled question with "Ask again". Text is rendered as plain text, never HTML.
+ * One entry in the assistant conversation (K09, T16, NFR005): the analyst's question in a warm
+ * bubble on the right, an answer as plain document text on the left with its source ("Prepared
+ * answer" or "FraudLM model answer"), note and disclaimer, an error with Retry, or a cancelled
+ * question with "Ask again", a user message with its attached file (T18), or a file analysis card.
+ * Text is rendered as plain text, never HTML.
  */
-import { Bot, FileText, RotateCw } from 'lucide-react';
-
-import { Badge } from '../ui/badge.jsx';
-import { Bubble, BubbleContent } from '../ui/bubble.jsx';
+import { formatBytes } from '../../utils/fileTypes.js';
+import { Bot, FileText, RotateCw } from '../icons.js';
 import { Button } from '../ui/button.jsx';
-import { Marker, MarkerContent } from '../ui/marker.jsx';
-import { Message, MessageContent, MessageFooter, MessageHeader } from '../ui/message.jsx';
+import FileAnalysisCard from './FileAnalysisCard.jsx';
+import FileTypeIcon from './file/FileTypeIcon.jsx';
 
 /** Safe copy per normalised error kind. */
 const ERROR_COPY = {
@@ -18,102 +18,126 @@ const ERROR_COPY = {
   model_unavailable: 'The answer service is not available right now. Try again shortly.',
   server: 'The service had an unexpected problem. Try again.',
   unknown: 'The question did not go through. Try again.',
+  file_too_large: 'The file is larger than the service accepts. Attach a smaller file, or try again.',
+  unsupported_file: 'The service cannot read this type of file. Attach a PDF, CSV, Excel, Word, text, JSON or PowerPoint file.',
+  file_unreadable: 'The file could not be read. Check that it is not empty, encrypted or damaged, then try again.',
 };
 
-/** Label and icon per reply source. Unknown sources are shown as template answers. */
+/** Label and icon per reply source. Unknown sources are shown as prepared answers. */
 const SOURCE = {
   fraudlm: { label: 'FraudLM model answer', Icon: Bot },
-  template: { label: 'Template answer', Icon: FileText },
+  template: { label: 'Prepared answer', Icon: FileText },
 };
 
+/** Round decorative mark in front of every assistant entry, so answers stand out in a long log. */
+export function AssistantMark() {
+  return (
+    <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
+      <Bot className="size-3.5" weight="fill" />
+    </span>
+  );
+}
+
 /**
- * @param {object} props
- * @param {object} props.message A message from useChat.
- * @param {(id: string) => void} props.onRetry Resends a failed or cancelled question.
- * @param {boolean} props.disabled True while another request runs.
- * @returns {JSX.Element} The entry.
+ * One log entry for a useChat message. `onRetry(id)` resends a failed or cancelled question;
+ * `onAsk` and `onAttachAnother` serve the file analysis card.
  */
-export default function ChatMessage({ message, onRetry, disabled }) {
+export default function ChatMessage({ message, onRetry, disabled, onAsk, onAttachAnother }) {
+  if (message.role === 'file-analysis') {
+    return (
+      <div className="flex gap-3">
+        <AssistantMark />
+        <FileAnalysisCard analysis={message.analysis} onAsk={onAsk} onAttachAnother={onAttachAnother} disabled={disabled} />
+      </div>
+    );
+  }
+
   if (message.role === 'user') {
     return (
-      <Message align="end">
-        <MessageContent>
-          <MessageHeader>You</MessageHeader>
-          <Bubble variant="tinted" align="end">
-            <BubbleContent className="whitespace-pre-wrap">{message.text}</BubbleContent>
-          </Bubble>
-        </MessageContent>
-      </Message>
+      <div className="flex justify-end">
+        <div className="flex max-w-[85%] flex-col items-end gap-1">
+          <p className="sr-only">You</p>
+          {message.attachment && (
+            <p className="flex max-w-full items-center gap-2 rounded-xl border bg-card px-3 py-1.5 text-xs">
+              <FileTypeIcon name={message.attachment.name} className="size-4 shrink-0" />
+              <span className="truncate font-medium">{message.attachment.name}</span>
+              <span className="font-mono text-muted-foreground">{formatBytes(message.attachment.size)}</span>
+            </p>
+          )}
+          {message.text && (
+            <p className="rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-[0.9375rem] leading-6 whitespace-pre-wrap text-foreground">
+              {message.text}
+            </p>
+          )}
+        </div>
+      </div>
     );
   }
 
   if (message.role === 'cancelled') {
     return (
-      <Marker variant="separator" className="text-xs">
-        <MarkerContent className="flex items-center gap-2">
-          Question cancelled
-          <Button variant="link" size="sm" className="h-auto text-xs" disabled={disabled} onClick={() => onRetry(message.id)}>
-            Ask again
-          </Button>
-        </MarkerContent>
-      </Marker>
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <span aria-hidden className="h-px flex-1 bg-border" />
+        Question cancelled
+        <Button variant="link" size="sm" className="h-auto text-xs" disabled={disabled} onClick={() => onRetry(message.id)}>
+          Ask again
+        </Button>
+        <span aria-hidden className="h-px flex-1 bg-border" />
+      </div>
     );
   }
 
   if (message.role === 'error') {
     const { error } = message;
     const issues = error.kind === 'validation' ? error.issues : [];
+    const isFile = message.request?.kind === 'file';
     return (
-      <Message align="start">
-        <MessageContent>
-          <Bubble variant="destructive" className="max-w-full">
-            <BubbleContent role="alert" className="flex flex-col gap-1">
-              <p className="font-semibold">{error.kind === 'validation' ? 'The question was not accepted' : 'No answer received'}</p>
-              {issues.length > 0 ? (
-                <ul className="list-disc pl-4">
-                  {issues.map((i) => <li key={`${i.field}-${i.message}`}>{i.field ? `${i.field}: ` : ''}{i.message}</li>)}
-                </ul>
-              ) : (
-                <p>{ERROR_COPY[error.kind] ?? ERROR_COPY.unknown}</p>
-              )}
-              {error.kind === 'validation' && (
-                <p>Shorten or reword the question (500 characters at most, plain text) and send it again.</p>
-              )}
-              {/* Why: a rejected question fails again unchanged, so only transient errors offer Retry. */}
-              {error.kind !== 'validation' && (
-                <Button variant="outline" size="xs" className="mt-1 self-start" disabled={disabled} onClick={() => onRetry(message.id)}>
-                  <RotateCw data-icon="inline-start" aria-hidden />
-                  Retry
-                </Button>
-              )}
-            </BubbleContent>
-          </Bubble>
-        </MessageContent>
-      </Message>
+      <div className="flex gap-3">
+        <AssistantMark />
+        <div role="alert" className="flex min-w-0 flex-1 flex-col gap-1 rounded-lg border border-error-border bg-error-bg px-4 py-3 text-ui text-error-fg">
+          <p className="font-semibold">{isFile ? 'The file was not analysed' : error.kind === 'validation' ? 'The question was not accepted' : 'No answer received'}</p>
+          {issues.length > 0 ? (
+            <ul className="list-disc pl-4">
+              {issues.map((i) => <li key={`${i.field}-${i.message}`}>{i.field ? `${i.field}: ` : ''}{i.message}</li>)}
+            </ul>
+          ) : (
+            <p>{isFile && error.kind === 'file_unreadable' ? error.message : (ERROR_COPY[error.kind] ?? ERROR_COPY.unknown)}</p>
+          )}
+          {error.kind === 'validation' && !isFile && (
+            <p>Shorten or reword the question (500 characters at most, plain text) and send it again.</p>
+          )}
+          {/* Why: a rejected question fails again unchanged, so only transient errors offer Retry. */}
+          {(error.kind !== 'validation' || isFile) && (
+            <Button variant="outline" size="xs" className="mt-1 self-start" disabled={disabled} onClick={() => onRetry(message.id)}>
+              <RotateCw data-icon="inline-start" aria-hidden />
+              Retry
+            </Button>
+          )}
+        </div>
+      </div>
     );
   }
 
   const { label, Icon } = SOURCE[message.source] ?? SOURCE.template;
   return (
-    <Message align="start">
-      <MessageContent>
-        <MessageHeader className="gap-2">
-          Screening help
-          <Badge variant="outline" className="font-normal">
-            <Icon aria-hidden />
+    <div className="flex gap-3">
+      <AssistantMark />
+      <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          <span className="font-semibold text-foreground">Assistant</span>
+          <span className="inline-flex items-center gap-1">
+            <Icon aria-hidden className="size-3.5" />
             {label}
-          </Badge>
-        </MessageHeader>
-        <Bubble variant="outline" className="max-w-full">
-          <BubbleContent className="whitespace-pre-wrap">{message.text}</BubbleContent>
-        </Bubble>
+          </span>
+        </p>
+        <p className="text-[0.9375rem] leading-7 whitespace-pre-wrap text-foreground">{message.text}</p>
         {(message.note || message.disclaimer) && (
-          <MessageFooter className="flex-col items-start gap-0.5 font-normal">
+          <div className="flex flex-col gap-0.5 border-l-2 border-line-strong pl-3 text-xs text-muted-foreground">
             {message.note && <p>{message.note}</p>}
             {message.disclaimer && <p>{message.disclaimer}</p>}
-          </MessageFooter>
+          </div>
         )}
-      </MessageContent>
-    </Message>
+      </div>
+    </div>
   );
 }

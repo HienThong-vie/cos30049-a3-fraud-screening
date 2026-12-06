@@ -1,20 +1,16 @@
 """Check a ``POST /api/predict`` body against ``schema.json`` and report errors in FastAPI's 422 shape.
 
-The reference cases (task H02) use this helper to prove that each invalid case breaks a schema rule, and
-the predict endpoint (K05) reuses ``check_field``, ``check_budget`` and the message helpers, so the API and
-this helper apply one set of rules with the same wording. Each error is a
-dict ``{loc, msg, type}``, where ``loc`` starts with ``"body"`` and ``type`` uses the Pydantic v2 error
-names, so the same expectations hold whichever way the API enforces the rules.
+The reference cases (H02) use ``validate_request``; the predict endpoint (K05) reuses ``check_field``,
+``check_budget`` and the message helpers, so both apply one set of rules with the same wording. Each error is
+``{loc, msg, type}`` with ``loc`` starting at ``"body"`` and ``type`` named as in Pydantic v2.
 
-Rules (decided for H02 and recorded in ``tests/fixtures/README.md``):
+Rules (H02, recorded in ``tests/fixtures/README.md``):
 
-* the body is an object ``{application, fpr_budget, record}``; ``fpr_budget`` is optional (default 0.05) and
-  must be exactly 0.05 or 0.01; ``record`` is an optional JSON boolean (default true);
-* ``application`` holds exactly the 26 model fields; any other key is rejected, and a protected attribute
-  (``customer_age``, ``income``, ``employment_status``) gets its own message (OOS07);
+* the body is ``{application, fpr_budget, record}``; ``fpr_budget`` is optional (default 0.05) and must be
+  exactly 0.05 or 0.01; ``record`` is an optional JSON boolean (default true);
+* ``application`` holds exactly the 26 model fields; a protected attribute gets its own message (OOS07);
 * ``null`` is allowed only where ``nullable`` is true;
-* JSON booleans are rejected everywhere: ``true``/``false`` are not silently turned into 1/0;
-* numbers sent as strings are rejected; ``int`` fields accept whole numbers (``25`` or ``25.0``);
+* JSON booleans and numbers sent as strings are refused, never converted; ``int`` fields accept ``25.0``;
 * category codes must match an option exactly, including case.
 """
 from __future__ import annotations
@@ -63,17 +59,22 @@ def _is_number(value: Any) -> bool:
 
 
 def _range_text(field: dict) -> str:
-    """Allowed-values phrase for a numeric field, e.g. ``a whole number between 1 and 6700``."""
+    """Allowed values of a numeric field, e.g. ``a whole number between 1 and 6700``."""
     noun = 'a whole number' if field['kind'] == 'int' else 'a number'
     return f"{noun} between {field['min']} and {field['max']}"
 
 
 def _options_text(field: dict) -> str:
-    """Allowed-values phrase for a category or binary field, e.g. ``1 (Yes) or 0 (No)``."""
+    """Allowed values of a category or binary field, e.g. ``1 (Yes) or 0 (No)``."""
     if field['kind'] == 'binary':
         return ' or '.join(f"{option['value']} ({option['label']})" for option in field['options'])
     codes = ', '.join(repr(option['value']) for option in field['options'])
     return f'one of {codes} (case-sensitive)'
+
+
+def _allowed_text(field: dict) -> str:
+    """Allowed values of any field."""
+    return _options_text(field) if field['kind'] in ('category', 'binary') else _range_text(field)
 
 
 def missing_message(name: str) -> str:
@@ -81,16 +82,11 @@ def missing_message(name: str) -> str:
     field = load_fields().get(name)
     if field is None:
         return f'{name} is required'
-    allowed = _options_text(field) if field['kind'] in ('category', 'binary') else _range_text(field)
-    return f"{field['label']} is required: send {allowed}"
+    return f"{field['label']} is required: send {_allowed_text(field)}"
 
 
 def extra_message(name: str) -> str:
-    """Message for a key that is not one of the 26 model fields.
-
-    A protected attribute gets its own wording: it is refused because it is never collected, and the
-    text does not suggest it has any bearing on a result (OOS07).
-    """
+    """Message for a key outside the 26 fields; a protected attribute gets its own refusal (OOS07)."""
     if name in PROTECTED_FIELDS:
         return f'{name} is not accepted: it is a protected attribute and not a model input'
     return f'{name} is not a model field'
@@ -110,27 +106,25 @@ def check_field(field: dict, value: Any) -> tuple[str, str] | None:
             return None
         # Same error names Pydantic gives for a null in a non-optional field of that kind.
         missing_type = {'number': 'float_type', 'int': 'int_type'}.get(kind, 'literal_error')
-        allowed = _options_text(field) if kind in ('category', 'binary') else _range_text(field)
-        return missing_type, f'{label} cannot be empty: send {allowed}'
+        return missing_type, f'{label} cannot be empty: send {_allowed_text(field)}'
 
     if kind in ('category', 'binary'):
         allowed = [option['value'] for option in field['options']]
         # A binary field takes the numbers 1 or 0 only; ``True == 1`` in Python, so bool is checked first.
         ok = (value in allowed and isinstance(value, str)) if kind == 'category' else (
             _is_number(value) and value in allowed)
-        if ok:
-            return None
-        return 'literal_error', f'{label} must be {_options_text(field)}'
+        return None if ok else ('literal_error', f'{label} must be {_options_text(field)}')
 
+    message = f'{label} must be {_range_text(field)}'
     if not _is_number(value):
         # Text such as "1200" and true/false are refused rather than converted (H02 decision).
-        return ('int_type' if kind == 'int' else 'float_type'), f'{label} must be {_range_text(field)}'
+        return ('int_type' if kind == 'int' else 'float_type'), message
     if kind == 'int' and not float(value).is_integer():
-        return 'int_from_float', f'{label} must be {_range_text(field)}'
+        return 'int_from_float', message
     if field['min'] is not None and value < field['min']:
-        return 'greater_than_equal', f'{label} must be {_range_text(field)}'
+        return 'greater_than_equal', message
     if field['max'] is not None and value > field['max']:
-        return 'less_than_equal', f'{label} must be {_range_text(field)}'
+        return 'less_than_equal', message
     return None
 
 
@@ -150,15 +144,10 @@ def validate_application(application: Any, prefix: tuple = ('body', 'application
     for name, field in fields.items():
         if name not in application:
             errors.append(_error([*prefix, name], missing_message(name), 'missing'))
-            continue
-        problem = check_field(field, application[name])
-        if problem:
+        elif problem := check_field(field, application[name]):
             errors.append(_error([*prefix, name], problem[1], problem[0]))
-    for name in application:
-        if name in fields:
-            continue
-        # OOS07: protected attributes are never collected; extra_message says so explicitly.
-        errors.append(_error([*prefix, name], extra_message(name), 'extra_forbidden'))
+    errors += [_error([*prefix, name], extra_message(name), 'extra_forbidden')
+               for name in application if name not in fields]
     return errors
 
 
@@ -173,13 +162,10 @@ def validate_request(body: Any) -> list[dict]:
         errors.append(_error(['body', 'application'], APPLICATION_MISSING_MESSAGE, 'missing'))
     else:
         errors.extend(validate_application(body['application']))
-    problem = check_budget(body.get('fpr_budget', DEFAULT_BUDGET))
-    if problem:
+    if problem := check_budget(body.get('fpr_budget', DEFAULT_BUDGET)):
         errors.append(_error(['body', 'fpr_budget'], problem[1], problem[0]))
-    record = body.get('record', True)
-    if not isinstance(record, bool):
+    if not isinstance(body.get('record', True), bool):
         errors.append(_error(['body', 'record'], RECORD_MESSAGE, 'bool_type'))
-    for name in body:
-        if name not in REQUEST_FIELDS:
-            errors.append(_error(['body', name], request_extra_message(name), 'extra_forbidden'))
+    errors += [_error(['body', name], request_extra_message(name), 'extra_forbidden')
+               for name in body if name not in REQUEST_FIELDS]
     return errors

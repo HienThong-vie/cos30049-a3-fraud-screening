@@ -11,11 +11,7 @@ from app.services import history
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    """Provide a TestClient that runs the app's lifespan.
-
-    Yields:
-        A ``TestClient`` bound to a freshly built application.
-    """
+    """A TestClient on a fresh app, running its lifespan."""
     with TestClient(create_app()) as test_client:
         yield test_client
 

@@ -19,11 +19,7 @@ router = APIRouter(prefix="/api", tags=["model"])
     dependencies=[Depends(get_loaded_model)],
 )
 def read_model_card() -> ModelCard:
-    """Return the model card.
-
-    Returns:
-        The ``ModelCard``. The dependency answers 503 when the model is not loaded.
-    """
+    """Return the model card (the dependency answers 503 when the model is not loaded)."""
     return build_model_card()
 
 
@@ -34,9 +30,5 @@ def read_model_card() -> ModelCard:
     description="The 26 model inputs with kind, range, options and nullability. The form and the server both use it.",
 )
 def read_schema() -> SchemaResponse:
-    """Return the input schema.
-
-    Returns:
-        The ``SchemaResponse`` built from ``model/schema.json``.
-    """
+    """Return the input schema built from ``model/schema.json``."""
     return build_schema()

@@ -52,42 +52,23 @@ LIMITATIONS = [
 
 @lru_cache
 def _read_json(name: str) -> dict:
-    """Read and cache one JSON file from the model folder.
-
-    Args:
-        name: File name inside ``model/``.
-
-    Returns:
-        The parsed JSON object.
-    """
+    """Read and cache one JSON file from the model folder."""
     return json.loads((MODEL_DIR / name).read_text(encoding="utf-8"))
 
 
 def read_thresholds() -> dict:
-    """Return the parsed thresholds.json (cached; callers must not change it).
-
-    Returns:
-        The thresholds document, including the review rule and calibration text.
-    """
+    """Return the parsed thresholds.json (cached; callers must not change it)."""
     return _read_json("thresholds.json")
 
 
 def budget_thresholds() -> dict[float, float]:
-    """Map each served budget to its full-precision review threshold from thresholds.json.
-
-    Returns:
-        ``{0.05: 0.3008..., 0.01: 0.5675...}``.
-    """
+    """Map each served budget to its full-precision review threshold (``{0.05: 0.3008..., 0.01: 0.5675...}``)."""
     return {entry["fpr_budget"]: entry["threshold"] for entry in read_thresholds()["budgets"].values()}
 
 
 def build_model_card() -> ModelCard:
-    """Assemble the model card from thresholds.json and the cited constants.
-
-    Returns:
-        A ``ModelCard`` with one ``BudgetInfo`` per budget, headline first.
-    """
-    thresholds = _read_json("thresholds.json")
+    """Assemble the model card (one ``BudgetInfo`` per budget, headline first) from thresholds.json and the constants."""
+    thresholds = read_thresholds()
     budgets = [
         BudgetInfo(
             label=entry["label"],
@@ -113,11 +94,7 @@ def build_model_card() -> ModelCard:
 
 
 def build_schema() -> SchemaResponse:
-    """Build the field-rule response from schema.json.
-
-    Returns:
-        A ``SchemaResponse``; ``not_collected`` is the list of rejected field names.
-    """
+    """Build the field-rule response from schema.json (``not_collected`` lists the rejected field names)."""
     raw = _read_json("schema.json")
     return SchemaResponse(
         schema_version=raw["schema_version"],

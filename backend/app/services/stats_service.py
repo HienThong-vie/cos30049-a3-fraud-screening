@@ -35,14 +35,7 @@ THRESHOLD_DP = 12  # keeps 0.300830880968 and 0.567526347484 exact for the clien
 
 @lru_cache(maxsize=None)
 def _load(chart: str) -> dict[str, Any]:
-    """Read one aggregate file (cached, so it is parsed once per process).
-
-    Args:
-        chart: A name from ``CHARTS``.
-
-    Returns:
-        The parsed JSON. Callers must not mutate it.
-    """
+    """Read one aggregate file once per process; callers must not mutate the result."""
     with open(DATA_DIR / FILES[chart], encoding="utf-8") as handle:
         return json.load(handle)
 
@@ -54,16 +47,7 @@ def preload() -> None:
 
 
 def wilson(frauds: int, n: int, z: float = 1.96) -> tuple[float, float]:
-    """95% Wilson interval for a proportion (same formula as the build script and A2 ``wilson_ci``).
-
-    Args:
-        frauds: Number of positive cases.
-        n: Number of cases (must be above zero).
-        z: Normal quantile; 1.96 gives 95%.
-
-    Returns:
-        ``(low, high)`` as fractions.
-    """
+    """95% Wilson interval ``(low, high)`` as fractions, the same formula as the build script and A2 ``wilson_ci``."""
     p = frauds / n
     denom = 1 + z * z / n
     centre = (p + z * z / (2 * n)) / denom
@@ -77,14 +61,7 @@ def _query_error(field: str, msg: str) -> RequestValidationError:
 
 
 def parse_months(raw: str | None, default: tuple[int, int] | None) -> tuple[int, int] | None:
-    """Validate the ``months=a-b`` query value.
-
-    Args:
-        raw: The raw query string or None.
-        default: Value to use when ``raw`` is None.
-
-    Returns:
-        ``(start, end)``, or ``default`` when nothing was given.
+    """Validate ``months=a-b`` and return ``(start, end)``, or ``default`` if absent.
 
     Raises:
         RequestValidationError: If it is not two whole numbers 0-7 with start <= end.
@@ -100,14 +77,7 @@ def parse_months(raw: str | None, default: tuple[int, int] | None) -> tuple[int,
 
 
 def get_monthly(months: tuple[int, int] | None) -> MonthlyStats:
-    """Return the monthly fraud-rate chart, optionally trimmed to a month range.
-
-    Args:
-        months: Inclusive range, or None for all eight months.
-
-    Returns:
-        The ``MonthlyStats`` response.
-    """
+    """Return the monthly fraud-rate chart, trimmed to the inclusive ``months`` range if given."""
     data = copy.deepcopy(_load("monthly"))
     if months:
         data["rows"] = [r for r in data["rows"] if months[0] <= r["month"] <= months[1]]
@@ -115,14 +85,7 @@ def get_monthly(months: tuple[int, int] | None) -> MonthlyStats:
 
 
 def get_category(feature: str | None, months: tuple[int, int]) -> CategoryStats:
-    """Return the category chart for one feature over a month range.
-
-    Args:
-        feature: Feature name, or None to list the features only.
-        months: Inclusive month range.
-
-    Returns:
-        The ``CategoryStats`` response.
+    """Return the category chart for one feature (None lists the features only) over an inclusive month range.
 
     Raises:
         RequestValidationError: If ``feature`` is not one of the listed features.
@@ -159,11 +122,7 @@ def get_category(feature: str | None, months: tuple[int, int]) -> CategoryStats:
 
 
 def get_score_distribution() -> ScoreDistributionStats:
-    """Return the score histogram with thresholds rounded to 12 decimal places.
-
-    Returns:
-        The ``ScoreDistributionStats`` response.
-    """
+    """Return the score histogram with thresholds rounded to 12 decimal places."""
     data = copy.deepcopy(_load("score_distribution"))
     for entry in data["thresholds"].values():
         entry["value"] = round(entry["value"], THRESHOLD_DP)

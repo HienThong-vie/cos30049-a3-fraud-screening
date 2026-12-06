@@ -25,7 +25,16 @@ from model.validation import (
 LOGGER = logging.getLogger("fraud_api")
 
 # Codes and safe messages for errors the framework raises itself (unknown route, wrong method).
-_CODES = {400: "BAD_REQUEST", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 409: "CONFLICT"}
+_CODES = {
+    400: "BAD_REQUEST",
+    404: "NOT_FOUND",
+    405: "METHOD_NOT_ALLOWED",
+    409: "CONFLICT",
+    # File analysis (H12): an upload without a length, over the size limit, or of a type it cannot read.
+    411: "LENGTH_REQUIRED",
+    413: "FILE_TOO_LARGE",
+    415: "UNSUPPORTED_FILE_TYPE",
+}
 _MESSAGES = {404: "Resource not found.", 405: "Method not allowed for this path."}
 
 
@@ -34,28 +43,12 @@ class ModelUnavailableError(Exception):
 
 
 def error_body(detail: str, code: str) -> dict[str, str]:
-    """Build the ``{detail, code}`` error body.
-
-    Args:
-        detail: Safe human-readable message.
-        code: Stable machine-readable code.
-
-    Returns:
-        The body as a dict.
-    """
+    """Build the ``{detail, code}`` error body."""
     return {"detail": detail, "code": code}
 
 
 async def model_unavailable_handler(request: Request, exc: ModelUnavailableError) -> JSONResponse:
-    """Answer 503 ``MODEL_UNAVAILABLE`` when the model is not loaded.
-
-    Args:
-        request: The failing request.
-        exc: The raised error.
-
-    Returns:
-        A 503 JSON response.
-    """
+    """Answer 503 ``MODEL_UNAVAILABLE`` when the model is not loaded."""
     return JSONResponse(
         status_code=503,
         content=error_body("The scoring model is not available. Try again later.", "MODEL_UNAVAILABLE"),
@@ -68,19 +61,7 @@ CONTEXT_FIELDS = "score, threshold, fpr_budget, label and factors"
 
 
 def _chat_message(where: tuple, kind: str, msg: str) -> str:
-    """Field-specific 422 text for ``POST /api/chat`` bodies.
-
-    Unknown keys are named but their values are never repeated, and the text points out that form
-    values do not belong in a chat request (NFR004).
-
-    Args:
-        where: Error location, e.g. ``("body", "context", "velocity_6h")``.
-        kind: Pydantic error type.
-        msg: The message Pydantic or a validator produced.
-
-    Returns:
-        The message to send.
-    """
+    """Field-specific 422 text for ``POST /api/chat`` bodies (unknown keys are named, their values never repeated)."""
     if where == ("body",) and kind == "missing":
         return "Request body is required: send {message} and optionally prediction_id or context"
     if where == ("body",) and kind in ("model_type", "model_attributes_type"):
@@ -106,19 +87,10 @@ def _chat_message(where: tuple, kind: str, msg: str) -> str:
 
 
 def _friendly_message(loc: tuple, kind: str, msg: str, path: str = "") -> str:
-    """Replace Pydantic's stock text with a field-specific message where the stock text is vague.
+    """Replace Pydantic's vague stock text with a field-specific message.
 
     Field rule errors already carry the schema-based message from ``check_field``. Missing and extra
-    keys never reach a field validator, so their messages are written here from the same helpers.
-
-    Args:
-        loc: Error location, e.g. ``("body", "application", "velocity_6h")``.
-        kind: Pydantic error type.
-        msg: The message Pydantic or a validator produced.
-        path: Request path; chat bodies have their own field names and messages.
-
-    Returns:
-        The message to send.
+    keys never reach a field validator, so their messages are written here. Chat bodies (``path``) have their own.
     """
     where = tuple(loc)
     if path == CHAT_PATH:
@@ -149,13 +121,6 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
     FastAPI's default handler also returns each error's ``input`` and ``ctx``, which would echo the
     submitted application values back; only ``loc``, ``msg`` and ``type`` are kept (NFR004).
-
-    Args:
-        request: The failing request.
-        exc: The validation error.
-
-    Returns:
-        A 422 JSON response.
     """
     detail: list[dict[str, Any]] = []
     for error in exc.errors():
@@ -167,15 +132,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 
 async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
-    """Turn framework and route HTTP errors into ``{detail, code}``.
-
-    Args:
-        request: The failing request.
-        exc: The HTTP exception (raised by routes, or by the router for 404 and 405).
-
-    Returns:
-        A JSON response with the original status code and headers (such as ``Allow``).
-    """
+    """Turn framework and route HTTP errors into ``{detail, code}``, keeping status and headers (such as ``Allow``)."""
     # Unlisted 4xx statuses use the generic HTTP_ERROR rather than a misleading NOT_FOUND.
     code = _CODES.get(exc.status_code, "INTERNAL_ERROR" if exc.status_code >= 500 else "HTTP_ERROR")
     # Framework-raised 404/405 carry stock text; replace it. Text a route chose itself is kept.
@@ -190,28 +147,14 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
 
 
 async def unexpected_error_handler(request: Request, exc: Exception) -> JSONResponse:
-    """Answer 500 ``INTERNAL_ERROR`` with generic text for any unhandled exception.
-
-    Args:
-        request: The failing request.
-        exc: The unhandled exception; only its type name is logged.
-
-    Returns:
-        A 500 JSON response.
-    """
+    """Answer 500 ``INTERNAL_ERROR`` with generic text for any unhandled exception."""
     # The type name helps debugging; the message could contain input values, so it is not logged.
     LOGGER.error("Unhandled %s on %s %s", type(exc).__name__, request.method, request.url.path)
     return JSONResponse(status_code=500, content=error_body("An internal error occurred.", "INTERNAL_ERROR"))
 
 
 def register_exception_handlers(app: FastAPI) -> None:
-    """Attach the global handlers to the app.
-
-    The 422 handler keeps FastAPI's standard shape and only rewrites messages and drops echoed input.
-
-    Args:
-        app: The application to configure.
-    """
+    """Attach the global handlers to the app."""
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
     app.add_exception_handler(ModelUnavailableError, model_unavailable_handler)
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)

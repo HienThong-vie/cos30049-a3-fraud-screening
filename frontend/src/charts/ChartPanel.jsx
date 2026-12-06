@@ -3,7 +3,7 @@
  * a text summary, a how-to-read caption, a source note, and the loading, empty and error states
  * (FR007, FR010, NFR005). Chart components pass in the plot and the table as children.
  */
-import { CircleAlert, RotateCw, SearchX, Table2, ChartColumn } from 'lucide-react';
+import { CircleAlert, RotateCw, SearchX, Table2, ChartColumn } from '@/components/icons.js';
 import { useId, useRef, useState } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -15,23 +15,8 @@ import { Skeleton } from '../components/ui/skeleton.jsx';
 import DownloadPngButton from './DownloadPngButton.jsx';
 
 /**
- * @param {object} props
- * @param {string} props.title Panel heading (h2).
- * @param {string} props.question One-line question the chart answers.
- * @param {'loading'|'refreshing'|'success'|'error'} props.status Request state.
- * @param {boolean} [props.empty] True when the request worked but there is nothing to draw.
- * @param {string} [props.emptyText] Message for the empty state.
- * @param {() => void} props.onRetry Called by the Retry button of the error state.
- * @param {() => void} [props.onEmptyAction] Called by the empty-state action (for example Reset).
- * @param {string} [props.emptyActionLabel] Label of the empty-state action.
- * @param {string} props.summary Text summary of the chart, built from the data.
- * @param {string} props.caption One-line "how to read" note.
- * @param {string} props.source Data source note.
- * @param {import('react').ReactNode} [props.controls] Filter controls shown above the chart.
- * @param {import('react').ReactNode} props.chart The plot.
- * @param {import('react').ReactNode} props.table The same data as an HTML table.
- * @param {string} [props.exportName] Short name for the PNG file; adds a "Download PNG" button (T06).
- * @returns {JSX.Element} The chart panel.
+ * The chart card. `status` is 'loading' | 'refreshing' | 'success' | 'error'; `empty` means the
+ * request worked but there is nothing to draw; `exportName` adds a "Download PNG" button (T06).
  */
 export default function ChartPanel({
   title, question, status, empty = false, emptyText = 'No data for this selection.', onRetry,
@@ -92,13 +77,13 @@ export default function ChartPanel({
   return (
     <Card ref={panelRef} role="region" aria-labelledby={headingId} className="min-w-0">
       <CardHeader>
-        <CardTitle id={headingId} role="heading" aria-level={2}>{title}</CardTitle>
+        <CardTitle id={headingId} role="heading" aria-level={3} className="text-lg tracking-[-0.01em]">{title}</CardTitle>
         <CardDescription>{question}</CardDescription>
         {canToggle && (
           <CardAction className="flex flex-wrap justify-end gap-1.5">
             {exportName && !showTable && <DownloadPngButton containerRef={panelRef} name={exportName} />}
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               aria-pressed={showTable}
               onClick={() => setShowTable((v) => !v)}

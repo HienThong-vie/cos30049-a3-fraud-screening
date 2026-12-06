@@ -32,21 +32,7 @@ def read_stats(
     months: str | None = Query(None, description="Month range such as 0-5 (0 to 7)."),
     feature: str | None = Query(None, description="Category feature name (category chart only)."),
 ) -> StatsResponse:
-    """Serve one chart's aggregate data.
-
-    Args:
-        chart: ``monthly``, ``category`` or ``score_distribution``.
-        response: Used to set the cache header.
-        months: Optional ``a-b`` range; category defaults to 0-5.
-        feature: Optional feature for the category chart.
-
-    Returns:
-        The chart's response model.
-
-    Raises:
-        HTTPException: 404 if the chart name is unknown.
-        RequestValidationError: 422 if ``months`` or ``feature`` is invalid.
-    """
+    """Serve one chart's aggregate data (category defaults to months 0-5); 404 unknown chart, 422 bad query."""
     if chart not in svc.CHARTS:
         raise HTTPException(status_code=404, detail=f"Unknown chart. Use one of: {', '.join(svc.CHARTS)}.")
     if chart == "monthly":

@@ -11,12 +11,14 @@ template answer as fact lines). Its reply is used only when it passes ``check_re
 number, no factor outside the grounding or with its direction reversed, the case's label, no protected
 attribute, no decision wording and no "probability" for the score. Every failure (still loading, busy,
 too slow, failed check) returns the template reply with ``mode="template"`` and a note; the chat never
-returns 503.
+returns 503. A reply that passes shows the case's score and threshold as the page does (3 decimals), not
+as the 4-decimal prompt the adapter was trained on.
 """
 
 from __future__ import annotations
 
 import logging
+import re
 import threading
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -27,7 +29,7 @@ from app.services.chat import templates
 from app.services.chat.backend import BackendBusy, FraudLMBackend, FraudLMStatus, GenerationCancelled, Grounding
 from app.services.chat.intents import classify, feature_name_only
 from app.services.fraudlm.guard import check_general_reply, check_reply, question_refusal
-from app.services.fraudlm.prompt import build_input
+from app.services.fraudlm.prompt import build_input, score_strings
 from model.validation import load_fields
 
 LOGGER = logging.getLogger("fraud_api")
@@ -70,30 +72,26 @@ def _schema_labels() -> dict[str, str]:
     return {name: spec["label"] for name, spec in load_fields().items()}
 
 
-def _grounding_text(grounding: Grounding) -> str:
-    """Join everything a reply may quote: the prompt input and the template answer.
+def page_numbers(reply: str, context: Mapping[str, Any] | None) -> str:
+    """Rewrite the case's score and threshold from the prompt's 4 decimals to the 3 the page shows.
 
-    The raw case values are left out on purpose: their dump holds the label text "Below review threshold",
-    which would tie every number in it to the threshold. The input block and the template already carry
-    the case's model score, threshold and factor contributions in readable form.
+    Why: the adapter was trained on 4-decimal scores, so it echoes "0.3778" while the result says "0.378".
+    The guard has already checked these numbers against the prompt, so only their display changes.
     """
-    return grounding.input_text + "\n" + grounding.template_reply
+    if not context:
+        return reply
+    score, threshold = float(context["score"]), float(context["threshold"])
+    shown = dict(zip(score_strings(score, threshold), templates.score_pair(score, threshold)))
+    pattern = "|".join(re.escape(text) for text in shown)
+    return re.sub(rf"(?<![\d.])(?:{pattern})(?!\d)", lambda m: shown[m.group(0)], reply)
 
 
 def reply_problems(reply: str, question: str, grounding: Grounding) -> list[str]:
-    """Return why a language-model reply may not be shown; an empty list means it passes.
-
-    Args:
-        reply: Text the backend produced.
-        question: The analyst's question (numbers it contains may be repeated).
-        grounding: The facts the backend was given.
-    """
-    return check_reply(reply, question, _grounding_text(grounding), grounding.context, _schema_labels())
-
-
-def reply_is_safe(reply: str, grounding: Grounding, question: str = "") -> bool:
-    """Return True when the reply passes every check in ``reply_problems``."""
-    return not reply_problems(reply, question, grounding)
+    """Return why a language-model reply may not be shown; an empty list means it passes."""
+    # Raw case values are left out on purpose: their dump holds the label text "Below review threshold",
+    # which would tie every number in it to the threshold. The input block and template carry the numbers.
+    facts = grounding.input_text + "\n" + grounding.template_reply
+    return check_reply(reply, question, facts, grounding.context, _schema_labels())
 
 
 def answer(
@@ -105,18 +103,10 @@ def answer(
     backend_status: FraudLMStatus | None = None,
     cancel: threading.Event | None = None,
 ) -> ChatAnswer:
-    """Answer one analyst question.
+    """Answer one question; ``mode`` is "template" or "fraudlm".
 
-    Args:
-        question: The validated question (1 to 500 characters).
-        context: Optional case summary (score, threshold, fpr_budget, label, factors). Never form values.
-        fraudlm_enabled: The ``FRAUDLM_ENABLED`` setting.
-        backend: The loaded FraudLM backend, or None.
-        backend_status: The loader status when no backend is ready ("loading" or "failed"), for the note.
-        cancel: Set by the route when the client disconnects, so the backend stops generating.
-
-    Returns:
-        A ``ChatAnswer`` with ``mode`` "template" or "fraudlm".
+    ``context`` is the case summary (never form values); ``backend_status`` ("loading" or "failed")
+    picks the note when no backend is ready; ``cancel`` is set when the client disconnects.
     """
     ctx = dict(context) if context else None
     intent = classify(question)
@@ -170,4 +160,4 @@ def answer(
         return result
     if general:
         return ChatAnswer(reply.strip(), "fraudlm", intent, [], NOTE_GENERAL)
-    return ChatAnswer(reply.strip(), "fraudlm", intent, template.sources)
+    return ChatAnswer(page_numbers(reply.strip(), ctx), "fraudlm", intent, template.sources)

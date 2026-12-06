@@ -7,31 +7,21 @@
 /** Matches a plain decimal number such as 12, -3.5, .5 or 1e3. */
 const NUMBER_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
-/**
- * Describe the allowed range for helper and error text.
- *
- * @param {object} field Schema field.
- * @returns {string} For example "0 to 429".
- */
+/** Allowed range for helper and error text, for example "0 to 429". */
 export function rangeText(field) {
   return `${field.min} to ${field.max}`;
 }
 
 /**
- * Validate one field.
- *
- * @param {object} field Schema field (name, label, kind, min, max, options, nullable).
- * @param {string} raw The text the user entered, or the chosen option value as text.
- * @param {boolean} notRecorded True when the "Not recorded" box is ticked.
- * @returns {string|null} A short message without the field label (for inline use), or null if valid.
+ * Validate one field. `raw` is the typed text (or chosen option value); `notRecorded` is the
+ * "Not recorded" box. Returns a short inline message without the field label, or null if valid.
  */
 export function validateField(field, raw, notRecorded) {
   if (notRecorded && field.nullable) return null;
   const text = (raw ?? '').trim();
 
   if (field.kind === 'category' || field.kind === 'binary') {
-    if (text === '') return 'Choose one of the listed options.';
-    const ok = field.options.some((o) => String(o.value) === text);
+    const ok = text !== '' && field.options.some((o) => String(o.value) === text);
     return ok ? null : 'Choose one of the listed options.';
   }
 
@@ -51,14 +41,7 @@ export function validateField(field, raw, notRecorded) {
   return null;
 }
 
-/**
- * Validate every field.
- *
- * @param {object[]} fields Schema fields.
- * @param {Record<string, string>} values Raw values by field name.
- * @param {Record<string, boolean>} notRecorded "Not recorded" flags by field name.
- * @returns {Record<string, string>} Messages by field name; empty when everything is valid.
- */
+/** Validate every field; returns messages by field name (empty when all are valid). */
 export function validateAll(fields, values, notRecorded) {
   const errors = {};
   for (const f of fields) {
@@ -68,13 +51,7 @@ export function validateAll(fields, values, notRecorded) {
   return errors;
 }
 
-/**
- * Rewrite an inline message as a full sentence for the error summary.
- *
- * @param {string} label Field label.
- * @param {string} message Inline message from `validateField`.
- * @returns {string} For example "Months at current address must be from 0 to 428. You entered 500."
- */
+/** Rewrite an inline message as a full sentence for the error summary. */
 export function summaryText(label, message) {
   if (message.startsWith('Required.')) return `${label} is required.${message.slice(9)}`;
   if (message.startsWith('Choose one')) return `Choose one of the listed options for ${label}.`;

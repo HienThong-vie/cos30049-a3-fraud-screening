@@ -8,51 +8,28 @@
 export const DEFAULT_FEATURE = 'payment_type';
 export const DEFAULT_MONTHS = [0, 5];
 
-/**
- * @param {number} value A percentage such as 1.0253.
- * @returns {string} "1.03%".
- */
+/** Percentage with two decimals: 1.0253 becomes "1.03%". */
 export function fmtPct(value) {
   return `${value.toFixed(2)}%`;
 }
 
-/**
- * @param {number} value A count.
- * @returns {string} The count with thousands separators.
- */
+/** Count with thousands separators. */
 export function fmtCount(value) {
   return value.toLocaleString('en-US');
 }
 
-/**
- * Display text for one level. Binary flags arrive as 0 / 1 and are shown as No / Yes.
- *
- * @param {string|number} level Level value from the API.
- * @param {string} kind Feature kind ('category', 'binary' or 'ordinal').
- * @returns {string} Label for axes, tooltips and tables.
- */
+/** Display text for one level; binary flags arrive as 0 / 1 and show as No / Yes. */
 export function levelLabel(level, kind) {
   if (kind === 'binary') return Number(level) === 1 ? 'Yes' : 'No';
   return String(level);
 }
 
-/**
- * Sort levels by fraud rate, highest first, without changing the input.
- *
- * @param {Array<{rate:number}>} levels Rows from the category response.
- * @returns {Array} A sorted copy.
- */
+/** Sorted copy of the category rows, highest fraud rate first. */
 export function sortByRate(levels) {
   return [...levels].sort((a, b) => b.rate - a.rate);
 }
 
-/**
- * Text summary of the monthly chart for screen readers and the caption area.
- *
- * @param {Array<{month:number,n:number,rate:number}>} rows Monthly rows.
- * @param {number[]} testMonths [first, last] test month from the response.
- * @returns {string} One or two sentences built from the data.
- */
+/** Text summary of the monthly chart for screen readers; `testMonths` is [first, last]. */
 export function summariseMonthly(rows, testMonths) {
   if (!rows.length) return 'No monthly data.';
   const first = rows[0];
@@ -64,14 +41,7 @@ export function summariseMonthly(rows, testMonths) {
     + `Months ${testMonths[0]} to ${testMonths[1]} are test months.`;
 }
 
-/**
- * Text summary of the category chart.
- *
- * @param {{levels:Array,overall:{n:number,rate:number},months:number[]}} data Category response.
- * @param {string} featureLabel Display name of the feature.
- * @param {string} kind Feature kind.
- * @returns {string} Highest and lowest group plus the overall rate.
- */
+/** Text summary of the category chart: highest and lowest group plus the overall rate. */
 export function summariseCategory(data, featureLabel, kind) {
   const sorted = sortByRate(data.levels);
   if (!sorted.length) return 'No groups to show.';
@@ -82,13 +52,8 @@ export function summariseCategory(data, featureLabel, kind) {
     + `Lowest: ${levelLabel(lo.level, kind)} at ${fmtPct(lo.rate)}.`;
 }
 
-/**
- * Total cases per class, summed from the bin counts (the response gives counts per bin only).
- *
- * @param {{classes:{fraud:number[],legit:number[]}}} dist Score-distribution response.
- * @returns {{fraud:number, legit:number}} Totals.
- */
-export function classTotals(dist) {
+/** Total cases per class, summed from the bin counts (the response gives counts per bin only). */
+function classTotals(dist) {
   const sum = (a) => a.reduce((x, y) => x + y, 0);
   return { fraud: sum(dist.classes.fraud), legit: sum(dist.classes.legit) };
 }
@@ -97,10 +62,7 @@ export function classTotals(dist) {
  * Turn the pre-binned score counts into per-class shares (each class sums to 1), so the two
  * classes can be compared on one axis although legitimate cases outnumber fraud about 70 to 1.
  * Empty bins become null so the log axis draws a gap instead of a zero.
- *
- * @param {{bin_edges:number[], classes:{fraud:number[],legit:number[]}}} dist
- *   Score-distribution response.
- * @returns {{centres:number[], widths:number, fraud:Array<number|null>, legit:Array<number|null>}} Bin data.
+ * Returns {centres, width, fraud, legit}.
  */
 export function binShares(dist) {
   const { bin_edges: edges, classes } = dist;
@@ -115,12 +77,7 @@ export function binShares(dist) {
   };
 }
 
-/**
- * Pick log-axis bounds and tick marks that cover every non-empty bin share.
- *
- * @param {Array<number|null>} values All shares of both classes.
- * @returns {{range:number[], tickvals:number[], ticktext:string[]}} Axis range in log10 units plus ticks.
- */
+/** Log-axis range (log10 units) and ticks that cover every non-empty bin share. */
 export function logShareAxis(values) {
   const positive = values.filter((v) => v !== null && v > 0);
   const lo = Math.floor(Math.log10(Math.min(...positive)));
@@ -131,12 +88,7 @@ export function logShareAxis(values) {
   return { range: [lo, hi], tickvals, ticktext: tickvals.map((v) => `${+(v * 100).toPrecision(2)}%`) };
 }
 
-/**
- * Format a budget key from the API ("0.05") as a label ("5%").
- *
- * @param {string|number} budget Budget key or number.
- * @returns {string} Percent label.
- */
+/** Budget key from the API ("0.05") as a label ("5%"). */
 export function budgetLabel(budget) {
   return `${+(Number(budget) * 100).toFixed(2)}%`;
 }
@@ -144,10 +96,7 @@ export function budgetLabel(budget) {
 /**
  * Place live prediction markers. Markers sit on a hidden 0 to 1 axis; cases that land in the
  * same score bin are stacked so none hides another.
- *
- * @param {Array<{score:number}>} items History items, newest first.
- * @param {number} binWidth Width of one score bin.
- * @returns {number[]} One y value per item.
+ * `items` are newest first; returns one y value per item.
  */
 export function markerHeights(items, binWidth) {
   const seen = new Map();
@@ -162,10 +111,7 @@ export function markerHeights(items, binWidth) {
 /**
  * Text summary of the score chart: the latest live case against its threshold, then the test
  * sample counts at each budget. Every number is read from the responses.
- *
- * @param {object} dist Score-distribution response.
- * @param {Array<{score:number,threshold:number,fpr_budget:number,label:string}>} items History, newest first.
- * @returns {string} Two or three sentences.
+ * `items` are history entries, newest first.
  */
 export function summariseScores(dist, items) {
   const totals = classTotals(dist);
@@ -182,21 +128,14 @@ export function summariseScores(dist, items) {
   return parts.join(' ');
 }
 
-/**
- * Prepare factor rows for the "why this score" chart: sort by absolute contribution, largest first.
- *
- * @param {Array<{field:string,label:string,direction:string,contribution:number}>} factors Factors from the predict response.
- * @returns {Array} A sorted copy.
- */
+/** Factors sorted by absolute contribution, largest first (a copy). */
 export function sortFactors(factors) {
   return [...factors].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
 }
 
 /**
  * Text summary of the factor chart, naming the direction in words so colour is never the only cue.
- *
- * @param {Array<{label:string,direction:string,contribution:number}>} factors Sorted factors.
- * @returns {string} "Raises the score: A (+0.52), B (+0.20). Lowers the score: C (-0.31)."
+ * Reads like "Raises the score: A (+0.52), B (+0.20). Lowers the score: C (-0.31)."
  */
 export function summariseFactors(factors) {
   const signed = (f) => `${f.label} (${f.contribution > 0 ? '+' : ''}${f.contribution.toFixed(2)})`;

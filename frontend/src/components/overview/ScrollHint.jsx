@@ -3,9 +3,7 @@
  * hidden columns are discoverable (NFR006, UX).
  */
 
-/**
- * @returns {JSX.Element} A caption that is hidden from 600 px up.
- */
+/** The hint; hidden from 600 px up. */
 export default function ScrollHint() {
   return <p className="mt-1 text-xs text-muted-foreground sm:hidden">Scroll sideways to see every column.</p>;
 }

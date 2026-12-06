@@ -9,20 +9,13 @@ import { Skeleton } from '../ui/skeleton.jsx';
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '../ui/table.jsx';
 import ScrollHint from './ScrollHint.jsx';
 
-/** @param {number} v Fraction. @param {number} d Decimals. @returns {string} Percent text. */
+/** Fraction `v` as percent text with `d` decimals. */
 const pct = (v, d) => `${(v * 100).toFixed(d)}%`;
 
 /** Column headings; every column after the first holds figures and is right-aligned. */
 const HEADS = ['Budget', 'Review threshold', 'Recall', 'False-positive rate', 'Precision'];
 
-/**
- * @param {object} props
- * @param {'loading'|'ready'|'error'} props.status Request state.
- * @param {object|null} props.model GET /api/model body.
- * @param {object|null} props.error Normalised error.
- * @param {() => void} props.onRetry Reloads the model card.
- * @returns {JSX.Element} The panel.
- */
+/** The model panel; `status` is the model card request state. */
 export default function ModelPanel({ status, model, error, onRetry }) {
   let body;
   if (status === 'loading') {
@@ -70,7 +63,7 @@ export default function ModelPanel({ status, model, error, onRetry }) {
   return (
     <Card role="region" aria-labelledby="model-heading">
       <CardHeader>
-        <CardTitle id="model-heading" role="heading" aria-level={2}>The model</CardTitle>
+        <CardTitle id="model-heading" role="heading" aria-level={3}>The model</CardTitle>
         {model && (
           <CardDescription>
             {model.name}, {model.experiment.replace(/_/g, ' ')} (Assignment 2 champion). The model score ranks

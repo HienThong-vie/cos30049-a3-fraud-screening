@@ -33,25 +33,13 @@ THRESHOLDS = {0.05: 0.300830880968, 0.01: 0.567526347484}
 
 @pytest.fixture(scope="module")
 def client() -> Iterator[TestClient]:
-    """One app for the module, so the model is loaded once (as in production).
-
-    Yields:
-        A ``TestClient`` with the lifespan run.
-    """
+    """One app for the module so the model loads once."""
     with TestClient(create_app()) as test_client:
         yield test_client
 
 
 def _body(case: dict | None = None, **changes) -> dict:
-    """Return a fresh request body from a valid case with application fields changed.
-
-    Args:
-        case: Valid reference case to start from; defaults to V01.
-        **changes: Application fields to set.
-
-    Returns:
-        A deep-copied body ``{application, fpr_budget}``.
-    """
+    """A fresh body from a valid case (default V01) with application fields changed."""
     case = case or VALID[0]
     application = copy.deepcopy(case["application"])
     application.update(changes)
@@ -59,14 +47,7 @@ def _body(case: dict | None = None, **changes) -> dict:
 
 
 def _issues(response) -> list[tuple[list, str]]:
-    """List the ``(loc, type)`` pairs of a 422 response.
-
-    Args:
-        response: The HTTP response.
-
-    Returns:
-        One pair per error.
-    """
+    """The ``(loc, type)`` pair of each error in a 422 response."""
     assert response.status_code == 422, response.text
     return [(issue["loc"], issue["type"]) for issue in response.json()["detail"]]
 
@@ -237,7 +218,7 @@ def test_unexpected_error_gives_generic_500(client: TestClient, monkeypatch: pyt
     """A failure inside scoring returns the generic 500 body with no message, trace or path."""
 
     def explode(*args, **kwargs):
-        """Stand-in scorer that fails with a revealing message."""
+        """Fail with a revealing message."""
         raise RuntimeError("D:/secret/path velocity_6h=5200")
 
     monkeypatch.setattr(predict_router, "score_application", explode)

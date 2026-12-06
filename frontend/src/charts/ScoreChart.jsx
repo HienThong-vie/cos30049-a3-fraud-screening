@@ -3,7 +3,7 @@
  *
  * Shows: the model-score distribution of the test sample as pre-binned bars for fraud and
  * legitimate cases (each as a share of its own class, log axis), dashed lines at the 5% and 1%
- * review thresholds, and this session's scored cases as navy triangle markers.
+ * review thresholds, and this session's scored cases as ink triangle markers.
  * Requirements: FR007, FR009, FR004/FR005 context, NFR005, NFR006. Rubric: charts (diversity,
  * interactivity), real-time updates.
  * Data: GET /api/stats/score_distribution (aggregate counts from the A2 test sample, months 6-7,
@@ -29,9 +29,7 @@ import useStatsQuery from './useStatsQuery.js';
 /** Most live markers drawn at once (keeps the plot readable and fast). */
 const MAX_MARKERS = 50;
 
-/**
- * @returns {JSX.Element} The score-distribution panel, fetching its own data and the live history.
- */
+/** The score-distribution panel, fetching its own data and the live history. */
 export default function ScoreChart() {
   const { status, data, retry } = useStatsQuery(getScoreDistribution);
   const feed = usePredictionFeed({ limit: MAX_MARKERS });

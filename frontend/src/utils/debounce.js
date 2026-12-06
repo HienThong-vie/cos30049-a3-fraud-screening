@@ -5,13 +5,7 @@
 /** Wait this long (ms) after the last container size change before asking Plotly to resize. */
 export const RESIZE_DEBOUNCE_MS = 150;
 
-/**
- * Build a function that calls `fn` only after `wait` ms without further calls.
- *
- * @param {() => void} fn Function to run.
- * @param {number} wait Quiet period in ms.
- * @returns {{call: () => void, cancel: () => void}} Debounced caller and a way to cancel it.
- */
+/** Build a caller that runs `fn` only after `wait` ms without further calls; `cancel` drops a pending run. */
 export function debounce(fn, wait) {
   let timer = null;
   return {
@@ -25,4 +19,3 @@ export function debounce(fn, wait) {
     },
   };
 }
-

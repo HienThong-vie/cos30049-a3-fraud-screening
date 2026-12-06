@@ -1,15 +1,18 @@
 /**
- * Chart 2 (T04): fraud rate by group (bar) with a feature selector, a month range and Reset.
+ * Chart 2 (T04, T21): fraud rate by group as a dot plot, with a feature selector, a month range
+ * and Reset.
  *
  * Shows: which groups of one feature carry more fraud than the overall rate, with 95% interval
- * error bars and counts in the tooltip. Defaults: payment_type, months 0-5 (the A2 view).
+ * whiskers and counts in the tooltip. Why dots, not bars: each value is a rate with an interval,
+ * and a dot puts the eye on the estimate and its whiskers rather than on a bar's area from zero.
+ * It also gives the page a third chart type beside the monthly line and the score histogram. Defaults: payment_type, months 0-5 (the A2 view).
  * Requirements: FR006, FR007, FR008, FR009, NFR005, NFR006. Rubric: charts (interactivity,
  * clarity), front-end/back-end communication.
  * Data: GET /api/stats/category?feature=...&months=a-b (the server sums the chosen months).
  * Interactions: feature select, month-range slider (commits on release or key press, debounced,
  * stale requests cancelled), Reset, hover tooltips, PNG export, table view. No page reload.
  */
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw } from '@/components/icons.js';
 import { useCallback, useMemo, useState } from 'react';
 
 import { Button } from '../components/ui/button.jsx';
@@ -31,22 +34,15 @@ import useStatsQuery from './useStatsQuery.js';
 /** Month tick labels under the range slider. */
 const MONTH_MARKS = [0, 1, 2, 3, 4, 5, 6, 7];
 
-/**
- * Build the Plotly traces and layout for the category chart (horizontal bars, highest on top).
- *
- * @param {object} data Category response.
- * @param {string} kind Feature kind, used for level labels.
- * @param {string} featureLabel Axis title for the groups.
- * @returns {{traces: object[], layout: object}} Plot inputs.
- */
+/** Traces and layout for the category chart (one dot per group, highest on top). */
 function buildCategoryFigure(data, kind, featureLabel) {
   const rows = sortByRate(data.levels);
   const labels = rows.map((r) => levelLabel(r.level, kind));
   const overall = data.overall.rate;
   const traces = [
     {
-      type: 'bar', orientation: 'h', name: 'Fraud rate (%) with 95% interval', y: labels, x: rows.map((r) => r.rate),
-      marker: { color: COLORS.fraud },
+      type: 'scatter', mode: 'markers', name: 'Fraud rate (%) with 95% interval', y: labels, x: rows.map((r) => r.rate),
+      marker: { color: COLORS.fraud, size: 11, line: { color: T.surface, width: 1.5 } },
       error_x: {
         type: 'data', symmetric: false, color: T.ink2, thickness: 1.5, width: 4,
         array: rows.map((r) => r.ci_high - r.rate), arrayminus: rows.map((r) => r.rate - r.ci_low),
@@ -69,9 +65,7 @@ function buildCategoryFigure(data, kind, featureLabel) {
   return { traces, layout };
 }
 
-/**
- * @returns {JSX.Element} The category panel with its own filter controls.
- */
+/** The category panel with its own filter controls. */
 export default function CategoryChart() {
   const [feature, setFeature] = useState(DEFAULT_FEATURE);
   const [months, setMonths] = useState(DEFAULT_MONTHS);       // committed range, drives the request
@@ -173,7 +167,7 @@ export default function CategoryChart() {
       onRetry={retry}
       controls={controls}
       summary={summary}
-      caption="How to read: each bar is the share of applications in that group that were fraud; whiskers are the 95% interval; the dashed line is the overall rate for the same months."
+      caption="How to read: each dot is the share of applications in that group that were fraud; whiskers are the 95% interval; the dashed line is the overall rate for the same months."
       source="BAF Base (Jesus et al., 2022), synthetic data, 95% Wilson interval"
       chart={figure && (
         <ChartPlot data={figure.traces} layout={figure.layout} config={plotConfig('category-rate')} height={figure.layout.height} />

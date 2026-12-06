@@ -30,43 +30,26 @@ from app.schemas.stats import CategoryStats, MonthlyStats, ScoreDistributionStat
 CASES = json.loads((Path(__file__).resolve().parent / "fixtures" / "reference_cases.json").read_text("utf-8"))
 VALID = CASES["valid"][0]
 ORIGIN = "http://localhost:5173"
-# Patterns that would reveal internals: Python traces, drive or POSIX paths, source and model file names.
+# Reveals internals: traces, drive or POSIX paths, source and model file names.
 LEAK = re.compile(r"Traceback|File \"|\.py\b|[A-Za-z]:[\\/]|/usr/|/home/|site-packages|\.joblib", re.I)
 
 
 @pytest.fixture(scope="module")
 def client() -> Iterator[TestClient]:
-    """One app for the module so the model loads once.
-
-    Yields:
-        A ``TestClient`` with the lifespan run.
-    """
+    """One app for the module so the model loads once."""
     with TestClient(create_app()) as test_client:
         yield test_client
 
 
 def _body(**changes) -> dict:
-    """Return a valid predict body with application fields changed.
-
-    Args:
-        **changes: Application fields to set.
-
-    Returns:
-        A fresh request body.
-    """
+    """A valid predict body with the given application fields changed."""
     application = copy.deepcopy(VALID["application"])
     application.update(changes)
     return {"application": application, "fpr_budget": VALID["fpr_budget"]}
 
 
 def _assert_error(response, status: int, code: str) -> None:
-    """Check a ``{detail, code}`` error body against the ErrorResponse model.
-
-    Args:
-        response: The HTTP response.
-        status: Expected status code.
-        code: Expected ``code`` value.
-    """
+    """Check a ``{detail, code}`` error body against ErrorResponse."""
     assert response.status_code == status
     ErrorResponse.model_validate(response.json())
     assert response.json()["code"] == code
@@ -226,7 +209,7 @@ def test_model_endpoint_503_when_model_missing() -> None:
 
 
 def _explode(*args, **kwargs):
-    """Stand-in for a service call that fails with a message holding a path and a value."""
+    """Fail with a message holding a path and a value."""
     raise RuntimeError("D:/secret/dir/file.py leaked 5200")
 
 
@@ -295,7 +278,7 @@ def test_no_error_response_leaks_a_trace_or_path(client: TestClient, monkeypatch
         responses += [unloaded.post("/api/predict", json=_body()), unloaded.get("/api/model")]
 
     def explode(*args, **kwargs):
-        """Stand-in scorer that fails with a revealing message."""
+        """Fail with a revealing message."""
         raise RuntimeError("C:\\Users\\x\\app\\scoring.py line 12 Traceback value=5200")
 
     monkeypatch.setattr(predict_router, "score_application", explode)

@@ -3,7 +3,7 @@
  * Export CSV, Refresh and per-item delete, and shows loading, empty and error states with a
  * recovery action. Values from the form are never shown or exported.
  */
-import { CircleCheck, Download, History, Info, RefreshCw, X } from 'lucide-react';
+import { CircleCheck, Download, History, Info, RefreshCw, X } from '@/components/icons.js';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
@@ -20,11 +20,7 @@ import HistoryItem from './HistoryItem.jsx';
 /** Notice tone per delete outcome. */
 const NOTICE_TONE = { success: ['default', CircleCheck], info: ['muted', Info], error: ['destructive', Info] };
 
-/**
- * @param {object} props
- * @param {() => void} [props.onNavigate] Called when a link inside the panel is used (closes the panel).
- * @returns {JSX.Element} The panel body.
- */
+/** `onNavigate` is called when a link inside the panel is used (closes the panel). */
 export default function HistoryPanel({ onNavigate }) {
   const { status, items, error, reload, remove } = useHistory();
   const [notice, setNotice] = useState(null);
@@ -87,7 +83,7 @@ export default function HistoryPanel({ onNavigate }) {
           </EmptyHeader>
           <EmptyContent>
             <Button asChild size="sm">
-              <RouterLink to="/assess" onClick={onNavigate}>Assess an application</RouterLink>
+              <RouterLink to="/assess" onClick={onNavigate}>Check an application</RouterLink>
             </Button>
           </EmptyContent>
         </Empty>

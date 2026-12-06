@@ -2,9 +2,7 @@
  * "Skip to main content" link, the first tab stop on every page (NFR005, keyboard use).
  */
 
-/**
- * @returns {JSX.Element} A link that stays off-screen until it receives keyboard focus.
- */
+/** A link that stays off-screen until it receives keyboard focus. */
 export default function SkipLink() {
   return (
     <a

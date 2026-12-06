@@ -24,11 +24,8 @@ export function fraudlmStatusOf(h) {
 }
 
 /**
- * Track service health.
- *
- * @returns {{state: 'checking'|'ready'|'model_unavailable'|'unreachable',
- *   fraudlm: 'off'|'loading'|'ready'|'failed', retry: () => void}}
- *   `state` drives the indicator, `fraudlm` the chat mode; `retry` re-checks immediately.
+ * Track service health: `state` ('checking', 'ready', 'model_unavailable', 'unreachable') drives
+ * the indicator, `fraudlm` the chat mode, and `retry` re-checks at once.
  */
 export default function useHealth() {
   const [state, setState] = useState('checking');

@@ -1,7 +1,4 @@
-/**
- * Toast host tests (T08): a toast is announced in a polite status region, can be dismissed,
- * and the hook is a harmless no-op without a provider.
- */
+/** Toast host (T08): polite status region, dismiss, and a no-op hook without a provider. */
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';

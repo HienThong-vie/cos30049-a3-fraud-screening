@@ -1,7 +1,4 @@
-/**
- * Checks that the Plot component is built from the basic Plotly bundle, so charts never pull in
- * the full Plotly build.
- */
+/** Checks that Plot is built from the basic Plotly bundle. */
 import { describe, expect, it } from 'vitest';
 
 describe('Plot factory', () => {

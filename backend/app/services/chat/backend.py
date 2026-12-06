@@ -4,12 +4,16 @@ Template mode (``FRAUDLM_ENABLED=false``, the default) never touches this loader
 model mode is on, ``BackendLoader.start`` loads the backend in a background thread so the API is ready
 at once and ``/api/predict`` is never delayed; ``status`` reports "loading", then "ready" or "failed".
 Nothing here imports a deep-learning library: the GPT-2 engine (``app.services.fraudlm.engine``) is
-imported lazily inside the loader thread, so the API starts and its tests pass without PyTorch.
+imported lazily inside the loader thread, so the API starts and its tests pass without PyTorch. Before
+that import the loader checks the computer's RAM: below ``MIN_RAM_GB`` the model is not loaded and the
+chat stays in template mode (status "failed").
 """
 
 from __future__ import annotations
 
 import logging
+import os
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -59,30 +63,60 @@ class FraudLMBackend(Protocol):
     name: str
 
     def generate(self, question: str, grounding: Grounding) -> str:
-        """Return a reply to the question, grounded on ``grounding``.
+        """Return a reply grounded on ``grounding``.
 
         Implementations enforce their own time limit, stop with ``GenerationCancelled`` once
-        ``grounding.cancel`` is set, and raise (``GenerationTimeout``, ``BackendBusy`` or any other error)
-        when they cannot answer; the chat service then falls back to the template answer.
+        ``grounding.cancel`` is set, and raise when they cannot answer (the chat then uses the template).
         """
         ...
 
 
+#: Smallest RAM, in GB, of a computer that can run the GPT-2 XL engine: it holds about 9 GB once loaded
+#: (README, H12-D1) beside the OS, browser and API. 15, not 16, because a "16 GB" computer reports a little less.
+MIN_RAM_GB = 15.0
+
+
+def total_memory_gb() -> float | None:
+    """Return the computer's physical RAM in GB, or None when the system does not report it."""
+    if sys.platform == "win32":
+        import ctypes
+
+        class MemoryStatus(ctypes.Structure):
+            """MEMORYSTATUSEX from the Windows API."""
+
+            _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [
+                (name, ctypes.c_ulonglong)
+                for name in ("total", "avail", "total_page", "avail_page", "total_virtual", "avail_virtual", "avail_ext")
+            ]
+
+        status = MemoryStatus(length=ctypes.sizeof(MemoryStatus))
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return None
+        return status.total / 1024**3
+    try:
+        return os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 1024**3
+    except (AttributeError, ValueError, OSError):
+        return None
+
+
 def _load_engine(settings: Settings) -> FraudLMBackend:
-    """Import and build the GPT-2 engine; the import is here so PyTorch is only needed in model mode."""
+    """Import and build the GPT-2 engine; the import is here so PyTorch is only needed in model mode.
+
+    Raises:
+        MemoryError: when the computer has less than ``MIN_RAM_GB`` of RAM.
+    """
+    ram = total_memory_gb()
+    # Why check first: on a smaller computer (an 8 GB laptop, say) loading 6 GB of weights pages to disk
+    # for minutes and can freeze it, so the chat stays in template mode at once instead.
+    if ram is not None and ram < MIN_RAM_GB:
+        raise MemoryError(f"this computer has {ram:.1f} GB of RAM; FraudLM needs 16 GB or more")
     from app.services.fraudlm.engine import load_engine
 
     return load_engine(settings)
 
 
 class BackendLoader:
-    """Holds the FraudLM backend and its loading status for the life of the app.
-
-    Attributes:
-        status: "off" when model mode is off, "loading" while the thread runs, then "ready" or "failed".
-        backend: The loaded backend, or None.
-        load_seconds: How long loading took, or None before it finishes.
-    """
+    """Holds the FraudLM backend and its status ("off", "loading", then "ready" or "failed") for the app's life."""
 
     def __init__(self, factory: Callable[[Settings], FraudLMBackend] | None = None) -> None:
         """Create an idle loader; ``factory`` builds the backend (tests pass a fake one)."""
@@ -93,10 +127,7 @@ class BackendLoader:
         self._thread: threading.Thread | None = None
 
     def start(self, settings: Settings) -> None:
-        """Begin loading in a daemon thread when model mode is on; do nothing otherwise.
-
-        A daemon thread is used so a shutdown during a long load does not hang the server.
-        """
+        """Begin loading in a daemon thread (so shutdown never hangs) when model mode is on."""
         if not settings.fraudlm_enabled:
             self.status = "off"
             return
@@ -127,15 +158,9 @@ class BackendLoader:
 
 
 def current_backend(state: Any) -> tuple[FraudLMBackend | None, FraudLMStatus]:
-    """Return the backend to use and the FraudLM status, read from ``app.state``.
+    """Return (backend or None, status) from ``app.state``; the status is "ready" exactly when a backend is returned.
 
-    ``state.chat_backend`` (set directly by tests) wins; otherwise the loader started at start-up decides.
-
-    Args:
-        state: The application's ``app.state``.
-
-    Returns:
-        (backend or None, status). The status is "ready" exactly when a backend is returned.
+    ``state.chat_backend`` (set directly by tests) wins; otherwise the start-up loader decides.
     """
     explicit = getattr(state, "chat_backend", None)
     if explicit is not None:
@@ -149,15 +174,7 @@ def current_backend(state: Any) -> tuple[FraudLMBackend | None, FraudLMStatus]:
 
 
 def load_backend(settings: Settings, factory: Callable[[Settings], FraudLMBackend] | None = None) -> BackendLoader:
-    """Create a loader and start it according to ``settings``.
-
-    Args:
-        settings: Application settings; ``fraudlm_enabled`` turns model mode on.
-        factory: Optional backend builder (tests); defaults to the GPT-2 engine.
-
-    Returns:
-        The loader; its ``status`` is "off" when model mode is off, otherwise "loading" until it finishes.
-    """
+    """Create a loader and start it; ``factory`` is an optional backend builder (tests)."""
     loader = BackendLoader(factory)
     loader.start(settings)
     return loader

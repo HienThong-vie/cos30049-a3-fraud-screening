@@ -13,14 +13,8 @@ export const CHAT_MAX_LENGTH = 500;
 export const CHAT_TIMEOUT_MS = 120000;
 
 /**
- * Ask one question.
- *
- * @param {{message: string, context?: object, prediction_id?: string}} body The question and at
- *   most one of `context` (see buildChatContext) or `prediction_id`.
- * @param {{signal?: AbortSignal}} [opts] Optional abort signal.
- * @returns {Promise<{reply: string, source: string, intent: string, sources: string[],
- *   note: string|null, disclaimer: string}>} The POST /api/chat body.
- * @throws {import('./errors.js').UiError} A normalised error.
+ * Ask one question: `body` is `{message, context?}` or `{message, prediction_id?}`.
+ * Resolves to the POST /api/chat body; throws a normalised UiError.
  */
 export async function sendChat(body, { signal } = {}) {
   try {

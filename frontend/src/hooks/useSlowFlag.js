@@ -6,12 +6,7 @@ import { useEffect, useState } from 'react';
 /** Delay before a pending request is called slow, in milliseconds. */
 export const SLOW_MS = 3000;
 
-/**
- * Turns true once `pending` has stayed true for SLOW_MS, and false again when it ends.
- *
- * @param {boolean} pending True while a request is running.
- * @returns {boolean} Whether the request has been running longer than SLOW_MS.
- */
+/** True once `pending` has stayed true for SLOW_MS; false again when it ends. */
 export default function useSlowFlag(pending) {
   // Remember which pending period went slow, so no state is reset inside the effect.
   const [slowRun, setSlowRun] = useState(0);

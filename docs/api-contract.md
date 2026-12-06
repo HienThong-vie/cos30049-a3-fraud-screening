@@ -10,7 +10,7 @@ decision support only: it never approves, rejects or blocks an application.
 
 | Topic | Rule |
 |---|---|
-| Format | JSON in and out, UTF-8, `Content-Type: application/json`. Times are ISO 8601 UTC. |
+| Format | JSON in and out, UTF-8, `Content-Type: application/json`. Times are ISO 8601 UTC. The two exceptions are `POST /api/files/analyze` and `POST /api/files/import`, which take `multipart/form-data` (one file) and answer in JSON. |
 | Wording | The number is a **model score** (0 to 1), not a probability. Labels are exactly `Needs review` (score >= threshold) and `Below review threshold`. |
 | Privacy (NFR004, C10, D1) | Submitted form values are never stored or logged. The history keeps `{id, scored_at, score, threshold, fpr_budget, label, factors}` in memory only and is empty after a restart. Logs record method, path, status and duration, never bodies. |
 | Protected fields (OOS07) | `customer_age`, `income` and `employment_status` are not model inputs. They are rejected with a 422 and never used as a reason for a result. |
@@ -30,9 +30,12 @@ Example payloads in this file are checked against the Pydantic models by `backen
 | GET | `/api/schema` | The 26 field rules | 200 | 500 |
 | POST | `/api/predict` | Score one application | 200 | 422, 503, 500 |
 | GET | `/api/stats/{chart}` | Aggregate chart data | 200 | 404, 422, 500 |
-| GET | `/api/predictions` | In-memory history | 200 | 500 |
+| GET | `/api/predictions` | In-memory history | 200 | 422, 500 |
 | DELETE | `/api/predictions/{id}` | Remove one history item | 204 | 404, 500 |
 | POST | `/api/chat` | Analyst helper: template answers (optional FraudLM) | 200 | 404, 422, 500 |
+| GET | `/api/files/formats` | File formats and limits the assistant can read | 200 | 500 |
+| POST | `/api/files/analyze` | Analyse one uploaded file (multipart) | 200 | 411, 413, 415, 422, 503, 500 |
+| POST | `/api/files/import` | Score the rows of a CSV or XLSX file and return their values for the form (multipart) | 200 | 411, 413, 415, 422, 503, 500 |
 
 ## 3. Errors
 
@@ -57,7 +60,7 @@ The 422 body never echoes submitted values: only `loc`, `msg` and `type` are sen
 `input` and `ctx` are dropped). Field messages start with the field's `label` from `/api/schema`, so the
 form can show them as they are.
 
-**404, 405, 503, 500** use `{detail, code}`. `detail` is safe text; no stack trace, file path or input value.
+**404, 405, 413, 415, 503, 500** use `{detail, code}`. `detail` is safe text; no stack trace, file path or input value.
 
 <!-- example: ErrorResponse -->
 ```json
@@ -73,6 +76,9 @@ form can show them as they are.
 | `BAD_REQUEST` | 400 | Malformed request raised by a route |
 | `CONFLICT` | 409 | Request conflicts with current state |
 | `HTTP_ERROR` | other 4xx | Any other client error status |
+| `LENGTH_REQUIRED` | 411 | `POST /api/files/analyze` and `/import`: no Content-Length header (a chunked upload), refused so no part is spooled to disk |
+| `FILE_TOO_LARGE` | 413 | `POST /api/files/analyze` and `/import`: the file is larger than 5 MB |
+| `UNSUPPORTED_FILE_TYPE` | 415 | `POST /api/files/analyze`: the extension is not one of the seven formats, or the content does not match it; `/import`: not a CSV or XLSX file |
 | `MODEL_UNAVAILABLE` | 503 | The scoring model is not loaded or failed to load |
 | `CHAT_UNAVAILABLE` | 503 | Reserved; not returned. When FraudLM cannot answer, `/api/chat` falls back to a template answer with a `note` |
 | `INTERNAL_ERROR` | 500 | Any unexpected error (message is generic) |
@@ -95,6 +101,13 @@ form can show them as they are.
 | No body (`loc` is `["body"]`) | `missing` | `Request body is required: send {application, fpr_budget}` |
 | Body is not valid JSON (`loc` is `["body", <character offset>]`) | `json_invalid` | `Request body is not valid JSON` |
 | Bad query | `value_error` | `months must look like 0-5, with 0 <= start <= end <= 7.` / `feature must be one of payment_type, housing_status, ...` |
+| File upload: no file (`loc` is `["body","file"]`) | `file_missing` | `file is required: attach one PDF, CSV, XLSX, DOCX, TXT, JSON or PPTX file` |
+| File upload: zero bytes | `file_empty` | `The file is empty.` |
+| File upload: damaged file or text that is not UTF-8 or Windows-1252 | `file_unreadable` | `The file could not be read. Check that it opens on your computer.` |
+| File upload: password-protected PDF or Office file | `file_encrypted` | `The PDF is password-protected. Remove the password and try again.` |
+| File upload: macro part or `.xlsm`/`.docm`/`.pptm` | `file_has_macros` | `The file contains macros. Save it without macros and try again.` |
+| File upload: zip bomb, over 2,000 parts, JSON deeper than 20 levels, over 50 pages or 100 slides | `file_too_complex` | `The file unpacks to more than 50 MB.` |
+| File upload: bad `fpr_budget` or over-long `question` | `literal_error` / `string_too_long` | `fpr_budget must be 0.05 (5% FPR budget) or 0.01 (1% FPR budget)` / `question must be at most 500 characters` |
 
 ## 4. Endpoints
 
@@ -461,6 +474,208 @@ Small talk, refusal and policy intents (`smalltalk`, `override`, `protected`, `s
 Status: 200; 404 `NOT_FOUND` (unknown `prediction_id`); 422 (empty or over 500 characters, unknown field,
 invalid context); 500.
 
+### 4.9 GET /api/files/formats
+
+The formats the assistant can read and the limits the front end checks before an upload (task H12).
+
+<!-- example: FileFormatsResponse -->
+```json
+{
+  "formats": [
+    {"format": "pdf",  "extensions": [".pdf"],  "label": "PDF",   "extracts": "Text, page numbers, metadata"},
+    {"format": "csv",  "extensions": [".csv"],  "label": "CSV",   "extracts": "Headers, rows, columns"},
+    {"format": "xlsx", "extensions": [".xlsx"], "label": "Excel", "extracts": "Sheets, cells, formulas"},
+    {"format": "docx", "extensions": [".docx"], "label": "Word",  "extracts": "Paragraphs, headings, tables"},
+    {"format": "txt",  "extensions": [".txt"],  "label": "Text",  "extracts": "Plain text"},
+    {"format": "json", "extensions": [".json"], "label": "JSON",  "extracts": "Nested structures"},
+    {"format": "pptx", "extensions": [".pptx"], "label": "PowerPoint", "extracts": "Slides, text, tables"}
+  ],
+  "max_bytes": 5242880,
+  "max_rows": 1000,
+  "max_pages": 50,
+  "max_slides": 100
+}
+```
+
+Status: 200; 500.
+
+### 4.10 POST /api/files/analyze
+
+The fraud analyst attaches **one** file in the assistant. The back end reads it in memory and runs a fixed
+pipeline: parse → find application records → validate → score in one batch → explain the highest scores →
+find fraud signals in the text → review steps from a fixed playbook → short summary. Nothing is stored,
+logged or added to the History (NFR004).
+
+**Request** (`multipart/form-data`):
+
+| Field | Rule |
+|---|---|
+| `file` | Required. One `.pdf`, `.csv`, `.xlsx`, `.docx`, `.txt`, `.json` or `.pptx` file, at most 5 MB. The content must match the extension (magic bytes, zip main part) |
+| `fpr_budget` | Optional text `"0.05"` (default) or `"0.01"` |
+| `question` | Optional, 1 to 500 characters after trimming; blank counts as not sent. It is never sent to the language model; a decision, protected-attribute or instruction-override question only adds the matching fixed sentence to the summary |
+
+**What is read.** PDF: text per page, tables, outline and title (the author is never read). CSV: one
+table (delimiter sniffed; UTF-8 or Windows-1252). XLSX: one table per sheet (values) and formula
+locations. DOCX: paragraphs, headings and tables. TXT: paragraphs and `name: value` lines. JSON: lists of
+objects as tables, a flat top-level object as one record, strings as text. PPTX: shape text, slide titles,
+tables and speaker notes.
+
+**Records.** A table or a run of `name: value` lines is read as application records when at least 5 of its
+headers name model fields, by field name or schema label (case and punctuation ignored). Cells are
+coerced by kind (numeric text, `1/0/true/false/yes/no`, category code or label in any case); an empty
+cell is `null`; the A2 rules turn `-1` into `null` for the six missing-value fields and any negative
+`intended_balcon_amount` into `null`. Each cell is then checked with the same rule and message as
+`POST /api/predict`. Up to 1,000 valid records are scored; reading stops there.
+
+**Ignored columns.** `customer_age`, `income`, `employment_status` (and `age`, `salary`, `employment`,
+`occupation`, `job`) are `protected`: their cells are never read and never a reason (OOS07). `fraud_bool`,
+`month` and `device_fraud_count` are `not_a_model_input`; anything else is `unknown`. When the free text
+mentions age, income or employment, one `protected` entry "Mentions of age, income or employment" is added;
+such text is never a signal.
+
+**Signals.** Fixed English and Vietnamese keyword rules (a negation just before the phrase cancels it):
+`shared_device`, `rapid_applications`, `free_email`, `name_email_mismatch`, `foreign_request`,
+`invalid_phone`, `new_address`, `mule_account`, `synthetic_identity`, `shared_birth_date`, `otp_request`,
+`high_credit_limit`, and `instructions_to_ai` for text aimed at an AI assistant (found with the chat guard's
+own injection rule). Such instructions are reported first and never followed.
+
+**Summary.** A template built from counts. With `FRAUDLM_ENABLED=true` and a loaded model, FraudLM
+rewrites those code-built facts (never the file's text) and the reply passes the same fact check as
+`/api/chat`; otherwise the template is returned with one of the `note` texts of section 4.8.
+
+Example (the `applications.csv` sample in `docs/samples/`; rows, factors, signals and steps trimmed):
+
+<!-- example: FileAnalysisResponse -->
+```json
+{
+  "id": "f_2a4088300940",
+  "analysed_at": "2026-12-01T15:27:53Z",
+  "file": {"name": "applications.csv", "format": "csv", "size_bytes": 1828,
+           "pages": null, "sheets": null, "slides": null, "title": null},
+  "content": {"kind": "applications", "text_chars": 0, "headings": [], "tables": 1, "formulas": 0,
+              "key_value_lines": 0},
+  "applications": {
+    "found": 11, "scored": 10, "needs_review": 4, "below_threshold": 6,
+    "fpr_budget": 0.05, "threshold": 0.300830880968,
+    "rows": [
+      {"row": 2, "where": "row 2", "score": 0.954165515574, "label": "Needs review",
+       "factors": [
+         {"field": "proposed_credit_limit", "label": "Proposed credit limit", "direction": "increases",
+          "contribution": 1.3049559441752918},
+         {"field": "device_distinct_emails_8w", "label": "Emails used on this device (8 weeks)",
+          "direction": "increases", "contribution": 0.8648955902192087}]}
+    ],
+    "rows_truncated": false,
+    "invalid_count": 1,
+    "invalid_rows": [
+      {"row": 11, "where": "row 11", "errors": [
+        {"field": "credit_risk_score", "msg": "Internal credit risk score must be a whole number between -170 and 389"},
+        {"field": "housing_status", "msg": "Housing category must be one of 'BA', 'BB', 'BC', 'BD', 'BE', 'BF', 'BG' (case-sensitive)"}]}
+    ],
+    "common_factors": [
+      {"field": "device_distinct_emails_8w", "label": "Emails used on this device (8 weeks)",
+       "direction": "increases", "rows": 3}
+    ]
+  },
+  "ignored_columns": [
+    {"name": "income", "reason": "protected", "note": "Protected attribute: never collected or used as a reason."},
+    {"name": "fraud_bool", "reason": "not_a_model_input", "note": "Not a model input: the model does not use this column."},
+    {"name": "notes", "reason": "unknown", "note": "Not one of the 26 model fields."}
+  ],
+  "signals": [
+    {"id": "shared_device", "label": "Several applications from one device", "count": 1,
+     "where": ["row 1"], "related_fields": ["device_distinct_emails_8w"]}
+  ],
+  "steps": [
+    {"id": "check_device_reuse",
+     "text": "Look up other applications from the same device and compare their email addresses.",
+     "why": "Emails used on this device (8 weeks) raised the model score of 3 flagged rows.", "source": "factor"},
+    {"id": "ask_senior_analyst",
+     "text": "Ask a senior fraud analyst to review the case if a check cannot be completed.",
+     "why": "Applies to every review.", "source": "general"}
+  ],
+  "summary": {
+    "text": "The file holds 11 application records: 10 scored and 1 not scored because a field broke a rule. At the 5% FPR budget (review threshold 0.301), the labels are Needs review: 4; Below review threshold: 6. The field that most often raised the model score of flagged rows is Emails used on this device (8 weeks). The fixed rules found 4 fraud signals in the text; the most frequent is \"Several applications from one device\". The review steps list what to check next.",
+    "source": "template", "note": null
+  },
+  "notice": "Decision support only. The model score does not approve, reject or block an application; a fraud analyst decides.",
+  "disclaimer": "Decision support only. The model score is not a probability and the app never approves or rejects an application."
+}
+```
+
+Field rules:
+
+- `content.kind`: `applications` (records and under 200 characters of other text), `document` (text, no
+  records), `mixed` (both) or `empty`.
+- `applications` is `null` when no table or `name: value` run maps to the model fields. `found` =
+  `scored` + `invalid_count`.
+- `rows`: highest model score first, at most 200 (`rows_truncated`). `row` is 1-based within its table
+  (the block number for a `name: value` run). `where` is readable: `row 4`, `Sheet1, row 5`,
+  `page 2, table 1, row 3`, `slide 2, table 1, row 2`, `applications[3]` (JSON index from 0) or
+  `key-value block 1 (line 16)`. `score` has 12 decimals so it can be sent back as chat `context`.
+  `factors`: top 3, for the 50 highest scores only; other rows have `[]`.
+- `invalid_rows`: at most 20. `common_factors`: at most 5, fields among the top-3 "increases" factors of
+  Needs review rows, with the count of such rows.
+- `signals.where`: at most 5 locations; `count` is the number of locations.
+- `steps`: at most 8, in priority order (an `instructions_to_ai` signal, then factors, then signals, then
+  general); the list always ends with "Record what you checked…" and "Ask a senior fraud analyst…".
+  `source` is `factor`, `signal` or `general`. Steps never approve, reject or block (OOS03).
+- No cell value or sentence of the file appears in the response; only counts, scores, labels, field
+  names, headers, headings, the document title and locations.
+
+Status: 200; 411 `LENGTH_REQUIRED`; 413 `FILE_TOO_LARGE`; 415 `UNSUPPORTED_FILE_TYPE`; 422 on `["body","file"]`
+(`file_missing`, `file_empty`, `file_unreadable`, `file_encrypted`, `file_has_macros`, `file_too_complex`)
+or on `fpr_budget` / `question`; 503 `MODEL_UNAVAILABLE`; 500. Timing: a 1,000-row CSV is analysed in
+0.17 s after a warm-up on the development PC (`test_files_api.py::test_thousand_rows_under_three_seconds_after_warm_up`).
+
+### 4.11 POST /api/files/import
+
+The **Import a file** tab of Check an application sends one CSV or XLSX file. The back end reads it in
+memory with the same steps as `/analyze` (records, cell checks, batch scoring, factors) and returns each
+scored row with its 26 values, so **Open in form** can fill the form. The values go back only to the
+uploader: nothing is stored, logged or added to the History (NFR004, D23).
+
+**Request** (`multipart/form-data`):
+
+| Field | Rule |
+|---|---|
+| `file` | Required. One `.csv` or `.xlsx` file, at most 5 MB; the content must match the extension |
+| `fpr_budget` | Optional text `"0.05"` (default) or `"0.01"` |
+
+**Response 200.** `file` (name, format, size), `applications` (`null` when no table maps to the model
+fields), `truncated` (true when reading stopped after 1,000 valid rows), `ignored_columns` and `notice`.
+`applications` has the `/analyze` counts (`found`, `scored`, `needs_review`, `below_threshold`,
+`fpr_budget`, `threshold`, `invalid_count`, `common_factors`), up to 200 `rows` (highest model score first,
+`rows_truncated` when more were scored) and up to 20 `invalid_rows` with field messages. Each row adds
+`application`, its 26 values as read. Real response for `docs/samples/applications.csv`, shortened:
+
+<!-- example: FileImportResponse -->
+```json
+{
+  "file": {"name": "applications.csv", "format": "csv", "size_bytes": 1828, "pages": null, "sheets": null, "slides": null, "title": null},
+  "applications": {
+    "found": 11,
+    "scored": 10,
+    "needs_review": 4,
+    "below_threshold": 6,
+    "fpr_budget": 0.05,
+    "threshold": 0.300830880968,
+    "rows": [{"row": 2, "where": "row 2", "score": 0.954165515574, "label": "Needs review", "factors": [{"field": "proposed_credit_limit", "label": "Proposed credit limit", "direction": "increases", "contribution": 1.3049559441752918}], "application": {"name_email_similarity": 0.05, "prev_address_months_count": null, "current_address_months_count": 200, "days_since_request": 0.02, "intended_balcon_amount": null, "payment_type": "AC", "zip_count_4w": 1200, "velocity_6h": 5200.0, "velocity_24h": 4800.0, "velocity_4w": 4900.0, "bank_branch_count_8w": 8, "date_of_birth_distinct_emails_4w": 2, "credit_risk_score": 280, "email_is_free": 1, "housing_status": "BA", "phone_home_valid": 0, "phone_mobile_valid": 1, "bank_months_count": 12, "has_other_cards": 0, "proposed_credit_limit": 2000, "foreign_request": 0, "source": "INTERNET", "session_length_in_minutes": 6.5, "device_os": "windows", "keep_alive_session": 0, "device_distinct_emails_8w": 2}}],
+    "rows_truncated": false,
+    "invalid_count": 1,
+    "invalid_rows": [{"row": 11, "where": "row 11", "errors": [{"field": "credit_risk_score", "msg": "Internal credit risk score must be a whole number between -170 and 389"}]}],
+    "common_factors": [{"field": "device_distinct_emails_8w", "label": "Emails used on this device (8 weeks)", "direction": "increases", "rows": 3}]
+  },
+  "truncated": false,
+  "ignored_columns": [{"name": "income", "reason": "protected", "note": "Protected attribute: never collected or used as a reason."}],
+  "notice": "Decision support only. The model score does not approve, reject or block an application; a fraud analyst decides."
+}
+```
+
+Status: 200; 411 `LENGTH_REQUIRED`; 413 `FILE_TOO_LARGE`; 415 `UNSUPPORTED_FILE_TYPE` ("Import takes a CSV
+or XLSX file. Attach other files in the assistant."); 422 for no file, an empty, damaged, encrypted,
+macro-enabled or too complex file, or a bad `fpr_budget`; 503 `MODEL_UNAVAILABLE`; 500.
+
 ## 5. Change log
 
 | Date | Change |
@@ -471,3 +686,5 @@ invalid context); 500.
 | 20/11/2026 | H06c: new `smalltalk` intent (fixed replies, both modes); in model mode `fallback` questions get a general FraudLM answer with a "not checked" note; response shape unchanged |
 | 18/11/2026 | H06b: an aborted `POST /api/chat` stops the FraudLM generation at once (P13-O1); response shape unchanged |
 | 17/11/2026 | H06: FraudLM model mode. `GET /api/health` adds `fraudlm_status` (`off`, `loading`, `ready`, `failed`); chat notes for loading, failed, busy and time-out; fairness answers stay templates; response shape of `POST /api/chat` unchanged |
+| 01/12/2026 | H12: new `GET /api/files/formats` and `POST /api/files/analyze` (multipart, seven formats, batch scoring, signals, review steps, summary); new codes `LENGTH_REQUIRED` (411), `FILE_TOO_LARGE` (413) and `UNSUPPORTED_FILE_TYPE` (415); new 422 `type` values for the `file` field |
+| 06/12/2026 | U12 doc sync: section 4.11 for `POST /api/files/import` (H13, D23), with a real example checked by `test_contract_schemas.py`; summary table now lists 422 for `GET /api/predictions` (bad `limit`) and 411 for both upload endpoints; no change to the API |

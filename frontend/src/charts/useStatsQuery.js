@@ -9,11 +9,8 @@ import axios from 'axios';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 /**
- * @param {(args: {signal: AbortSignal}) => Promise<any>} fetcher Function that performs the request.
- *   It must be memoised by the caller (useCallback) so it only changes when the parameters do.
- * @param {number} [delay] Milliseconds to wait before sending, to merge rapid changes.
- * @returns {{status: 'loading'|'refreshing'|'success'|'error', data: any, retry: () => void}}
- *   Current state and a function that repeats the request.
+ * `fetcher({signal})` must be memoised by the caller (useCallback); `delay` merges rapid changes.
+ * Returns {status: 'loading'|'refreshing'|'success'|'error', data, retry}.
  */
 export default function useStatsQuery(fetcher, delay = 0) {
   // `done` records which request produced the stored result; a mismatch means a newer one is running.
