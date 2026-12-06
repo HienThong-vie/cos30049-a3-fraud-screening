@@ -4,12 +4,16 @@ Template mode (``FRAUDLM_ENABLED=false``, the default) never touches this loader
 model mode is on, ``BackendLoader.start`` loads the backend in a background thread so the API is ready
 at once and ``/api/predict`` is never delayed; ``status`` reports "loading", then "ready" or "failed".
 Nothing here imports a deep-learning library: the GPT-2 engine (``app.services.fraudlm.engine``) is
-imported lazily inside the loader thread, so the API starts and its tests pass without PyTorch.
+imported lazily inside the loader thread, so the API starts and its tests pass without PyTorch. Before
+that import the loader checks the computer's RAM: below ``MIN_RAM_GB`` the model is not loaded and the
+chat stays in template mode (status "failed").
 """
 
 from __future__ import annotations
 
 import logging
+import os
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -67,8 +71,45 @@ class FraudLMBackend(Protocol):
         ...
 
 
+#: Smallest RAM, in GB, of a computer that can run the GPT-2 XL engine: it holds about 9 GB once loaded
+#: (README, H12-D1) beside the OS, browser and API. 15, not 16, because a "16 GB" computer reports a little less.
+MIN_RAM_GB = 15.0
+
+
+def total_memory_gb() -> float | None:
+    """Return the computer's physical RAM in GB, or None when the system does not report it."""
+    if sys.platform == "win32":
+        import ctypes
+
+        class MemoryStatus(ctypes.Structure):
+            """MEMORYSTATUSEX from the Windows API."""
+
+            _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [
+                (name, ctypes.c_ulonglong)
+                for name in ("total", "avail", "total_page", "avail_page", "total_virtual", "avail_virtual", "avail_ext")
+            ]
+
+        status = MemoryStatus(length=ctypes.sizeof(MemoryStatus))
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return None
+        return status.total / 1024**3
+    try:
+        return os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 1024**3
+    except (AttributeError, ValueError, OSError):
+        return None
+
+
 def _load_engine(settings: Settings) -> FraudLMBackend:
-    """Import and build the GPT-2 engine; the import is here so PyTorch is only needed in model mode."""
+    """Import and build the GPT-2 engine; the import is here so PyTorch is only needed in model mode.
+
+    Raises:
+        MemoryError: when the computer has less than ``MIN_RAM_GB`` of RAM.
+    """
+    ram = total_memory_gb()
+    # Why check first: on a smaller computer (an 8 GB laptop, say) loading 6 GB of weights pages to disk
+    # for minutes and can freeze it, so the chat stays in template mode at once instead.
+    if ram is not None and ram < MIN_RAM_GB:
+        raise MemoryError(f"this computer has {ram:.1f} GB of RAM; FraudLM needs 16 GB or more")
     from app.services.fraudlm.engine import load_engine
 
     return load_engine(settings)

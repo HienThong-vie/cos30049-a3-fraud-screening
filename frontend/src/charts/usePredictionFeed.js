@@ -14,6 +14,11 @@ import { subscribePredictions } from '../utils/predictionEvents.js';
 /** Poll period in ms: 3 s while the tab is visible, so cases recorded elsewhere appear quickly (real-time). */
 export const POLL_MS = 3000;
 
+/** True when two history lists hold the same items in the same order (items never change once recorded). */
+function sameIds(a, b) {
+  return a.length === b.length && a.every((item, i) => item.id === b[i].id);
+}
+
 /** Returns {status: 'loading'|'success'|'error', items, retry}; `limit` caps the newest N items. */
 export default function usePredictionFeed({ limit = 50, intervalMs = POLL_MS } = {}) {
   const [state, setState] = useState({ status: 'loading', items: [] });
@@ -25,7 +30,9 @@ export default function usePredictionFeed({ limit = 50, intervalMs = POLL_MS } =
     const controller = new AbortController();
     inflight.current = controller;
     getPredictions({ limit, signal: controller.signal })
-      .then((items) => setState({ status: 'success', items }))
+      // Keep the old state when the history is unchanged: a new array would redraw the score chart
+      // every poll, a 250-750 ms task on a mid-range phone that stutters scrolling (P14).
+      .then((items) => setState((prev) => (prev.status === 'success' && sameIds(prev.items, items) ? prev : { status: 'success', items })))
       .catch((err) => {
         if (axios.isCancel(err) || controller.signal.aborted) return;
         // Keep the old markers if we have them; only a first-load failure is shown as an error.

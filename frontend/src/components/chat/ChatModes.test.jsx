@@ -71,6 +71,24 @@ describe('Pending model reply', () => {
     }
   });
 
+  it('says a prepared answer is coming once the 60 s model limit passes', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.mocked(sendChat).mockReturnValueOnce(new Promise(() => {}));
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(<Host fraudlm="ready" />);
+      await user.click(screen.getByRole('button', { name: 'Why this result?' }));
+      await act(() => vi.advanceTimersByTimeAsync(59200));
+      expect(screen.getByText(/usually takes 20 to 60 seconds/)).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(screen.getByText(/^60 s$/)).toBeInTheDocument();
+      expect(screen.getByText(/reached its time limit, so a prepared answer will be shown/)).toBeInTheDocument();
+      expect(screen.queryByText(/usually takes 20 to 60 seconds/)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('Cancel aborts the request, frees the input and offers Ask again', async () => {
     const signals = [];
     vi.mocked(sendChat)

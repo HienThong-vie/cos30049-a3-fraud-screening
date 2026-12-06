@@ -1,4 +1,4 @@
-/** Navigation data (T16): four destinations and the rule for the current one (a result page counts as Check). */
+/** Navigation data (T16, T20): five destinations and the rule for the current one (a result page counts as Check). */
 import { describe, expect, it } from 'vitest';
 
 import { NAV_ITEMS, isCurrent } from './navItems.js';
@@ -7,8 +7,8 @@ import { NAV_ITEMS, isCurrent } from './navItems.js';
 const item = (to) => NAV_ITEMS.find((i) => i.to === to);
 
 describe('navigation items', () => {
-  it('lists the four destinations in order', () => {
-    expect(NAV_ITEMS.map((i) => i.to)).toEqual(['/', '/assess', '/assistant', '/insights']);
+  it('lists the five destinations in order', () => {
+    expect(NAV_ITEMS.map((i) => i.to)).toEqual(['/', '/assess', '/assistant', '/insights', '/about']);
   });
 
   it('marks Home only on the home path', () => {

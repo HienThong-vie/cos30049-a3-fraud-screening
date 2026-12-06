@@ -1,5 +1,5 @@
 /**
- * Bottom navigation for screens under 900 px (T16): the four destinations with an icon and a
+ * Bottom navigation for screens under 900 px (T16): the five destinations with an icon and a
  * short label, fixed to the bottom. Serves NFR005 and NFR006 (360 and 768 px layouts).
  */
 import { Link, useLocation } from 'react-router-dom';

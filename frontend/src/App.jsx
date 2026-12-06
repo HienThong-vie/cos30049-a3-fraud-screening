@@ -6,6 +6,7 @@ import { Route, Routes } from 'react-router-dom';
 
 import AppShell from './components/AppShell.jsx';
 import OverviewRedirect from './components/OverviewRedirect.jsx';
+import AboutPage from './pages/AboutPage.jsx';
 import AssessPage from './pages/AssessPage.jsx';
 import AssistantPage from './pages/AssistantPage.jsx';
 import HomePage from './pages/HomePage.jsx';
@@ -27,6 +28,7 @@ export default function App() {
         <Route path="assistant" element={<AssistantPage />} />
         <Route path="insights" element={<InsightsPage />} />
         <Route path="states" element={<StatesPage />} />
+        <Route path="about" element={<AboutPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -33,6 +33,7 @@ MODELS = {
     "ChatResponse": chat.ChatResponse,
     "FileFormatsResponse": files.FileFormatsResponse,
     "FileAnalysisResponse": files.FileAnalysisResponse,
+    "FileImportResponse": files.FileImportResponse,
 }
 
 

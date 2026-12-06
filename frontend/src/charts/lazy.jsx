@@ -5,7 +5,9 @@
  * show the same error. `lazyWithRetry` builds a new lazy component after every failure, so the
  * next render imports the file again. Chart pages import the ready-made components below; the
  * Plotly code (about 1.1 MB) lives in its own `plotly` chunk and is fetched only when one of them
- * renders, or earlier by `prefetchCharts` when the browser is idle.
+ * renders. There is no idle prefetch: running the Plotly chunk is one long task (1.5 s on a
+ * mid-range phone, P14), so it runs where a chart skeleton is already on screen, never as a freeze
+ * on a page without charts.
  */
 import { createElement, lazy } from 'react';
 
@@ -43,25 +45,3 @@ export const MonthlyChart = lazyWithRetry(() => import('./MonthlyChart.jsx'));
 export const CategoryChart = lazyWithRetry(() => import('./CategoryChart.jsx'));
 export const ScoreChart = lazyWithRetry(() => import('./ScoreChart.jsx'));
 export const FactorChart = lazyWithRetry(() => import('./FactorChart.jsx'));
-
-let prefetched = false;
-
-/**
- * Warm the browser cache with the Plotly chunk so the first chart opens quickly. Safe to call
- * more than once; errors are ignored because the real render will retry and show its own error.
- */
-export function prefetchCharts() {
-  if (prefetched) return;
-  prefetched = true;
-  import('./Plot.js').catch(() => { prefetched = false; });
-}
-
-/** Schedule `prefetchCharts` for when the browser is idle; returns a cancel function. */
-export function prefetchChartsWhenIdle() {
-  if (typeof window.requestIdleCallback === 'function') {
-    const id = window.requestIdleCallback(prefetchCharts, { timeout: 4000 });
-    return () => window.cancelIdleCallback(id);
-  }
-  const id = setTimeout(prefetchCharts, 2000);
-  return () => clearTimeout(id);
-}

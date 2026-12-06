@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
-from app.services.chat import answer, service
+from app.services.chat import answer, backend as chat_backend, service
 from app.services.chat.backend import BackendBusy, GenerationCancelled, GenerationTimeout, Grounding
 from app.services.fraudlm import guard, prompt
 from model.validation import load_fields
@@ -92,6 +92,21 @@ def test_template_mode_reports_off(client: TestClient) -> None:
     assert body["source"] == "template" and body["note"] is None
 
 
+def test_computer_under_16_gb_does_not_load_fraudlm(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    """An 8 GB laptop skips the model at once and keeps prepared answers, so it never pages to disk (H15)."""
+    monkeypatch.setattr(chat_backend, "total_memory_gb", lambda: 7.8)
+    loader = chat_backend.load_backend(Settings(fraudlm_enabled=True, fraudlm_dir="unused"))
+    loader.wait(10)
+    assert loader.status == "failed" and loader.backend is None
+    assert "MemoryError" in caplog.text and "7.8 GB of RAM" in caplog.text
+
+
+def test_total_memory_is_read() -> None:
+    """The RAM size is read on this computer (None only where the system does not report it)."""
+    ram = chat_backend.total_memory_gb()
+    assert ram is None or ram > 1
+
+
 def test_loading_then_ready(monkeypatch: pytest.MonkeyPatch) -> None:
     """While loading the API answers with templates; once ready the model answers."""
     release = threading.Event()
@@ -150,8 +165,25 @@ def test_good_case_reply_is_used_and_grounded_on_the_case() -> None:
     """A correct case reply is shown; the backend got the case block."""
     backend = FakeBackend(GOOD_CASE_REPLY)
     result = answer("Why does this case need review?", CASE, fraudlm_enabled=True, backend=backend)
-    assert result.mode == "fraudlm" and result.answer == GOOD_CASE_REPLY and result.note is None
+    # The prompt's 4-decimal score and threshold are shown with the page's 3 decimals.
+    shown = GOOD_CASE_REPLY.replace("0.4123", "0.412").replace("0.3008", "0.301")
+    assert result.mode == "fraudlm" and result.answer == shown and result.note is None
     assert backend.grounding.input_text == prompt.case_input(CASE)
+
+
+@pytest.mark.parametrize(
+    ("score", "text", "shown"),
+    [
+        (0.37781, "The model score is 0.3778 and the threshold 0.3008.", "The model score is 0.378 and the threshold 0.301."),
+        # A near tie keeps the extra decimals, as on the page, so the two never read as equal.
+        (0.30079, "The model score is 0.300790 and the threshold 0.300831.", "The model score is 0.300790 and the threshold 0.300831."),
+        # Only whole numbers that match change.
+        (0.37781, "Not 0.37781 or 10.3778.", "Not 0.37781 or 10.3778."),
+    ],
+)
+def test_reply_shows_score_and_threshold_as_the_page_does(score: float, text: str, shown: str) -> None:
+    """A case reply shows 0.378 like the result, not the prompt's 0.3778 (H14)."""
+    assert service.page_numbers(text, {**CASE, "score": score}) == shown
 
 
 def test_case_question_without_a_case_never_reaches_the_model() -> None:

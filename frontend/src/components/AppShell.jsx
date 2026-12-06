@@ -96,15 +96,17 @@ export default function AppShell() {
     <TooltipProvider delayDuration={300}>
       <ToastProvider>
         <AssistantContext.Provider value={assistant}>
-          <div className="min-h-screen bg-background">
+          {/* Why a flex column: on a short page (404, a refreshed result) the footer sits at the bottom of
+              the window instead of mid-screen above a band of empty page (T22). */}
+          <div className="flex min-h-screen flex-col bg-background">
             <SkipLink />
             <TopBar health={health} onOpenPanel={openPanel} historyCount={historyCount} wide={wide} />
             <main
               id="main"
-              className="mx-auto w-full max-w-[1200px] min-w-0 px-4 pt-6 pb-[calc(var(--bottomnav-h)+2.5rem)] sm:px-6 md:pb-32 lg:px-8"
+              className="mx-auto flex w-full max-w-[1200px] min-w-0 flex-1 flex-col px-4 pt-6 pb-[calc(var(--bottomnav-h)+2.5rem)] sm:px-6 md:pb-32 lg:px-8"
             >
               {/* Keyed by path so each page fades in on navigation (T08). */}
-              <div key={pathname} className="animate-page-in">
+              <div key={pathname} className="animate-page-in flex-1">
                 <Outlet />
               </div>
               <Footer />
@@ -119,7 +121,7 @@ export default function AppShell() {
             >
               <HistoryPanel onNavigate={closePanel} />
             </SlotDrawer>
-            <SlotDrawer open={panel === 'chat'} title="Ask the assistant" onClose={closePanel} flush>
+            <SlotDrawer open={panel === 'chat'} title="Ask the assistant" onClose={closePanel} flush returnFocusId="ask-bar">
               <ChatPanel
                 chat={chat}
                 result={drawerResult}

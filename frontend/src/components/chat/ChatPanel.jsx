@@ -55,7 +55,7 @@ const MODES = {
   failed: {
     label: 'Prepared answers',
     Icon: FileText,
-    text: 'The FraudLM language model could not be loaded, so answers come from prepared text.',
+    text: 'The FraudLM language model could not be loaded (it needs its model files and a computer with 16 GB of RAM or more), so answers come from prepared text.',
   },
   off: {
     label: 'Prepared answers',
@@ -64,14 +64,30 @@ const MODES = {
   },
 };
 
-/** Seconds since `since` (ms), refreshed every second while mounted. */
-function Elapsed({ since }) {
+/** The service's time limit for one model reply (FRAUDLM_TIME_LIMIT_S); past it, the prepared answer is sent. */
+const MODEL_LIMIT_S = 60;
+
+/** Whole seconds since `since` (ms), refreshed every second while mounted. */
+function useElapsed(since) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  return <span className="font-mono tabular-nums">{Math.max(0, Math.floor((now - since) / 1000))} s</span>;
+  return Math.max(0, Math.floor((now - since) / 1000));
+}
+
+/** Seconds since `since` (ms). */
+function Elapsed({ since }) {
+  return <span className="font-mono tabular-nums">{useElapsed(since)} s</span>;
+}
+
+/** What a model-mode wait means: the usual 20 to 60 s, then the time limit and the prepared answer. */
+function ModelWait({ since }) {
+  const past = useElapsed(since) >= MODEL_LIMIT_S;
+  return past
+    ? `Over ${MODEL_LIMIT_S} seconds: the model has reached its time limit, so a prepared answer will be shown.`
+    : 'The model is writing a reply. This usually takes 20 to 60 seconds.';
 }
 
 /** Answer-mode badge with its one-line explanation (`compact` hides the text). */
@@ -268,7 +284,7 @@ export default function ChatPanel({ chat, result, fraudlm = 'off', variant = 'dr
         {!upload && (slow || modelMode) && (
           <p className="text-xs text-muted-foreground">
             {modelMode
-              ? 'The model is writing a reply. This usually takes 20 to 60 seconds.'
+              ? <ModelWait since={startedAt} />
               : 'Still working. The service is slower than usual…'}
           </p>
         )}

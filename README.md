@@ -40,7 +40,7 @@ score. Interactive charts show the dataset the model was built on.
 - **Assistant:** a page of its own, the panel beside each result and a drawer opened from any page
   with the floating Ask bar or the `/` key, all sharing one conversation. It answers from prepared
   text unless FraudLM is enabled (see [Configuration](#6-configuration)).
-- **Data & model:** the dataset overview, four interactive charts (monthly fraud rate, category bar,
+- **Data & model:** the dataset overview, four interactive charts (monthly fraud rate, category dot plot,
   score histogram, and the factor bar on the result) with a month-range and feature filter, a Reset
   button, zoom, hover tooltips, legend toggling and PNG export, then the model's thresholds, limits
   and input groups.
@@ -196,7 +196,7 @@ Every value has a working default, so no file is required. To change a value, co
 | `backend/.env.example` | `backend/.env` | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Browser origins allowed to call the API (comma-separated) |
 | | | `FRAUDLM_ENABLED` | `false` | `false`: the chat answers from templates. `true`: loads the optional FraudLM model and falls back to templates (with a note) when it cannot answer |
 | | | `FRAUDLM_DIR` | empty | Folder with the FraudLM weights and adapter, outside the repository (see [FraudLM model mode](#fraudlm-model-mode-optional)) |
-| | | `FRAUDLM_TIME_LIMIT_S` | `60` | Longest one chat generation may run before the template answer is used |
+| | | `FRAUDLM_TIME_LIMIT_S` | `60` | Longest one chat generation may run before the template answer is used (the chat's waiting text assumes 60: change `MODEL_LIMIT_S` in `ChatPanel.jsx` with it) |
 | | | `FRAUDLM_THREADS` | `0` | PyTorch CPU threads for generation (`0` = PyTorch default) |
 | | | `FRAUDLM_MAX_NEW_TOKENS` | `120` | Cap on generated tokens per answer |
 | | | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR` |
@@ -219,12 +219,12 @@ Full contract (parameters, request and response JSON, status codes, examples):
 | GET | `/api/schema` | The 26 model fields and their rules | 200 | 500 |
 | POST | `/api/predict` | Score one application at a 5% or 1% FPR budget | 200 | 422, 503, 500 |
 | GET | `/api/stats/{chart}` | Chart data: `monthly`, `category`, `score_distribution` (`?months=0-5&feature=...`) | 200 | 404, 422, 500 |
-| GET | `/api/predictions` | In-memory history (no form values) | 200 | 500 |
+| GET | `/api/predictions` | In-memory history (no form values; optional `?limit=1..200`) | 200 | 422, 500 |
 | DELETE | `/api/predictions/{id}` | Remove one history item | 204 | 404, 500 |
 | POST | `/api/chat` | Analyst helper (templates by default; FraudLM in model mode) | 200 | 404, 422, 500 |
 | GET | `/api/files/formats` | File formats and limits the assistant can read | 200 | 500 |
-| POST | `/api/files/analyze` | Analyse one uploaded file (`multipart/form-data`: `file`, `fpr_budget`, `question`) | 200 | 413, 415, 422, 503, 500 |
-| POST | `/api/files/import` | Score every application row of one CSV or XLSX file for the Check page (`multipart/form-data`: `file`, `fpr_budget`) | 200 | 413, 415, 422, 503, 500 |
+| POST | `/api/files/analyze` | Analyse one uploaded file (`multipart/form-data`: `file`, `fpr_budget`, `question`) | 200 | 411, 413, 415, 422, 503, 500 |
+| POST | `/api/files/import` | Score every application row of one CSV or XLSX file for the Check page (`multipart/form-data`: `file`, `fpr_budget`) | 200 | 411, 413, 415, 422, 503, 500 |
 
 Errors: 422 uses `{detail:[{loc,msg,type}]}`. 404, 413, 415, 503 and 500 use `{detail, code}`. No
 response contains a stack trace or file path.
@@ -268,9 +268,11 @@ npm run test                   # Vitest
 npm run build                  # production build
 ```
 
-Latest results (17/11/2026, fresh clone): **363 passed, 3 skipped** (pytest), **147 passed in
-22 files** (Vitest), lint clean, build succeeds. The 3 skipped tests need the raw `Base.csv`,
-which is not included (see [Data](#10-data)). Vitest may print logged error messages while its
+Latest results (06/12/2026, on the development PC with the A2 references and the raw data
+present): **704 passed, 1 skipped of 705** (pytest; the skipped test needs PyTorch and the FraudLM
+files), **244 passed in 34 files** (Vitest), lint clean, build succeeds. On a fresh clone, the tests
+that need the raw `Base.csv`, the A2 reference files, PyTorch or the FraudLM files are skipped,
+since those are not included (see [Data](#10-data)); every other test must pass. Vitest may print logged error messages while its
 tests still pass; that is expected output from the error-state tests. CI runs the same commands
 on every push.
 
@@ -306,6 +308,12 @@ the template answer is shown with a note. The app never needs model mode to pass
 loading briefly needs about 15 GB of memory, page file included), a multi-core CPU (no GPU used). Measured
 on an 8-core Ryzen with 31 GB RAM: load 10-13 s once the files are on disk, then 8-50 s per answer (about
 0.5 s per generated token). `/api/predict` stays at about 60 ms while an answer is being generated.
+
+**Which computers can run it:** one with 16 GB of RAM or more. On a smaller one (an 8 GB laptop, say)
+the API does not try to load the model, because paging 6 GB of weights to disk could freeze it: the
+health status says `failed` and the assistant uses prepared answers. Everything else in the app runs the
+same. A reply is cut off at 60 s (`FRAUDLM_TIME_LIMIT_S`); past that the template answer is shown with a
+note, and the page says so while it waits. The browser gives up at 120 s and offers Retry.
 
 **Set up once** (from `backend`, with the venv active):
 
