@@ -11,6 +11,7 @@ export default function AskBar({ onOpen, modelReady }) {
     // Slides up into place each time it appears (a page change or a closed drawer), T17.
     <div className="pointer-events-none fixed inset-x-0 bottom-6 z-30 flex animate-in justify-center px-4 duration-500 ease-glide fade-in-0 slide-in-from-bottom-4">
       <button
+        id="ask-bar"
         type="button"
         onClick={onOpen}
         aria-keyshortcuts="/"

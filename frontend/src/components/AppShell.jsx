@@ -121,7 +121,7 @@ export default function AppShell() {
             >
               <HistoryPanel onNavigate={closePanel} />
             </SlotDrawer>
-            <SlotDrawer open={panel === 'chat'} title="Ask the assistant" onClose={closePanel} flush>
+            <SlotDrawer open={panel === 'chat'} title="Ask the assistant" onClose={closePanel} flush returnFocusId="ask-bar">
               <ChatPanel
                 chat={chat}
                 result={drawerResult}

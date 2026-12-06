@@ -169,6 +169,17 @@ describe('shell', () => {
     expect(screen.getByRole('button', { name: 'History' })).toHaveFocus();
   });
 
+  it('returns focus to the Ask bar after its drawer closes, although the bar was re-mounted (U12-D1)', async () => {
+    setWideScreen();
+    const user = userEvent.setup();
+    renderAt('/');
+    await user.click(screen.getByRole('button', { name: /Ask the assistant about fraud/ }));
+    await screen.findByRole('heading', { name: 'Ask the assistant' });
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('heading', { name: 'Ask the assistant' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Ask the assistant about fraud/ })).toHaveFocus();
+  });
+
   it('shows Retry when the service is unreachable', async () => {
     vi.mocked(getHealth).mockRejectedValue(new Error('Network Error'));
     renderAt('/');

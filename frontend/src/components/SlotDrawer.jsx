@@ -10,8 +10,11 @@ import { cn } from '@/lib/utils';
 import { Button } from './ui/button.jsx';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './ui/sheet.jsx';
 
-/** The sheet. `title` is the dialog's name; `flush` means the body handles its own padding and scrolling (chat). */
-export default function SlotDrawer({ open, title, description, onClose, children, flush = false }) {
+/**
+ * The sheet. `title` is the dialog's name; `flush` means the body handles its own padding and
+ * scrolling (chat); `returnFocusId` is the id to focus on close when the opener is no longer there.
+ */
+export default function SlotDrawer({ open, title, description, onClose, children, flush = false, returnFocusId }) {
   // The element that had focus when the panel opened (the History or Ask button).
   const openerRef = useRef(null);
 
@@ -28,10 +31,15 @@ export default function SlotDrawer({ open, title, description, onClose, children
    * @param {Event} event Radix close-auto-focus event.
    */
   const restoreFocus = (event) => {
-    const opener = openerRef.current;
-    if (opener instanceof HTMLElement && opener.isConnected) {
+    let target = openerRef.current;
+    // Why the fallback: the Ask bar is unmounted in the render that opens the panel, so focus is
+    // already on the page body when the opener is stored, and the bar mounts again on close (U12-D1).
+    if (!(target instanceof HTMLElement) || !target.isConnected || target === document.body) {
+      target = returnFocusId ? document.getElementById(returnFocusId) : null;
+    }
+    if (target) {
       event.preventDefault();
-      opener.focus();
+      target.focus();
     }
   };
 
