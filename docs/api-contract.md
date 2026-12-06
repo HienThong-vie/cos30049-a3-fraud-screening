@@ -10,7 +10,7 @@ decision support only: it never approves, rejects or blocks an application.
 
 | Topic | Rule |
 |---|---|
-| Format | JSON in and out, UTF-8, `Content-Type: application/json`. Times are ISO 8601 UTC. The one exception is `POST /api/files/analyze`, which takes `multipart/form-data` (one file) and answers in JSON. |
+| Format | JSON in and out, UTF-8, `Content-Type: application/json`. Times are ISO 8601 UTC. The two exceptions are `POST /api/files/analyze` and `POST /api/files/import`, which take `multipart/form-data` (one file) and answer in JSON. |
 | Wording | The number is a **model score** (0 to 1), not a probability. Labels are exactly `Needs review` (score >= threshold) and `Below review threshold`. |
 | Privacy (NFR004, C10, D1) | Submitted form values are never stored or logged. The history keeps `{id, scored_at, score, threshold, fpr_budget, label, factors}` in memory only and is empty after a restart. Logs record method, path, status and duration, never bodies. |
 | Protected fields (OOS07) | `customer_age`, `income` and `employment_status` are not model inputs. They are rejected with a 422 and never used as a reason for a result. |
@@ -30,11 +30,12 @@ Example payloads in this file are checked against the Pydantic models by `backen
 | GET | `/api/schema` | The 26 field rules | 200 | 500 |
 | POST | `/api/predict` | Score one application | 200 | 422, 503, 500 |
 | GET | `/api/stats/{chart}` | Aggregate chart data | 200 | 404, 422, 500 |
-| GET | `/api/predictions` | In-memory history | 200 | 500 |
+| GET | `/api/predictions` | In-memory history | 200 | 422, 500 |
 | DELETE | `/api/predictions/{id}` | Remove one history item | 204 | 404, 500 |
 | POST | `/api/chat` | Analyst helper: template answers (optional FraudLM) | 200 | 404, 422, 500 |
 | GET | `/api/files/formats` | File formats and limits the assistant can read | 200 | 500 |
-| POST | `/api/files/analyze` | Analyse one uploaded file (multipart) | 200 | 413, 415, 422, 503, 500 |
+| POST | `/api/files/analyze` | Analyse one uploaded file (multipart) | 200 | 411, 413, 415, 422, 503, 500 |
+| POST | `/api/files/import` | Score the rows of a CSV or XLSX file and return their values for the form (multipart) | 200 | 411, 413, 415, 422, 503, 500 |
 
 ## 3. Errors
 
@@ -75,9 +76,9 @@ form can show them as they are.
 | `BAD_REQUEST` | 400 | Malformed request raised by a route |
 | `CONFLICT` | 409 | Request conflicts with current state |
 | `HTTP_ERROR` | other 4xx | Any other client error status |
-| `LENGTH_REQUIRED` | 411 | `POST /api/files/analyze`: no Content-Length header (a chunked upload), refused so no part is spooled to disk |
-| `FILE_TOO_LARGE` | 413 | `POST /api/files/analyze`: the file is larger than 5 MB |
-| `UNSUPPORTED_FILE_TYPE` | 415 | `POST /api/files/analyze`: the extension is not one of the seven formats, or the content does not match it |
+| `LENGTH_REQUIRED` | 411 | `POST /api/files/analyze` and `/import`: no Content-Length header (a chunked upload), refused so no part is spooled to disk |
+| `FILE_TOO_LARGE` | 413 | `POST /api/files/analyze` and `/import`: the file is larger than 5 MB |
+| `UNSUPPORTED_FILE_TYPE` | 415 | `POST /api/files/analyze`: the extension is not one of the seven formats, or the content does not match it; `/import`: not a CSV or XLSX file |
 | `MODEL_UNAVAILABLE` | 503 | The scoring model is not loaded or failed to load |
 | `CHAT_UNAVAILABLE` | 503 | Reserved; not returned. When FraudLM cannot answer, `/api/chat` falls back to a template answer with a `note` |
 | `INTERNAL_ERROR` | 500 | Any unexpected error (message is generic) |
@@ -627,6 +628,54 @@ Status: 200; 411 `LENGTH_REQUIRED`; 413 `FILE_TOO_LARGE`; 415 `UNSUPPORTED_FILE_
 or on `fpr_budget` / `question`; 503 `MODEL_UNAVAILABLE`; 500. Timing: a 1,000-row CSV is analysed in
 0.17 s after a warm-up on the development PC (`test_files_api.py::test_thousand_rows_under_three_seconds_after_warm_up`).
 
+### 4.11 POST /api/files/import
+
+The **Import a file** tab of Check an application sends one CSV or XLSX file. The back end reads it in
+memory with the same steps as `/analyze` (records, cell checks, batch scoring, factors) and returns each
+scored row with its 26 values, so **Open in form** can fill the form. The values go back only to the
+uploader: nothing is stored, logged or added to the History (NFR004, D23).
+
+**Request** (`multipart/form-data`):
+
+| Field | Rule |
+|---|---|
+| `file` | Required. One `.csv` or `.xlsx` file, at most 5 MB; the content must match the extension |
+| `fpr_budget` | Optional text `"0.05"` (default) or `"0.01"` |
+
+**Response 200.** `file` (name, format, size), `applications` (`null` when no table maps to the model
+fields), `truncated` (true when reading stopped after 1,000 valid rows), `ignored_columns` and `notice`.
+`applications` has the `/analyze` counts (`found`, `scored`, `needs_review`, `below_threshold`,
+`fpr_budget`, `threshold`, `invalid_count`, `common_factors`), up to 200 `rows` (highest model score first,
+`rows_truncated` when more were scored) and up to 20 `invalid_rows` with field messages. Each row adds
+`application`, its 26 values as read. Real response for `docs/samples/applications.csv`, shortened:
+
+<!-- example: FileImportResponse -->
+```json
+{
+  "file": {"name": "applications.csv", "format": "csv", "size_bytes": 1828, "pages": null, "sheets": null, "slides": null, "title": null},
+  "applications": {
+    "found": 11,
+    "scored": 10,
+    "needs_review": 4,
+    "below_threshold": 6,
+    "fpr_budget": 0.05,
+    "threshold": 0.300830880968,
+    "rows": [{"row": 2, "where": "row 2", "score": 0.954165515574, "label": "Needs review", "factors": [{"field": "proposed_credit_limit", "label": "Proposed credit limit", "direction": "increases", "contribution": 1.3049559441752918}], "application": {"name_email_similarity": 0.05, "prev_address_months_count": null, "current_address_months_count": 200, "days_since_request": 0.02, "intended_balcon_amount": null, "payment_type": "AC", "zip_count_4w": 1200, "velocity_6h": 5200.0, "velocity_24h": 4800.0, "velocity_4w": 4900.0, "bank_branch_count_8w": 8, "date_of_birth_distinct_emails_4w": 2, "credit_risk_score": 280, "email_is_free": 1, "housing_status": "BA", "phone_home_valid": 0, "phone_mobile_valid": 1, "bank_months_count": 12, "has_other_cards": 0, "proposed_credit_limit": 2000, "foreign_request": 0, "source": "INTERNET", "session_length_in_minutes": 6.5, "device_os": "windows", "keep_alive_session": 0, "device_distinct_emails_8w": 2}}],
+    "rows_truncated": false,
+    "invalid_count": 1,
+    "invalid_rows": [{"row": 11, "where": "row 11", "errors": [{"field": "credit_risk_score", "msg": "Internal credit risk score must be a whole number between -170 and 389"}]}],
+    "common_factors": [{"field": "device_distinct_emails_8w", "label": "Emails used on this device (8 weeks)", "direction": "increases", "rows": 3}]
+  },
+  "truncated": false,
+  "ignored_columns": [{"name": "income", "reason": "protected", "note": "Protected attribute: never collected or used as a reason."}],
+  "notice": "Decision support only. The model score does not approve, reject or block an application; a fraud analyst decides."
+}
+```
+
+Status: 200; 411 `LENGTH_REQUIRED`; 413 `FILE_TOO_LARGE`; 415 `UNSUPPORTED_FILE_TYPE` ("Import takes a CSV
+or XLSX file. Attach other files in the assistant."); 422 for no file, an empty, damaged, encrypted,
+macro-enabled or too complex file, or a bad `fpr_budget`; 503 `MODEL_UNAVAILABLE`; 500.
+
 ## 5. Change log
 
 | Date | Change |
@@ -638,3 +687,4 @@ or on `fpr_budget` / `question`; 503 `MODEL_UNAVAILABLE`; 500. Timing: a 1,000-r
 | 18/11/2026 | H06b: an aborted `POST /api/chat` stops the FraudLM generation at once (P13-O1); response shape unchanged |
 | 17/11/2026 | H06: FraudLM model mode. `GET /api/health` adds `fraudlm_status` (`off`, `loading`, `ready`, `failed`); chat notes for loading, failed, busy and time-out; fairness answers stay templates; response shape of `POST /api/chat` unchanged |
 | 01/12/2026 | H12: new `GET /api/files/formats` and `POST /api/files/analyze` (multipart, seven formats, batch scoring, signals, review steps, summary); new codes `LENGTH_REQUIRED` (411), `FILE_TOO_LARGE` (413) and `UNSUPPORTED_FILE_TYPE` (415); new 422 `type` values for the `file` field |
+| 06/12/2026 | U12 doc sync: section 4.11 for `POST /api/files/import` (H13, D23), with a real example checked by `test_contract_schemas.py`; summary table now lists 422 for `GET /api/predictions` (bad `limit`) and 411 for both upload endpoints; no change to the API |

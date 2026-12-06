@@ -219,12 +219,12 @@ Full contract (parameters, request and response JSON, status codes, examples):
 | GET | `/api/schema` | The 26 model fields and their rules | 200 | 500 |
 | POST | `/api/predict` | Score one application at a 5% or 1% FPR budget | 200 | 422, 503, 500 |
 | GET | `/api/stats/{chart}` | Chart data: `monthly`, `category`, `score_distribution` (`?months=0-5&feature=...`) | 200 | 404, 422, 500 |
-| GET | `/api/predictions` | In-memory history (no form values) | 200 | 500 |
+| GET | `/api/predictions` | In-memory history (no form values; optional `?limit=1..200`) | 200 | 422, 500 |
 | DELETE | `/api/predictions/{id}` | Remove one history item | 204 | 404, 500 |
 | POST | `/api/chat` | Analyst helper (templates by default; FraudLM in model mode) | 200 | 404, 422, 500 |
 | GET | `/api/files/formats` | File formats and limits the assistant can read | 200 | 500 |
-| POST | `/api/files/analyze` | Analyse one uploaded file (`multipart/form-data`: `file`, `fpr_budget`, `question`) | 200 | 413, 415, 422, 503, 500 |
-| POST | `/api/files/import` | Score every application row of one CSV or XLSX file for the Check page (`multipart/form-data`: `file`, `fpr_budget`) | 200 | 413, 415, 422, 503, 500 |
+| POST | `/api/files/analyze` | Analyse one uploaded file (`multipart/form-data`: `file`, `fpr_budget`, `question`) | 200 | 411, 413, 415, 422, 503, 500 |
+| POST | `/api/files/import` | Score every application row of one CSV or XLSX file for the Check page (`multipart/form-data`: `file`, `fpr_budget`) | 200 | 411, 413, 415, 422, 503, 500 |
 
 Errors: 422 uses `{detail:[{loc,msg,type}]}`. 404, 413, 415, 503 and 500 use `{detail, code}`. No
 response contains a stack trace or file path.
@@ -268,9 +268,11 @@ npm run test                   # Vitest
 npm run build                  # production build
 ```
 
-Latest results (17/11/2026, fresh clone): **363 passed, 3 skipped** (pytest), **147 passed in
-22 files** (Vitest), lint clean, build succeeds. The 3 skipped tests need the raw `Base.csv`,
-which is not included (see [Data](#10-data)). Vitest may print logged error messages while its
+Latest results (06/12/2026, on the development PC with the A2 references and the raw data
+present): **704 passed, 1 skipped of 705** (pytest; the skipped test needs PyTorch and the FraudLM
+files), **244 passed in 34 files** (Vitest), lint clean, build succeeds. On a fresh clone, the tests
+that need the raw `Base.csv`, the A2 reference files, PyTorch or the FraudLM files are skipped,
+since those are not included (see [Data](#10-data)); every other test must pass. Vitest may print logged error messages while its
 tests still pass; that is expected output from the error-state tests. CI runs the same commands
 on every push.
 
